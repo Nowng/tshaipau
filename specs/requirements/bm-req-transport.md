@@ -21,5 +21,12 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: note
+    note: 2026-12-25 store 維護：修正 13 檔 spec 的無效 edge
+      type（constrained-by/depends-on/grounded-in→derives_from、conflicts-with/uses/resolves→related_to、supersedes-source→supersedes），store
+      現可正常開啟（34 nodes）。commit 0c1229e。實作進度：Task 1–5 done（commits
+      bf9543b→97c35f9），Task 6 進行中。
 ---
 

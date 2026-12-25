@@ -93,3 +93,4 @@
 {"at":"2026-12-25T04:14:38.084Z","specId":"bm-req-tool-sensitivity","action":"link","by":"agent"}
 {"at":"2026-12-25T04:14:38.088Z","specId":"bm-req-tool-feedback-loop","action":"link","by":"agent"}
 {"at":"2026-12-25T04:14:38.092Z","specId":"bm-req-tool-feedback-loop","action":"link","by":"agent"}
+{"at":"2026-12-25T05:43:59.208Z","specId":"bm-req-transport","action":"note","by":"agent","note":"2026-12-25 store 維護：修正 13 檔 spec 的無效 edge type（constrained-by/depends-on/grounded-in→derives_from、conflicts-with/uses/resolves→related_to、supersedes-source→supersedes），store 現可正常開啟（34 nodes）。commit 0c1229e。實作進度：Task 1–5 done（commits bf9543b→97c35f9），Task 6 進行中。"}

@@ -47,12 +47,16 @@ import {
   resolveBasePatterns
 } from "../engine/recombination.js";
 import { createSession, getSession, isExpired, touchSession } from "../engine/session.js";
+import { financialSimulator } from "../engine/simulator.js";
+import { stressTest } from "../engine/stress.js";
 import {
   canvasCreateInput,
   decouplingAnalysisInput,
   epicenterIdeationInput,
+  financialSimulatorInput,
   patternRecombineInput,
   patternSearchInput,
+  scenarioStressTestInput,
   updateBlockInput
 } from "../schema/bm_schemas.js";
 
@@ -306,6 +310,72 @@ export function registerRecombinationTools(
         session_handle: input.session_handle,
         epicenter: input.epicenter,
         constraints: input.constraints ?? null,
+        ...result
+      });
+    }
+  );
+}
+
+export interface SimulatorToolDeps {
+  getSession: typeof getSession;
+  touchSession: typeof touchSession;
+}
+
+/**
+ * Register the two simulation tools (Task 6 of the BM orchestrator plan):
+ * bm_scenario_stress_test (What-if scenario injection) and bm_financial_simulator
+ * (unit economics). NOT wired into src/server.ts here — Task 9 owns wiring.
+ */
+export function registerSimulatorTools(
+  server: McpServer,
+  deps: SimulatorToolDeps = { getSession, touchSession }
+): void {
+  function requireSession(handle: string) {
+    const session = deps.getSession(handle);
+    if (!session || isExpired(session)) {
+      throw new ToolError(4003, "Session_Not_Found");
+    }
+  }
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_scenario_stress_test",
+    "注入外部极端情境（Market_Collapse / Regulatory_Shock / Tech_Disruption / Cost_Explosion / Competitor_Blitz / Decoupling_Attack）执行 What-if 压力测试：回传情境名称、依严重度（1–5，预设 3）缩放的区块 shocks 与生存建议。未知 session 回传 4003。",
+    scenarioStressTestInput,
+    (input) => {
+      requireSession(input.session_handle);
+      const severity = input.severity ?? 3;
+      const result = stressTest(input.scenario_type, severity);
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        session_handle: input.session_handle,
+        scenario_type: input.scenario_type,
+        severity,
+        ...result
+      });
+    }
+  );
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_financial_simulator",
+    "单位经济与财务模拟（财务机制 §二）：LTV = ARPU × GrossMargin% / churn（无毛利率输入时假设 1.0）、LTV/CAC 与 CAC 回本期；基准 LTV/CAC ≥ 3.0 健康、< 1.0 不健康、回本 < 12 个月方可 HEALTHY。缺 arpu/cac/churn 回传 INSUFFICIENT_DATA。未知 session 回传 4003。",
+    financialSimulatorInput,
+    (input) => {
+      requireSession(input.session_handle);
+      const result = financialSimulator({
+        pricing_model: input.pricing_model,
+        estimated_cac: input.estimated_cac,
+        estimated_arpu: input.estimated_arpu,
+        monthly_churn_rate: input.monthly_churn_rate,
+        fixed_costs_monthly: input.fixed_costs_monthly
+      });
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        session_handle: input.session_handle,
+        pricing_model: input.pricing_model,
         ...result
       });
     }
