@@ -2,7 +2,7 @@
 id: bm-req-tool-financial
 type: requirement
 ears: event
-status: under_review
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.9
@@ -21,5 +21,11 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: bm_financial_simulator (unit economics + ARR/MRR) in
+      src/engine/simulator.ts; verified by tests/simulator.test.ts + positivity
+      guards in tests/simulation.test.ts. 2026-12-25."
 ---
 

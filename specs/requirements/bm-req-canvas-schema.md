@@ -2,7 +2,7 @@
 id: bm-req-canvas-schema
 type: requirement
 ears: ubiquitous
-status: under_review
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.95
@@ -21,5 +21,11 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: BusinessModelCanvas 9-block schema in
+      src/schema/bm_schemas.ts; verified by tests/schema.test.ts +
+      tests/canvas.test.ts (MCP round trips). 2026-12-25."
 ---
 

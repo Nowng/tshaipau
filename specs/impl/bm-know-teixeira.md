@@ -2,7 +2,7 @@
 id: bm-know-teixeira
 type: impl-note
 ears: ubiquitous
-status: under_review
+status: confirmed
 nature: business
 origin: explicit
 confidence: 0.9
@@ -25,5 +25,11 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: Teixeira CVC 5-stage decoupling analysis implemented
+      in src/engine/recombination.ts decouplingAnalysis(); verified by
+      tests/recombination.test.ts. 2026-12-25."
 ---
 

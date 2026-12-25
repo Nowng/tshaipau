@@ -2,7 +2,7 @@
 id: bm-con-pattern-kb-schema
 type: constraint
 ears: ubiquitous
-status: under_review
+status: confirmed
 nature: business
 origin: explicit
 confidence: 0.9
@@ -19,5 +19,11 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: 9-field pattern schema + 21 patterns in
+      src/data/patterns.json + src/engine/pattern_db.ts; verified by
+      tests/pattern_db.test.ts (loadPatterns/searchPatterns). 2026-12-25."
 ---
 

@@ -2,7 +2,7 @@
 id: bm-req-transport
 type: requirement
 ears: ubiquitous
-status: under_review
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.95
@@ -28,5 +28,14 @@ review:
       type（constrained-by/depends-on/grounded-in→derives_from、conflicts-with/uses/resolves→related_to、supersedes-source→supersedes），store
       現可正常開啟（34 nodes）。commit 0c1229e。實作進度：Task 1–5 done（commits
       bf9543b→97c35f9），Task 6 進行中。
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback — PARTIAL (deviation D-1): stdio transport implemented
+      (src/index.ts StdioServerTransport) + JSON-RPC 2.0 via SDK, verified by
+      tests/server.test.ts + tests/e2e.test.ts (InMemoryTransport). Streamable
+      HTTP/SSE NOT implemented — plan v1.0 scope is stdio only; deferred to a
+      later phase. Recorded in reports/v1.0-implementation-report.md.
+      2026-12-25."
 ---
 

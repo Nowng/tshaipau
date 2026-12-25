@@ -2,7 +2,7 @@
 id: bm-con-financial-benchmarks
 type: constraint
 ears: event
-status: under_review
+status: confirmed
 nature: business
 origin: explicit
 confidence: 0.9
@@ -20,5 +20,11 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: benchmark thresholds/formulas implemented in
+      src/engine/simulator.ts + src/engine/monte_carlo.ts; verified by
+      tests/simulator.test.ts + tests/simulation.test.ts. 2026-12-25."
 ---
 

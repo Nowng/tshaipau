@@ -2,7 +2,7 @@
 id: bm-req-tool-stress
 type: requirement
 ears: event
-status: under_review
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.9
@@ -27,5 +27,11 @@ review:
     by: agent
     action: edit
     note: apply confirmed alignment decision
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: bm_scenario_stress_test (what-if) in
+      src/engine/stress.ts; verified by tests/stress.test.ts (stressTest + MCP
+      round trips). 2026-12-25."
 ---
 

@@ -2,7 +2,7 @@
 id: bm-con-integrity-rules
 type: constraint
 ears: event
-status: under_review
+status: confirmed
 nature: business
 origin: explicit
 confidence: 0.9
@@ -24,5 +24,11 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: 'Task 10 writeback: three integrity laws (VP↔CS, KA/KR bidirectional id
+      match) implemented in src/engine/canvas_manager.ts audit; verified by
+      tests/canvas.test.ts "canvas integrity audit". 2026-12-25.'
 ---
 

@@ -2,7 +2,7 @@
 id: bm-req-tool-feedback-loop
 type: requirement
 ears: event
-status: under_review
+status: confirmed
 nature: technical
 origin: inferred
 confidence: 0.8
@@ -57,5 +57,12 @@ review:
     by: agent
     action: edit
     note: fix range digest (per-line trimEnd algorithm)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: 'Task 10 writeback: bm_simulation_feedback_loop diagnostics A/B/C in
+      src/engine/monte_carlo.ts feedbackLoop(); verified by
+      tests/simulation.test.ts describe("feedbackLoop") + MCP round-trip.
+      2026-12-25.'
 ---
 

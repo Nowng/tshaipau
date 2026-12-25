@@ -20,5 +20,12 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: note
+    note: "Task 10 disposition: NOT confirmed — 選進階範圍 (optional advanced scope), no
+      v1.0 code requirement (grep: no term-sheet/convertible/dilution logic in
+      src/). Stays under_review; deferred decision recorded in
+      reports/v1.0-implementation-report.md deviation D-2. 2026-12-25."
 ---
 

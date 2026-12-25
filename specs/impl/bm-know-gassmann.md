@@ -2,7 +2,7 @@
 id: bm-know-gassmann
 type: impl-note
 ears: ubiquitous
-status: under_review
+status: confirmed
 nature: business
 origin: explicit
 confidence: 0.9
@@ -25,5 +25,11 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: Gassmann 4D + 90% recombination rule implemented in
+      src/engine/recombination.ts; verified by tests/recombination.test.ts
+      (recombine/resolveBasePatterns). 2026-12-25."
 ---
 

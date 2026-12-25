@@ -2,7 +2,7 @@
 id: bm-skill-3-decoupling-stress
 type: requirement
 ears: event
-status: under_review
+status: confirmed
 nature: business
 origin: explicit
 confidence: 0.9
@@ -27,5 +27,13 @@ review:
     by: agent
     action: edit
     note: apply confirmed alignment decision
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: Skill 3 (紅隊) SOP delivered via bm_disruption_audit +
+      bm_pivot_strategy prompts; tools
+      bm_decoupling_analysis/bm_scenario_stress_test; verified by
+      tests/e2e.test.ts + tests/recombination.test.ts + tests/stress.test.ts.
+      2026-12-25."
 ---
 

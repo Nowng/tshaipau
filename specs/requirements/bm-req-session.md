@@ -2,7 +2,7 @@
 id: bm-req-session
 type: requirement
 ears: state
-status: under_review
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.95
@@ -24,5 +24,11 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: implemented by src/engine/session.ts (bmsess_<uuid>
+      handle, 24h TTL, in-memory); verified by tests/session.test.ts (12 tests)
+      + tests/e2e.test.ts round-trip. 2026-12-25 v1.0 run."
 ---
 

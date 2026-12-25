@@ -2,7 +2,7 @@
 id: bm-skill-4-financial-simulation
 type: requirement
 ears: event
-status: under_review
+status: confirmed
 nature: business
 origin: explicit
 confidence: 0.85
@@ -34,5 +34,13 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: Skill 4 (Quant Coach) SOP delivered via
+      bm_workshop_facilitator prompt (故事驗證 stage); tools
+      bm_financial_simulator/bm_simulation_run/bm_sensitivity_analysis; verified
+      by tests/e2e.test.ts + tests/simulator.test.ts + tests/simulation.test.ts.
+      2026-12-25."
 ---
 

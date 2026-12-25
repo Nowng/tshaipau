@@ -2,7 +2,7 @@
 id: bm-req-prompts
 type: requirement
 ears: ubiquitous
-status: under_review
+status: confirmed
 nature: presentation
 origin: explicit
 confidence: 0.9
@@ -19,5 +19,11 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: 3 standard prompts in src/handlers/prompts.ts wired to
+      server; verified by tests/e2e.test.ts prompts/list (3 prompts, exact
+      names). 2026-12-25."
 ---
 

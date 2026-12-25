@@ -2,7 +2,7 @@
 id: bm-req-tool-canvas-create
 type: requirement
 ears: event
-status: under_review
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.95
@@ -21,5 +21,11 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: bm_canvas_create in src/engine/canvas_manager.ts +
+      src/handlers/tools.ts; verified by tests/canvas.test.ts (createCanvas +
+      MCP round trips) + tests/e2e.test.ts. 2026-12-25."
 ---
 

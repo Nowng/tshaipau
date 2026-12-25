@@ -2,7 +2,7 @@
 id: bm-skill-1-canvas-diagnosis
 type: requirement
 ears: event
-status: under_review
+status: confirmed
 nature: business
 origin: explicit
 confidence: 0.9
@@ -27,5 +27,12 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: Skill 1 SOP delivered via bm_workshop_facilitator
+      prompt (描繪現狀 stage) + tools bm_canvas_create/bm_canvas_update_block;
+      verified by tests/e2e.test.ts prompts/list + tests/canvas.test.ts.
+      2026-12-25."
 ---
 

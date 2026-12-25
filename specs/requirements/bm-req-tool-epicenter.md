@@ -2,7 +2,7 @@
 id: bm-req-tool-epicenter
 type: requirement
 ears: event
-status: under_review
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.9
@@ -27,5 +27,11 @@ review:
     by: agent
     action: edit
     note: apply confirmed alignment decision
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: bm_epicenter_ideation (5 epicenters → canvas-block
+      directions) in src/engine/recombination.ts epicenterIdeation(); verified
+      by tests/recombination.test.ts. 2026-12-25."
 ---
 

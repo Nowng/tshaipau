@@ -2,7 +2,7 @@
 id: bm-req-tool-simulation-run
 type: requirement
 ears: event
-status: under_review
+status: confirmed
 nature: technical
 origin: inferred
 confidence: 0.8
@@ -55,5 +55,29 @@ review:
     by: agent
     action: edit
     note: fix range digest (per-line trimEnd algorithm)
+  - at: 2026-12-25
+    by: agent
+    action: note
+    note: "I-3 engine fix decision (2026-12-25, user relayed 上級 agent review): adopt
+      (B) spend-deducting. Verified claims: (1) monte_carlo.ts:117-118 launch
+      cohort cash NOT deducted — TRUE; (2) :126 monthly cash omits
+      newCustomers*cac — TRUE; (3) claimed \"Dynamic Financial Simulator Spec
+      defines cogs_percentage/initial_customers\" — NOT in this store's binding
+      docs (v1.0.0 Spec bm_financial_simulator schema has only
+      estimated_cac/arpu/churn/fixed_costs; Skill 4 params list ends at
+      starting_cash \"等\"). Resolution for v1.0: deduct monthly acquisition cost
+      (newCustomers*cac); launch cohort funded at LAUNCH_CASH_RATIO=0.3 of
+      starting_cash (senior agent's workable variant; full-cash variant would
+      zero out cash and always go insolvent); COGS deferred — not in binding
+      schema, logged as spec refinement candidate. Task 9b engine-fix
+      implements."
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: bm_simulation_run 36-month rolling simulation in
+      src/engine/monte_carlo.ts; verified by tests/simulation.test.ts
+      (runSimulation, 39 tests). Decision (B) I-3 implemented in Task 9b
+      (f8abc4c): LAUNCH_CASH_RATIO=0.3 spend deduction + initial_customers.
+      2026-12-25."
 ---
 

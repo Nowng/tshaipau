@@ -2,7 +2,7 @@
 id: bm-req-tool-canvas-update
 type: requirement
 ears: event
-status: under_review
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.95
@@ -23,5 +23,11 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: bm_canvas_update_block ADD/REPLACE_ALL/REMOVE in
+      src/engine/canvas_manager.ts; verified by tests/canvas.test.ts
+      (updateBlock mechanics + integrity audit). 2026-12-25."
 ---
 

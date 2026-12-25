@@ -2,7 +2,7 @@
 id: bm-req-tool-hypothesis
 type: requirement
 ears: event
-status: under_review
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.95
@@ -19,5 +19,11 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: bm_hypothesis_matrix (riskiest assumptions from
+      empty/thin canvas) in src/engine/hypothesis.ts hypothesisMatrix();
+      verified by tests/hypothesis.test.ts + MCP round trips. 2026-12-25."
 ---
 

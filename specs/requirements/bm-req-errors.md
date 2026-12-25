@@ -2,7 +2,7 @@
 id: bm-req-errors
 type: requirement
 ears: unwanted
-status: under_review
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.95
@@ -19,5 +19,12 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: JSON-RPC standard errors + 4001 Canvas_Logic_Conflict
+      / 4002 Pattern_NotFound / 4003 Session_Expired in src/engine/errors.ts;
+      verified by tests/session.test.ts (ToolError) + tests/e2e.test.ts (bad
+      params → JSON-RPC error). 2026-12-25."
 ---
 

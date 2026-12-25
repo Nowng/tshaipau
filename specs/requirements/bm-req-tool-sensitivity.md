@@ -2,7 +2,7 @@
 id: bm-req-tool-sensitivity
 type: requirement
 ears: event
-status: under_review
+status: confirmed
 nature: technical
 origin: inferred
 confidence: 0.8
@@ -55,5 +55,12 @@ review:
     by: agent
     action: edit
     note: fix range digest (per-line trimEnd algorithm)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: bm_sensitivity_analysis (Monte Carlo + tornado) in
+      src/engine/monte_carlo.ts sensitivityAnalysis(); verified by
+      tests/simulation.test.ts. Note M-9b-2: tool description does not yet
+      mention launch-cohort deduction (non-blocking carry-over). 2026-12-25."
 ---
 

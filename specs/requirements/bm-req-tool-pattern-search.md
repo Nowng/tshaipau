@@ -2,7 +2,7 @@
 id: bm-req-tool-pattern-search
 type: requirement
 ears: event
-status: under_review
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.95
@@ -24,5 +24,11 @@ review:
     by: agent
     action: create
     note: init from ideas/ documents (alignment phase)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 10 writeback: bm_pattern_search in src/engine/pattern_db.ts over
+      src/data/patterns.json; verified by tests/pattern_db.test.ts
+      (loadPatterns/searchPatterns + MCP round trips). 2026-12-25."
 ---
 
