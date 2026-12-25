@@ -186,7 +186,7 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
       const session = deps.getSession(handle);
       if (!session) {
         // Unreachable with the real in-memory store; defensive.
-        throw new ToolError(4003, "Session_Expired: new session could not be resolved");
+        throw new ToolError(4003, "Session_Expired");
       }
       const canvas = createCanvas(session, input);
       session.canvas = canvas;
@@ -209,7 +209,7 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
       const session = deps.getSession(input.session_handle);
       if (!session || isExpired(session) || session.canvas === null) {
         // Expired or never-canvas session: 4003 per plan error table.
-        throw new ToolError(4003, "Session_Expired: session not found or expired");
+        throw new ToolError(4003, "Session_Expired");
       }
       const items = updateBlock(session.canvas, input.block_name, input.action, input.items);
       deps.touchSession(input.session_handle);
@@ -258,9 +258,8 @@ export function registerPatternTools(server: McpServer): void {
  * bm_pattern_recombine, bm_decoupling_analysis, bm_epicenter_ideation.
  *
  * All three require a live session handle; unknown or expired handles
- * surface ToolError(4003, "Session_Not_Found") via the shared override.
- * Like registerPatternTools, this function is NOT wired into src/server.ts —
- * Task 9 owns server wiring per the plan.
+ * surface ToolError(4003, "Session_Expired") via the shared override.
+ * Wired into src/server.ts by Task 9.
  */
 export interface RecombinationToolDeps {
   getSession: typeof getSession;
@@ -274,7 +273,7 @@ export function registerRecombinationTools(
   function requireSession(handle: string) {
     const session = deps.getSession(handle);
     if (!session || isExpired(session)) {
-      throw new ToolError(4003, "Session_Not_Found");
+      throw new ToolError(4003, "Session_Expired");
     }
   }
 
@@ -341,7 +340,7 @@ export interface SimulatorToolDeps {
 /**
  * Register the two simulation tools (Task 6 of the BM orchestrator plan):
  * bm_scenario_stress_test (What-if scenario injection) and bm_financial_simulator
- * (unit economics). NOT wired into src/server.ts here — Task 9 owns wiring.
+ * (unit economics). Wired into src/server.ts by Task 9.
  */
 export function registerSimulatorTools(
   server: McpServer,
@@ -350,7 +349,7 @@ export function registerSimulatorTools(
   function requireSession(handle: string) {
     const session = deps.getSession(handle);
     if (!session || isExpired(session)) {
-      throw new ToolError(4003, "Session_Not_Found");
+      throw new ToolError(4003, "Session_Expired");
     }
   }
 
@@ -410,8 +409,7 @@ export interface SimulationToolDeps {
  * Register the simulation trio (Task 7 of the BM orchestrator plan, Skill 4):
  * bm_simulation_run, bm_sensitivity_analysis, bm_simulation_feedback_loop.
  *
- * Per the plan, wiring into src/server.ts is owned by Task 9 — this function
- * is deliberately NOT called from the server entrypoint yet.
+ * Wired into src/server.ts by Task 9.
  */
 export function registerSimulationTools(
   server: McpServer,
@@ -431,7 +429,7 @@ export function registerSimulationTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_sensitivity_analysis",
-    "蒙特卡洛敏感性分析（Skill 4 第二步）：在给定 cac/churn 区间内均匀采样（mulberry32 种子随机数，预设 1000 次试验），回传破产风险百分比（任一月现金 < 0）、逐月现金 P10/P50/P90 百分位，以及标示现金流最危险变量的 tornado 影响幅度。无效区间回传 -32602。本工具无状态，不需 session。",
+    "蒙特卡洛敏感性分析（Skill 4 第二步）：在给定 cac/churn 区间内均匀采样（mulberry32 种子随机数，预设 1000 次试验、上限 100000 次），回传破产风险百分比（任一月现金 < 0）、逐月现金 P10/P50/P90 百分位，以及标示现金流最危险变量的 tornado 影响幅度。无效区间（须满足 0 < lo < hi）回传 -32602。除 cac/churn 区间与试验次数外，其余财务参数为引擎预设常量且不可由调用方设定：arpu 100、月固定支出 25000、期初现金 100000、模拟期间 36 个月。本工具无状态，不需 session。",
     sensitivityInput,
     (input) => {
       const result = sensitivityAnalysis(input);
@@ -447,7 +445,7 @@ export function registerSimulationTools(
     (input) => {
       const session = deps.getSession(input.session_handle);
       if (!session || isExpired(session)) {
-        throw new ToolError(4003, "Session_Not_Found");
+        throw new ToolError(4003, "Session_Expired");
       }
       const result = feedbackLoop(input.results);
       deps.touchSession(input.session_handle);
@@ -472,10 +470,9 @@ export interface HypothesisToolDeps {
  *
  * Both tools read the session's canvas, so they are session-gated like the
  * Task 5/6/7 tools: unknown/expired session — or a session that has no canvas
- * yet — raises 4003 "Session_Not_Found".
+ * yet — raises 4003 "Session_Expired".
  *
- * Per the plan, wiring into src/server.ts is owned by Task 9 — this function
- * is deliberately NOT called from the server entrypoint yet.
+ * Wired into src/server.ts by Task 9.
  */
 export function registerHypothesisTools(
   server: McpServer,
@@ -484,10 +481,10 @@ export function registerHypothesisTools(
   function requireCanvas(handle: string): Canvas {
     const session = deps.getSession(handle);
     if (!session || isExpired(session)) {
-      throw new ToolError(4003, "Session_Not_Found");
+      throw new ToolError(4003, "Session_Expired");
     }
     if (session.canvas === null) {
-      throw new ToolError(4003, "Session_Not_Found");
+      throw new ToolError(4003, "Session_Expired");
     }
     return session.canvas;
   }

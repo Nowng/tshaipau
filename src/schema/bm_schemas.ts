@@ -158,22 +158,30 @@ export const financialSimulatorInput = z.object({
 export type FinancialSimulatorInput = z.infer<typeof financialSimulatorInput>;
 
 /** bm_simulation_run (Skill 4). Review Focus: arpu/cac <= 0 rejected here so the
- *  handler surfaces JSON-RPC -32602 instead of computing nonsense. */
+ *  handler surfaces JSON-RPC -32602 instead of computing nonsense.
+ *  Task 9 carry-over M-4: months capped at 1200 (100 years) so a hostile
+ *  caller cannot request an unbounded simulation loop. */
 export const simulationRunInput = z.object({
   cac: z.number().positive(),
   arpu: z.number().positive(),
   monthly_churn_rate: z.number().min(0).max(1),
   fixed_opex_monthly: z.number().min(0),
   starting_cash: z.number().positive(),
-  months: z.number().int().min(1).default(36)
+  months: z.number().int().min(1).max(1200).default(36)
 });
 export type SimulationRunInput = z.infer<typeof simulationRunInput>;
 
-/** bm_sensitivity_analysis (Skill 4). variable_ranges requires both cac and churn. */
-const rangeTuple = z.tuple([z.number(), z.number()]);
+/** bm_sensitivity_analysis (Skill 4). variable_ranges requires both cac and churn.
+ *  Task 9 carry-over I-2: each range tuple must satisfy 0 < lo < hi — inverted,
+ *  degenerate or non-positive ranges are rejected at parse time so the tool
+ *  surfaces JSON-RPC -32602, matching its description's "无效区间回传 -32602"
+ *  claim. Task 9 carry-over M-4: trials capped at 100000. */
+const rangeTuple = z
+  .tuple([z.number(), z.number()])
+  .refine(([lo, hi]) => lo < hi && lo > 0, "range must satisfy 0 < lo < hi");
 export const sensitivityInput = z.object({
   variable_ranges: z.object({ cac: rangeTuple, churn: rangeTuple }),
-  trials: z.number().int().positive().default(1000)
+  trials: z.number().int().positive().max(100000).default(1000)
 });
 export type SensitivityInput = z.infer<typeof sensitivityInput>;
 
@@ -182,7 +190,7 @@ export type SensitivityInput = z.infer<typeof sensitivityInput>;
 export const feedbackLoopInput = z.object({
   session_handle: z.string(),
   results: z.object({
-    payback_months: z.number(),
+    payback_months: z.number().min(0),
     monthly_churn_rate: z.number().min(0).max(1),
     runway_months: z.number().min(0)
   })

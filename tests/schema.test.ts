@@ -408,6 +408,11 @@ describe("simulationRunInput", () => {
   it("requires all five financial fields", () => {
     expect(() => simulationRunInput.parse({ cac: 100 })).toThrow();
   });
+
+  it("caps months at 1200 (Task 9 carry-over M-4)", () => {
+    expect(simulationRunInput.parse({ ...valid, months: 1200 }).months).toBe(1200);
+    expect(() => simulationRunInput.parse({ ...valid, months: 1201 })).toThrow();
+  });
 });
 
 describe("sensitivityInput", () => {
@@ -432,6 +437,39 @@ describe("sensitivityInput", () => {
       sensitivityInput.parse({ variable_ranges: { cac: "x", churn: [0, 1] } })
     ).toThrow();
   });
+
+  it("rejects inverted, equal or non-positive ranges (Task 9 carry-over I-2)", () => {
+    // inverted: lo > hi
+    expect(() =>
+      sensitivityInput.parse({ variable_ranges: { cac: [200, 100], churn: [0.01, 0.1] } })
+    ).toThrow();
+    // equal bounds: lo must be strictly below hi
+    expect(() =>
+      sensitivityInput.parse({ variable_ranges: { cac: [100, 100], churn: [0.01, 0.1] } })
+    ).toThrow();
+    // non-positive lower bound
+    expect(() =>
+      sensitivityInput.parse({ variable_ranges: { cac: [-100, 200], churn: [0.01, 0.1] } })
+    ).toThrow();
+    expect(() =>
+      sensitivityInput.parse({ variable_ranges: { cac: [0, 200], churn: [0.01, 0.1] } })
+    ).toThrow();
+    // churn bound likewise
+    expect(() =>
+      sensitivityInput.parse({ variable_ranges: { cac: [100, 200], churn: [0.1, 0.01] } })
+    ).toThrow();
+    // strictly positive, ordered ranges still pass
+    expect(
+      sensitivityInput.parse({ variable_ranges: { cac: [0.01, 0.5], churn: [0.01, 0.1] } })
+    ).toMatchObject({ variable_ranges: { cac: [0.01, 0.5], churn: [0.01, 0.1] } });
+  });
+
+  it("caps trials at 100000 (Task 9 carry-over M-4)", () => {
+    expect(sensitivityInput.parse({ variable_ranges: ranges, trials: 100000 }).trials).toBe(100000);
+    expect(() =>
+      sensitivityInput.parse({ variable_ranges: ranges, trials: 100001 })
+    ).toThrow();
+  });
 });
 
 describe("feedbackLoopInput", () => {
@@ -452,6 +490,21 @@ describe("feedbackLoopInput", () => {
         results: { ...valid.results, runway_months: -1 }
       })
     ).toThrow();
+  });
+
+  it("rejects negative payback_months but allows 0 (Task 9 carry-over M-3)", () => {
+    expect(() =>
+      feedbackLoopInput.parse({
+        ...valid,
+        results: { ...valid.results, payback_months: -1 }
+      })
+    ).toThrow();
+    expect(
+      feedbackLoopInput.parse({
+        ...valid,
+        results: { ...valid.results, payback_months: 0 }
+      }).results.payback_months
+    ).toBe(0);
   });
 });
 

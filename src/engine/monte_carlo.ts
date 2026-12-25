@@ -111,6 +111,9 @@ export function runSimulation(input: SimulationRunParams): SimulationRunResult {
 
   const monthly: MonthlyRow[] = [];
   // Launch cohort (documented assumption — no initial-customer input exists).
+  // Task 7 review carry-over I-3: whether this seed cohort's CAC should count
+  // as a sunk cost (excluded from payback/CAC-return math) is pending
+  // plan-owner ratification — engine math intentionally left unchanged.
   let active = Math.floor(starting_cash / cac);
   let cash = starting_cash;
   let firstNegativeMonth: number | null = null;
