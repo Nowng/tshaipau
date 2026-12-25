@@ -455,7 +455,7 @@ export function registerSimulationTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_simulation_run",
-    "36 個月滾動財務模擬（Skill 4 第一步）：以 cac/arpu/churn/opex/starting_cash（及可選 initial_customers，非負整數，缺省時按 starting_cash 的 30% 投入 launch cohort）推算逐月獲客（active/12 假設）、流失、MRR 與現金餘額（期初現金扣除獲客投入後逐月滾動，每月再扣除新客獲客支出 new_customers × cac），並輸出複用單位經濟規則（LTV/CAC ≥ 3.0、CAC 回本 < 12 個月）的基準判定與首個轉負月份。arpu/cac ≤ 0 等無效輸入回傳 -32602。本工具無狀態，不需 session。",
+    "36 個月滾動財務模擬（Skill 4 第一步）：以 cac/arpu/churn/opex/starting_cash（及可選 initial_customers，非負整數，缺省時按 starting_cash 的 30% 投入 launch cohort）推算逐月獲客（active/12 假設）、流失、MRR 與現金餘額（期初現金扣除獲客投入後逐月滾動，每月再扣除新客獲客支出 new_customers × cac），並輸出複用單位經濟規則（LTV/CAC ≥ 3.0、CAC 回本 < 12 個月）的基準判定與首個轉負月份。另輸出融資里程碑判讀：融資里程碑水位＝3 個月固定 OPEX（FUNDRAISING_RESERVE_MONTHS × monthly opex），recommended_fundraising_month 為現金餘額首次低於此水位的月份（1-based，未觸發則為 null）；insolvent_at_launch 標示期初現金扣除 launch cohort 獲客投入後是否已為負。arpu/cac ≤ 0 等無效輸入回傳 -32602。本工具無狀態，不需 session。",
     simulationRunInput,
     (input) => {
       const result = runSimulation(input);
