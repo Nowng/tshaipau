@@ -218,8 +218,12 @@ export type FinancialSimulatorInput = z.infer<typeof financialSimulatorInput>;
  *  30%-of-cash launch-cohort seed; 0 is a valid degenerate seed.
  *  v1.2 Task 1: optional fundraising_threshold_mode (fixed_opex | total_outflow)
  *  and fundraising_warning_months (integer ≥ 1); invalid values surface as
- *  -32602 via the zod path — the engine adds no new error codes. */
+ *  -32602 via the zod path — the engine adds no new error codes.
+ *  v1.2 Task 2: optional session_handle — when provided, a successful run
+ *  caches params/result into the session and touches it; absent, the tool
+ *  stays fully stateless (v1.1 behavior). */
 export const simulationRunInput = z.object({
+  session_handle: z.string().optional(),
   cac: z.number().positive(),
   arpu: z.number().positive(),
   monthly_churn_rate: z.number().min(0).max(1),
@@ -278,6 +282,23 @@ export const canvasRenderInput = z.object({
   session_handle: z.string()
 });
 export type CanvasRenderInput = z.infer<typeof canvasRenderInput>;
+
+/** bm_canvas_snapshot (v1.2 Task 2): take a named deep-copy snapshot of the
+ *  session canvas. Same label overwrites the previous snapshot. */
+export const canvasSnapshotInput = z.object({
+  session_handle: z.string(),
+  snapshot_label: z.string(),
+  description: z.string().optional()
+});
+export type CanvasSnapshotInput = z.infer<typeof canvasSnapshotInput>;
+
+/** bm_canvas_rollback (v1.2 Task 2): restore the session canvas from a named
+ *  snapshot. Unknown label surfaces 4002 Snapshot_NotFound from the handler. */
+export const canvasRollbackInput = z.object({
+  session_handle: z.string(),
+  snapshot_label: z.string()
+});
+export type CanvasRollbackInput = z.infer<typeof canvasRollbackInput>;
 
 /** bm_report_generate (v1.1 Task 4): generate the single-file HTML report
  *  (embedded SVG canvas, inline CSS, A4 print-ready) for the session. */

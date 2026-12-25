@@ -29,6 +29,7 @@
  *   callable. (It is NOT merely an error-swallowing concern.)
  */
 
+import { randomBytes } from "node:crypto";
 import {
   ErrorCode,
   McpError,
@@ -53,9 +54,11 @@ import {
   createSession,
   getSession,
   isExpired,
+  setSnapshot,
   touchSession,
   type Canvas,
-  type SessionState
+  type SessionState,
+  type SnapshotState
 } from "../engine/session.js";
 import { financialSimulator } from "../engine/simulator.js";
 import { stressTest } from "../engine/stress.js";
@@ -68,6 +71,8 @@ import {
   BLOCK_KEYS,
   canvasCreateInput,
   canvasRenderInput,
+  canvasRollbackInput,
+  canvasSnapshotInput,
   decouplingAnalysisInput,
   epicenterIdeationInput,
   feedbackLoopInput,
@@ -181,8 +186,9 @@ export function registerToolWithJsonRpcErrors<Args extends AnySchema>(
 }
 
 /**
- * Register the two canvas tools (Task 3 of the BM orchestrator plan) on the
- * given server, wired to the real in-memory session store.
+ * Register the canvas tools (Task 3 of the BM orchestrator plan) on the
+ * given server, wired to the real in-memory session store. v1.2 Task 2
+ * extends the group with bm_canvas_snapshot / bm_canvas_rollback.
  */
 export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { getSession, touchSession }): void {
   registerToolWithJsonRpcErrors(
@@ -242,6 +248,77 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
         action: input.action,
         status: "UPDATED",
         items
+      });
+    }
+  );
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_canvas_snapshot",
+    "為目前圖板建立命名快照（v1.2）：深拷貝目前 9 個區塊內容存入 session，相同 label 再次快照會覆寫舊快照（最新內容蓋過舊的）。輸出 { snapshot_id, snapshot_label, created_at, block_item_counts, status: 'SNAPSHOT_CREATED' }，snapshot_id 形如 snap_＋8 位十六進位。未知 session 或 session 尚無圖板回傳 4003。",
+    canvasSnapshotInput,
+    (input) => {
+      const session = deps.getSession(input.session_handle);
+      if (!session || isExpired(session) || session.canvas === null) {
+        // Expired or never-canvas session: 4003 per plan error table.
+        throw new ToolError(4003, "Session_Expired");
+      }
+      // Deep copy so later canvas mutations never alias the snapshot.
+      // structuredClone is used directly instead of canvas_manager's
+      // cloneBlocks to avoid an import cycle (canvas_manager → session).
+      const snapshot: SnapshotState = {
+        snapshot_id: `snap_${randomBytes(4).toString("hex")}`,
+        label: input.snapshot_label,
+        created_at: new Date().toISOString(),
+        blocks: structuredClone(session.canvas.blocks)
+      };
+      if (input.description !== undefined) {
+        snapshot.description = input.description;
+      }
+      setSnapshot(session, snapshot); // same label overwrites
+      deps.touchSession(input.session_handle);
+      const blockItemCounts = {} as Record<BLOCK_KEY, number>;
+      for (const key of BLOCK_KEYS) {
+        blockItemCounts[key] = snapshot.blocks[key].length;
+      }
+      return toolResult({
+        status: "SNAPSHOT_CREATED",
+        snapshot_id: snapshot.snapshot_id,
+        snapshot_label: snapshot.label,
+        created_at: snapshot.created_at,
+        block_item_counts: blockItemCounts
+      });
+    }
+  );
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_canvas_rollback",
+    "以命名快照還原圖板（v1.2）：原子替換 session.canvas.blocks 為快照內容的深拷貝副本並更新 metadata.updated_at；快照保留，可重複回滾。還原後再修改圖板不會汙染快照。未知 snapshot_label 回傳 JSON-RPC 錯誤 4002 Snapshot_NotFound；未知 session 或 session 尚無圖板回傳 4003。輸出 { session_handle, restored_snapshot_label, restored_at, status: 'CANVAS_RESTORED' }。",
+    canvasRollbackInput,
+    (input) => {
+      const session = deps.getSession(input.session_handle);
+      if (!session || isExpired(session) || session.canvas === null) {
+        // Expired or never-canvas session: 4003 per plan error table.
+        throw new ToolError(4003, "Session_Expired");
+      }
+      const snapshot = session.snapshots?.[input.snapshot_label];
+      if (!snapshot) {
+        // Unknown label: 4002 with the Snapshot_NotFound message (no new
+        // error codes — reuses the canvas tools' not-found shape).
+        throw new ToolError(4002, "Snapshot_NotFound");
+      }
+      // Atomic replace with a fresh deep copy so the stored snapshot stays
+      // pristine for repeated rollbacks.
+      const restoredAt = new Date().toISOString();
+      session.canvas.blocks = structuredClone(snapshot.blocks);
+      session.canvas.metadata.updated_at = restoredAt;
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "CANVAS_RESTORED",
+        session_handle: input.session_handle,
+        restored_snapshot_label: input.snapshot_label,
+        restored_at: restoredAt
       });
     }
   );
@@ -443,8 +520,9 @@ export function registerSimulatorTools(
   );
 }
 
-/** Minimal deps seam for the simulation trio (only the feedback-loop tool
- *  touches session state; the other two are stateless per their schemas). */
+/** Minimal deps seam for the simulation trio. v1.2 Task 2: bm_simulation_run
+ *  touches session state only when an optional session_handle is provided
+ *  (simulation cache); bm_sensitivity_analysis stays stateless. */
 export interface SimulationToolDeps {
   getSession: typeof getSession;
   touchSession: typeof touchSession;
@@ -463,10 +541,26 @@ export function registerSimulationTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_simulation_run",
-    "36 個月滾動財務模擬（Skill 4 第一步）：以 cac/arpu/churn/opex/starting_cash（及可選 initial_customers，非負整數，缺省時按 starting_cash 的 30% 投入 launch cohort）推算逐月獲客（active/12 假設）、流失、MRR 與現金餘額（期初現金扣除獲客投入後逐月滾動，每月再扣除新客獲客支出 new_customers × cac），並輸出複用單位經濟規則（LTV/CAC ≥ 3.0、CAC 回本 < 12 個月）的基準判定與首個轉負月份。另輸出融資里程碑判讀（可調水位）：水位基準由可選 fundraising_threshold_mode 決定（預設 fixed_opex，即當月固定 OPEX，與 v1.1 行為一致；total_outflow 為當月固定 OPEX＋當月獲客支出 new_customers × cac，launch cohort 期初扣款不進基準），預警月數由可選 fundraising_warning_months 決定（預設 3，整數 ≥ 1）；recommended_fundraising_month 為現金餘額首次低於預警月數 × 水位基準的月份（1-based，自第 1 個月起算，未觸發則為 null）；insolvent_at_launch 標示期初現金扣除 launch cohort 獲客投入後是否已為負。arpu/cac ≤ 0 等無效輸入回傳 -32602。本工具無狀態，不需 session。",
+    "36 個月滾動財務模擬（Skill 4 第一步）：以 cac/arpu/churn/opex/starting_cash（及可選 initial_customers，非負整數，缺省時按 starting_cash 的 30% 投入 launch cohort）推算逐月獲客（active/12 假設）、流失、MRR 與現金餘額（期初現金扣除獲客投入後逐月滾動，每月再扣除新客獲客支出 new_customers × cac），並輸出複用單位經濟規則（LTV/CAC ≥ 3.0、CAC 回本 < 12 個月）的基準判定與首個轉負月份。另輸出融資里程碑判讀（可調水位）：水位基準由可選 fundraising_threshold_mode 決定（預設 fixed_opex，即當月固定 OPEX，與 v1.1 行為一致；total_outflow 為當月固定 OPEX＋當月獲客支出 new_customers × cac，launch cohort 期初扣款不進基準），預警月數由可選 fundraising_warning_months 決定（預設 3，整數 ≥ 1）；recommended_fundraising_month 為現金餘額首次低於預警月數 × 水位基準的月份（1-based，自第 1 個月起算，未觸發則為 null）；insolvent_at_launch 標示期初現金扣除 launch cohort 獲客投入後是否已為負。arpu/cac ≤ 0 等無效輸入回傳 -32602。可選 session_handle（v1.2）：提供時於成功執行後將本次參數與結果快取至該 session 並刷新其活躍時間（未知或過期 session 回傳 4003）；未提供時完全無狀態、不觸碰任何 session。",
     simulationRunInput,
     (input) => {
-      const result = runSimulation(input);
+      // v1.2 Task 2: optional session_handle enables the session cache.
+      // Destructuring keeps the cached params free of the transport field.
+      const { session_handle, ...params } = input;
+      if (session_handle !== undefined) {
+        const session = deps.getSession(session_handle);
+        if (!session || isExpired(session)) {
+          throw new ToolError(4003, "Session_Expired");
+        }
+        const result = runSimulation(params);
+        session.last_simulation_params = params;
+        session.last_simulation_result = result;
+        deps.touchSession(session_handle);
+        return toolResult({ status: "SUCCESS", ...result });
+      }
+      // Stateless path: no session_handle — no session state is read or
+      // written (v1.1 behavior, pinned by regression tests).
+      const result = runSimulation(params);
       return toolResult({ status: "SUCCESS", ...result });
     }
   );
