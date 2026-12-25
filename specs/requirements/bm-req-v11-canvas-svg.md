@@ -2,7 +2,7 @@
 id: bm-req-v11-canvas-svg
 type: requirement
 ears: event
-status: generated
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.9
@@ -16,7 +16,7 @@ sources:
   - path: docs/superpowers/plans/2026-12-25-v1.1-polish.md
     startLine: 1
     endLine: 172
-    digest: sha256:b903d87476bfd37e88d4ddd49807425d517ab4efe24501f4cadd2db3e7ebbd68
+    digest: sha256:e0b92daaa62f88f174d9ed63062f6b727d370ecfca17e7f2a02cd50d8966bdb2
     certainty: static
 edges:
   - type: related_to
@@ -26,5 +26,29 @@ review:
     by: agent
     action: create
     note: "v1.1 polish: Task 3 scope node (SVG canvas rendering)"
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: Task 3 implementation complete; submitting for confirmation review.
+  - at: 2026-12-25
+    by: agent
+    action: edit
+    note: Re-cite plan source after Task 3 review amendment (plan:83 bottom row
+      includes CHANNELS; digest refreshed).
+  - at: 2026-12-25
+    by: agent
+    action: edit
+    note: Re-cite plan source (whole-file digest, endLine 172) after Task 3 review
+      amendment.
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 3 writeback: implemented as src/engine/canvas_svg.ts
+      (renderCanvasSvg pure fn + escapeXml; top row 5 blocks, bottom row
+      KEY_RESOURCES/CHANNELS/REVENUE_STREAMS/COST_STRUCTURE per amended
+      plan:83), canvasRenderInput schema, registerCanvasRenderTools (session
+      gate → 4003), server.ts wiring (15 tools), commit f6e234b; 331/331 green;
+      review Approved 0C/1I/8M (Important #1 = plan:83 漏 CHANNELS, fixed in
+      plan)."
 ---
 
