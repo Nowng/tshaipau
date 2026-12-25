@@ -1,0 +1,200 @@
+import { z } from "zod";
+
+// ---------------------------------------------------------------------------
+// Enums (exact values pinned by the plan's Global Constraints / store decisions)
+// ---------------------------------------------------------------------------
+
+/** 9 canvas blocks; uppercase keys so COST_STRUCTURE never collides with CUSTOMER_SEGMENTS (both "CS" in source docs). */
+export const BLOCK_KEYS = [
+  "CUSTOMER_SEGMENTS",
+  "VALUE_PROPOSITION",
+  "CHANNELS",
+  "CUSTOMER_RELATIONSHIPS",
+  "REVENUE_STREAMS",
+  "KEY_RESOURCES",
+  "KEY_ACTIVITIES",
+  "KEY_PARTNERS",
+  "COST_STRUCTURE"
+] as const;
+export type BLOCK_KEY = (typeof BLOCK_KEYS)[number];
+
+export const CANVAS_ACTIONS = ["ADD", "REPLACE_ALL", "REMOVE"] as const;
+export type CANVAS_ACTION = (typeof CANVAS_ACTIONS)[number];
+
+export const CATEGORIES = ["Revenue", "Platform", "Operation", "Strategy", "ALL"] as const;
+export type CATEGORY = (typeof CATEGORIES)[number];
+
+export const CVC_STAGES = ["Evaluate", "Choose", "Pay", "Use", "Dispose"] as const;
+export type CVC_STAGE = (typeof CVC_STAGES)[number];
+
+/** 5 values incl. Multiple-epicenter-driven (store decision bm-dd-epicenter-5th). */
+export const EPICENTERS = [
+  "Resource-driven",
+  "Offer-driven",
+  "Customer-driven",
+  "Finance-driven",
+  "Multiple-epicenter-driven"
+] as const;
+export type EPICENTER = (typeof EPICENTERS)[number];
+
+/** 6 values incl. Decoupling_Attack (store decision bm-dd-scenario-enum). */
+export const SCENARIO_TYPES = [
+  "Market_Collapse",
+  "Regulatory_Shock",
+  "Tech_Disruption",
+  "Cost_Explosion",
+  "Competitor_Blitz",
+  "Decoupling_Attack"
+] as const;
+export type SCENARIO_TYPE = (typeof SCENARIO_TYPES)[number];
+
+export const PRICING_MODELS = [
+  "Subscription",
+  "Pay-per-use",
+  "Transaction-fee",
+  "Freemium"
+] as const;
+export type PRICING_MODEL = (typeof PRICING_MODELS)[number];
+
+/** Cost types for decoupling analysis (Spec §3 bm_decoupling_analysis). */
+export const COST_TYPES = ["Financial", "Time", "Effort"] as const;
+export type COST_TYPE = (typeof COST_TYPES)[number];
+
+/** Narrative perspectives for the storyboard tool (Skill 3 workflow). */
+export const PERSPECTIVES = [
+  "Customer_Journey",
+  "Investor_Pitch",
+  "Internal_Alignment"
+] as const;
+export type PERSPECTIVE = (typeof PERSPECTIVES)[number];
+
+// ---------------------------------------------------------------------------
+// Tool input schemas — one per tool, with inferred TS types
+// ---------------------------------------------------------------------------
+
+/** bm_canvas_create */
+export const canvasCreateInput = z.object({
+  title: z.string(),
+  industry: z.string(),
+  initial_value_proposition: z.string().optional()
+});
+export type CanvasCreateInput = z.infer<typeof canvasCreateInput>;
+
+/** Canvas item; id is uuid but optional on input (assigned server-side on ADD). */
+export const canvasItemSchema = z.object({
+  id: z.uuid().optional(),
+  text: z.string(),
+  tags: z.array(z.string()).optional(),
+  link_to_block_id: z.string().optional()
+});
+export type CanvasItem = z.infer<typeof canvasItemSchema>;
+
+/** bm_canvas_update_block */
+export const updateBlockInput = z.object({
+  session_handle: z.string(),
+  block_name: z.enum(BLOCK_KEYS),
+  action: z.enum(CANVAS_ACTIONS),
+  items: z.array(canvasItemSchema)
+});
+export type UpdateBlockInput = z.infer<typeof updateBlockInput>;
+
+/** bm_pattern_search — every field optional. */
+export const patternSearchInput = z.object({
+  query: z.string().optional(),
+  category: z.enum(CATEGORIES).optional(),
+  decoupling_stage: z.enum(CVC_STAGES).optional()
+});
+export type PatternSearchInput = z.infer<typeof patternSearchInput>;
+
+/** bm_pattern_recombine — 2..3 base patterns. */
+export const patternRecombineInput = z.object({
+  session_handle: z.string(),
+  base_pattern_ids: z.array(z.string()).min(2).max(3),
+  innovation_goal: z.string().optional()
+});
+export type PatternRecombineInput = z.infer<typeof patternRecombineInput>;
+
+/** bm_decoupling_analysis */
+export const decouplingAnalysisInput = z.object({
+  session_handle: z.string(),
+  industry_cvc_steps: z.array(
+    z.object({
+      stage: z.enum(CVC_STAGES),
+      activity_name: z.string(),
+      cost_type: z.enum(COST_TYPES)
+    })
+  )
+});
+export type DecouplingAnalysisInput = z.infer<typeof decouplingAnalysisInput>;
+
+/** bm_epicenter_ideation */
+export const epicenterIdeationInput = z.object({
+  session_handle: z.string(),
+  epicenter: z.enum(EPICENTERS),
+  constraints: z.array(z.string()).optional()
+});
+export type EpicenterIdeationInput = z.infer<typeof epicenterIdeationInput>;
+
+/** bm_scenario_stress_test */
+export const scenarioStressTestInput = z.object({
+  session_handle: z.string(),
+  scenario_type: z.enum(SCENARIO_TYPES),
+  severity: z.number().int().min(1).max(5).optional()
+});
+export type ScenarioStressTestInput = z.infer<typeof scenarioStressTestInput>;
+
+/** bm_financial_simulator */
+export const financialSimulatorInput = z.object({
+  session_handle: z.string(),
+  pricing_model: z.enum(PRICING_MODELS),
+  estimated_cac: z.number().optional(),
+  estimated_arpu: z.number().optional(),
+  monthly_churn_rate: z.number().optional(),
+  fixed_costs_monthly: z.number().optional()
+});
+export type FinancialSimulatorInput = z.infer<typeof financialSimulatorInput>;
+
+/** bm_simulation_run (Skill 4). Review Focus: arpu/cac <= 0 rejected here so the
+ *  handler surfaces JSON-RPC -32602 instead of computing nonsense. */
+export const simulationRunInput = z.object({
+  cac: z.number().positive(),
+  arpu: z.number().positive(),
+  monthly_churn_rate: z.number().min(0).max(1),
+  fixed_opex_monthly: z.number().min(0),
+  starting_cash: z.number().positive(),
+  months: z.number().int().min(1).default(36)
+});
+export type SimulationRunInput = z.infer<typeof simulationRunInput>;
+
+/** bm_sensitivity_analysis (Skill 4). variable_ranges requires both cac and churn. */
+const rangeTuple = z.tuple([z.number(), z.number()]);
+export const sensitivityInput = z.object({
+  variable_ranges: z.object({ cac: rangeTuple, churn: rangeTuple }),
+  trials: z.number().int().positive().default(1000)
+});
+export type SensitivityInput = z.infer<typeof sensitivityInput>;
+
+/** bm_simulation_feedback_loop. No inputSchema in Spec (added by decision
+ *  bm-dd-simulation-tools); results shape mirrors Task 7's feedbackLoop inputs. */
+export const feedbackLoopInput = z.object({
+  session_handle: z.string(),
+  results: z.object({
+    payback_months: z.number(),
+    monthly_churn_rate: z.number().min(0).max(1),
+    runway_months: z.number().min(0)
+  })
+});
+export type FeedbackLoopInput = z.infer<typeof feedbackLoopInput>;
+
+/** bm_hypothesis_matrix */
+export const hypothesisMatrixInput = z.object({
+  session_handle: z.string()
+});
+export type HypothesisMatrixInput = z.infer<typeof hypothesisMatrixInput>;
+
+/** bm_storyboard_narrative */
+export const storyboardNarrativeInput = z.object({
+  session_handle: z.string(),
+  perspective: z.enum(PERSPECTIVES)
+});
+export type StoryboardNarrativeInput = z.infer<typeof storyboardNarrativeInput>;
