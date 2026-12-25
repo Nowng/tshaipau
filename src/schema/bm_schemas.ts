@@ -102,8 +102,8 @@ export const canvasDiffSchema = z.object({
 export type CanvasDiffInput = z.infer<typeof canvasDiffSchema>;
 
 /**
- * bm_canvas_update_block — 二選一寫回模式（v1.1 Task 1）：要么沿用單筆模式
- * （block_name/action/items），要么提供批次 diffs 陣列（1–5 筆）。同時提供
+ * bm_canvas_update_block — 二選一寫回模式（v1.1 Task 1）：單筆模式提供
+ * block_name/action/items，批次模式提供 diffs 陣列（1–5 筆）。同時提供
  * 兩種模式、兩種都不提供、或單筆模式只給部分欄位 → parse 失敗 → JSON-RPC
  * -32602（不新增 error code）。
  */

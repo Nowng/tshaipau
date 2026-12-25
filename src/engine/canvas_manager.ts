@@ -219,7 +219,8 @@ export interface CanvasDiff {
  * integrity-rule violation (4001) or a REMOVE of a nonexistent id — the
  * ENTIRE canvas is restored to its pre-batch snapshot (blocks AND
  * metadata.updated_at), so partial writes never become observable. Returns
- * the full post-batch blocks record.
+ * the full post-batch blocks record as a defensive deep copy, so callers
+ * cannot mutate the canvas through the returned value.
  */
 export function applyBatchDiff(canvas: Canvas, diffs: CanvasDiff[]): Record<BLOCK_KEY, CanvasItem[]> {
   const snapshot = cloneBlocks(canvas.blocks);
@@ -229,7 +230,7 @@ export function applyBatchDiff(canvas: Canvas, diffs: CanvasDiff[]): Record<BLOC
     for (const diff of diffs) {
       updateBlock(canvas, diff.block_name, diff.action, diff.items);
     }
-    return canvas.blocks;
+    return cloneBlocks(canvas.blocks);
   } catch (err) {
     // Whole-batch rollback: undo everything updateBlock already applied.
     canvas.blocks = snapshot;

@@ -85,14 +85,17 @@ describe("applyBatchDiff (engine)", () => {
   it("applies REPLACE_ALL and REMOVE diffs in sequence within one batch", () => {
     const { canvas } = newCanvas();
     updateBlock(canvas, "CHANNELS", "ADD", [{ id: "c1", text: "官網" }, { id: "c2", text: "經銷商" }]);
-    const before = canvas.metadata.updated_at;
+    // Seed a fixed pre-batch timestamp so the bump assertion is deterministic.
+    const before = "2020-01-01T00:00:00.000Z";
+    canvas.metadata.updated_at = before;
     const result = applyBatchDiff(canvas, [
       { block_name: "CHANNELS", action: "REMOVE", items: [{ id: "c1", text: "" }] },
       { block_name: "KEY_PARTNERS", action: "REPLACE_ALL", items: [{ text: "新伙伴" }] }
     ]);
     expect(result.CHANNELS.map((i) => i.id)).toEqual(["c2"]);
     expect(result.KEY_PARTNERS).toHaveLength(1);
-    expect(canvas.metadata.updated_at >= before).toBe(true);
+    // A successful batch must bump updated_at (was a vacuous string >= check).
+    expect(canvas.metadata.updated_at).not.toEqual(before);
   });
 });
 
