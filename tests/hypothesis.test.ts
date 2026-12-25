@@ -47,7 +47,7 @@ function fullCanvas(): Canvas {
 }
 
 async function connectHypothesisClient(): Promise<{ client: Client; server: McpServer }> {
-  const server = new McpServer({ name: "bm-orchestrator-server", version: "1.0.0" });
+  const server = new McpServer({ name: "tshaipau", version: "1.0.0" });
   registerHypothesisTools(server);
   const client = new Client({ name: "test-client", version: "0.0.0" });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

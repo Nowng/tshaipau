@@ -12,7 +12,7 @@ import {
 import { registerPrompts } from "./handlers/prompts.js";
 
 /**
- * Creates the bm-orchestrator MCP server.
+ * Creates the tshaipau MCP server.
  *
  * Task 9 wires every tool group and the prompt set:
  *   - registerCanvasTools        → bm_canvas_create, bm_canvas_update_block
@@ -32,7 +32,7 @@ import { registerPrompts } from "./handlers/prompts.js";
  */
 export function createServer(): McpServer {
   const server = new McpServer({
-    name: "bm-orchestrator-server",
+    name: "tshaipau",
     version: "1.1.0"
   });
   registerCanvasTools(server);

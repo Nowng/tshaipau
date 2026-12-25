@@ -66,7 +66,7 @@ describe("stressTest", () => {
 
 describe("bm_scenario_stress_test tool (MCP round trips)", () => {
   async function connectTestClient() {
-    const server = new McpServer({ name: "bm-orchestrator-server", version: "1.0.0" });
+    const server = new McpServer({ name: "tshaipau", version: "1.0.0" });
     registerSimulatorTools(server);
     const client = new Client({ name: "test-client", version: "0.0.0" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

@@ -37,7 +37,7 @@ async function connectSimulationClient(): Promise<{
   server: McpServer;
 }> {
   const server = new McpServer({
-    name: "bm-orchestrator-server",
+    name: "tshaipau",
     version: "1.0.0"
   });
   registerSimulationTools(server);
