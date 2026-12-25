@@ -50,13 +50,21 @@ import { createSession, getSession, isExpired, touchSession } from "../engine/se
 import { financialSimulator } from "../engine/simulator.js";
 import { stressTest } from "../engine/stress.js";
 import {
+  feedbackLoop,
+  runSimulation,
+  sensitivityAnalysis
+} from "../engine/monte_carlo.js";
+import {
   canvasCreateInput,
   decouplingAnalysisInput,
   epicenterIdeationInput,
+  feedbackLoopInput,
   financialSimulatorInput,
   patternRecombineInput,
   patternSearchInput,
   scenarioStressTestInput,
+  sensitivityInput,
+  simulationRunInput,
   updateBlockInput
 } from "../schema/bm_schemas.js";
 
@@ -376,6 +384,67 @@ export function registerSimulatorTools(
         status: "SUCCESS",
         session_handle: input.session_handle,
         pricing_model: input.pricing_model,
+        ...result
+      });
+    }
+  );
+}
+
+/** Minimal deps seam for the simulation trio (only the feedback-loop tool
+ *  touches session state; the other two are stateless per their schemas). */
+export interface SimulationToolDeps {
+  getSession: typeof getSession;
+  touchSession: typeof touchSession;
+}
+
+/**
+ * Register the simulation trio (Task 7 of the BM orchestrator plan, Skill 4):
+ * bm_simulation_run, bm_sensitivity_analysis, bm_simulation_feedback_loop.
+ *
+ * Per the plan, wiring into src/server.ts is owned by Task 9 — this function
+ * is deliberately NOT called from the server entrypoint yet.
+ */
+export function registerSimulationTools(
+  server: McpServer,
+  deps: SimulationToolDeps = { getSession, touchSession }
+): void {
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_simulation_run",
+    "36 个月滚动财务模拟（Skill 4 第一步）：以 cac/arpu/churn/opex/starting_cash 推算逐月获客（active/12 假设）、流失、MRR 与现金余额（自 starting_cash 滚动），并输出复用单位经济规则（LTV/CAC ≥ 3.0、CAC 回本 < 12 个月）的基准判定与首个转负月份。arpu/cac ≤ 0 等无效输入回传 -32602。本工具无状态，不需 session。",
+    simulationRunInput,
+    (input) => {
+      const result = runSimulation(input);
+      return toolResult({ status: "SUCCESS", ...result });
+    }
+  );
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_sensitivity_analysis",
+    "蒙特卡洛敏感性分析（Skill 4 第二步）：在给定 cac/churn 区间内均匀采样（mulberry32 种子随机数，预设 1000 次试验），回传破产风险百分比（任一月现金 < 0）、逐月现金 P10/P50/P90 百分位，以及标示现金流最危险变量的 tornado 影响幅度。无效区间回传 -32602。本工具无状态，不需 session。",
+    sensitivityInput,
+    (input) => {
+      const result = sensitivityAnalysis(input);
+      return toolResult({ status: "SUCCESS", ...result });
+    }
+  );
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_simulation_feedback_loop",
+    "模拟反馈回路诊断（Skill 4 第三步）：诊断 A（CAC 回本 ≥ 12 个月）→【通路 CHANNELS】转向 PLG 产品驱动增长；诊断 B（月流失率 > 8%）→【顾客关系 CUSTOMER_RELATIONSHIPS】导入 Lock-in 锁入机制；诊断 C（runway < 6 个月）→【关键活动 KEY_ACTIVITIES】外包调降固定成本或【收益流 REVENUE_STREAMS】加入前置开办费；健康时回传空诊断数组。未知 session 回传 4003。",
+    feedbackLoopInput,
+    (input) => {
+      const session = deps.getSession(input.session_handle);
+      if (!session || isExpired(session)) {
+        throw new ToolError(4003, "Session_Not_Found");
+      }
+      const result = feedbackLoop(input.results);
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        session_handle: input.session_handle,
         ...result
       });
     }

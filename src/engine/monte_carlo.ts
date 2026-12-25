@@ -1,0 +1,359 @@
+/**
+ * engine/monte_carlo.ts — Task 7: simulation trio engine (Skill 4).
+ *
+ *   runSimulation       — deterministic monthly rolling projection (default 36)
+ *   sensitivityAnalysis — seeded Monte Carlo over CAC/churn ranges
+ *   feedbackLoop        — canvas diagnostics A/B/C against healthy thresholds
+ *
+ * Documented acquisition assumption (plan Task 7): the tool schemas carry no
+ * initial-customer input, so the projection is seeded with a launch cohort of
+ * floor(starting_cash / cac) active customers, and each month acquires
+ * "active/12" new customers: new(t) = floor(active(t−1) / 12). The acquisition
+ * rule is linear in the active base (absent churn that compounds ≈ ×(1 + 1/12)
+ * per month). Churn removes floor(active(t−1) × churn) customers. MRR =
+ * active × arpu; cash rolls as cash(t) = cash(t−1) + mrr(t) − opex(t) with
+ * cash(0) = starting_cash. Unit economics reuse the Task 6 rules from
+ * engine/simulator.ts (LTV = arpu × gm / churn; payback = cac / (arpu × gm);
+ * churn = 0 keeps the Task 6 Infinity guard — LTV unverifiable).
+ */
+import type { BLOCK_KEY } from "../schema/bm_schemas.js";
+import { financialSimulator } from "./simulator.js";
+
+const DEFAULT_MONTHS = 36;
+const LTV_CAC_HEALTHY = 3.0;
+const PAYBACK_HEALTHY_MONTHS = 12;
+const CHURN_HEALTHY_THRESHOLD = 0.08;
+const RUNWAY_HEALTHY_MONTHS = 6;
+const DEFAULT_TRIALS = 1_000;
+
+// ---------------------------------------------------------------------------
+// runSimulation
+// ---------------------------------------------------------------------------
+
+export interface SimulationRunParams {
+  cac: number;
+  arpu: number;
+  monthly_churn_rate: number;
+  fixed_opex_monthly: number;
+  starting_cash: number;
+  /** Projection horizon; defaults to 36 months (Skill 4 Step 1). */
+  months?: number;
+}
+
+export interface MonthlyRow {
+  month: number;
+  new_customers: number;
+  lost_customers: number;
+  active_customers: number;
+  mrr: number;
+  opex: number;
+  cash_balance: number;
+}
+
+export interface UnitEconomics {
+  ltv: number | null;
+  ltv_cac_ratio: number | null;
+  payback_months: number | null;
+  benchmarks_met: {
+    ltv_cac: boolean;
+    payback: boolean;
+  };
+}
+
+export interface SimulationRunResult {
+  monthly: MonthlyRow[];
+  unit_economics: UnitEconomics;
+  /** 1-based month index of the first cash_balance < 0, or null if solvent. */
+  first_negative_month: number | null;
+}
+
+function unitEconomics(
+  cac: number,
+  arpu: number,
+  churn: number
+): UnitEconomics {
+  // Reuse the Task 6 rules. pricing_model is required by the Task 6 input type
+  // but plays no part in its §二 formulas; "Subscription" is the neutral
+  // default for the simulation context.
+  const ue = financialSimulator({
+    pricing_model: "Subscription",
+    estimated_cac: cac,
+    estimated_arpu: arpu,
+    monthly_churn_rate: churn
+  });
+  return {
+    ltv: ue.ltv,
+    ltv_cac_ratio: ue.ltv_cac_ratio,
+    payback_months: ue.payback_months,
+    benchmarks_met: {
+      // Task 6 rule: LTV/CAC ≥ 3.0. churn = 0 makes LTV Infinity → the Task 6
+      // guard downgrades the verdict to CAUTION ("无限留存需验证"), so the
+      // benchmark is NOT claimed as met in that case.
+      ltv_cac:
+        ue.ltv_cac_ratio !== null &&
+        ue.ltv_cac_ratio >= LTV_CAC_HEALTHY &&
+        churn > 0,
+      payback:
+        ue.payback_months !== null && ue.payback_months < PAYBACK_HEALTHY_MONTHS
+    }
+  };
+}
+
+export function runSimulation(input: SimulationRunParams): SimulationRunResult {
+  const months = input.months ?? DEFAULT_MONTHS;
+  const {
+    cac,
+    arpu,
+    monthly_churn_rate: churn,
+    fixed_opex_monthly: opex,
+    starting_cash
+  } = input;
+
+  const monthly: MonthlyRow[] = [];
+  // Launch cohort (documented assumption — no initial-customer input exists).
+  let active = Math.floor(starting_cash / cac);
+  let cash = starting_cash;
+  let firstNegativeMonth: number | null = null;
+
+  for (let t = 1; t <= months; t++) {
+    const newCustomers = Math.floor(active / 12); // acquisition = active/12
+    const lostCustomers = Math.floor(active * churn);
+    active = Math.max(0, active + newCustomers - lostCustomers);
+    const mrr = active * arpu;
+    cash = cash + mrr - opex;
+    if (cash < 0 && firstNegativeMonth === null) {
+      firstNegativeMonth = t;
+    }
+    monthly.push({
+      month: t,
+      new_customers: newCustomers,
+      lost_customers: lostCustomers,
+      active_customers: active,
+      mrr,
+      opex,
+      cash_balance: cash
+    });
+  }
+
+  return {
+    monthly,
+    unit_economics: unitEconomics(cac, arpu, churn),
+    first_negative_month: firstNegativeMonth
+  };
+}
+
+// ---------------------------------------------------------------------------
+// sensitivityAnalysis
+// ---------------------------------------------------------------------------
+
+export interface VariableRanges {
+  /** [min, max] sampling bounds; positive values are the caller's duty. */
+  cac: [number, number];
+  churn: [number, number];
+}
+
+export interface SensitivityBaseParams {
+  arpu?: number;
+  fixed_opex_monthly?: number;
+  starting_cash?: number;
+  months?: number;
+}
+
+export interface SensitivityParams {
+  variable_ranges: VariableRanges;
+  trials?: number;
+  /** Overrides for the runSimulation params the tool schema does not carry. */
+  base?: SensitivityBaseParams;
+}
+
+export interface TornadoEntry {
+  variable: "cac" | "churn";
+  /** Spread (max − min) of the final-month cash balance across the sweep. */
+  impact_range: number;
+}
+
+export interface SensitivityResult {
+  trials: number;
+  insolvency_risk_pct: number;
+  /** Per-month cash percentiles across trials (month 1 … months). */
+  percentiles: { p10: number[]; p50: number[]; p90: number[] };
+  tornado: TornadoEntry[];
+}
+
+/** Documented defaults for the simulation params the tool schema omits. */
+const DEFAULT_BASE = {
+  arpu: 100,
+  fixed_opex_monthly: 25_000,
+  starting_cash: 100_000,
+  months: DEFAULT_MONTHS
+} as const;
+
+/**
+ * mulberry32 — small fast seeded PRNG. Same seed → identical stream, which is
+ * what pins the "same seed → deep-equal output" requirement.
+ */
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Linear-interpolated percentile over a pre-sorted sample. */
+function percentile(sorted: number[], q: number): number {
+  if (sorted.length === 1) return sorted[0];
+  const rank = q * (sorted.length - 1);
+  const lo = Math.floor(rank);
+  const hi = Math.ceil(rank);
+  if (lo === hi) return sorted[lo];
+  return sorted[lo] + (rank - lo) * (sorted[hi] - sorted[lo]);
+}
+
+function resolveBase(base?: SensitivityBaseParams): Required<SensitivityBaseParams> {
+  return { ...DEFAULT_BASE, ...base };
+}
+
+function sampleSimulation(params: SensitivityParams, cac: number, churn: number) {
+  const base = resolveBase(params.base);
+  return runSimulation({
+    cac,
+    arpu: base.arpu,
+    monthly_churn_rate: churn,
+    fixed_opex_monthly: base.fixed_opex_monthly,
+    starting_cash: base.starting_cash,
+    months: base.months
+  });
+}
+
+export function sensitivityAnalysis(
+  input: SensitivityParams,
+  seed?: number
+): SensitivityResult {
+  const trials = input.trials ?? DEFAULT_TRIALS;
+  const rng = mulberry32(seed ?? Math.floor(Date.now() % 4294967296));
+  const { cac: cacRange, churn: churnRange } = input.variable_ranges;
+  const base = resolveBase(input.base);
+
+  // Per-trial monthly cash trajectories (one row per trial).
+  const trajectories: number[][] = [];
+  let insolventTrials = 0;
+
+  for (let i = 0; i < trials; i++) {
+    const cac = cacRange[0] + rng() * (cacRange[1] - cacRange[0]);
+    const churn = churnRange[0] + rng() * (churnRange[1] - churnRange[0]);
+    const result = sampleSimulation(input, cac, churn);
+    trajectories.push(result.monthly.map((m) => m.cash_balance));
+    if (result.monthly.some((m) => m.cash_balance < 0)) {
+      insolventTrials += 1;
+    }
+  }
+
+  const months = base.months;
+  const p10: number[] = [];
+  const p50: number[] = [];
+  const p90: number[] = [];
+  for (let monthIdx = 0; monthIdx < months; monthIdx++) {
+    const column = trajectories.map((row) => row[monthIdx]).sort((a, b) => a - b);
+    p10.push(percentile(column, 0.1));
+    p50.push(percentile(column, 0.5));
+    p90.push(percentile(column, 0.9));
+  }
+
+  // Tornado: deterministic 3-point sweep per variable (low/mid/high) with the
+  // other variable held at its midpoint; outcome = final-month cash balance.
+  const mid = (range: [number, number]) => (range[0] + range[1]) / 2;
+  const finalCash = (cac: number, churn: number) => {
+    const result = sampleSimulation(input, cac, churn);
+    return result.monthly[result.monthly.length - 1].cash_balance;
+  };
+  const tornado: TornadoEntry[] = (["cac", "churn"] as const).map((variable) => {
+    const points = [0, 0.5, 1]; // lo / mid / hi as range fractions
+    const finals = points.map((frac) => {
+      const cacPoint =
+        variable === "cac"
+          ? cacRange[0] + frac * (cacRange[1] - cacRange[0])
+          : mid(cacRange);
+      const churnPoint =
+        variable === "churn"
+          ? churnRange[0] + frac * (churnRange[1] - churnRange[0])
+          : mid(churnRange);
+      return finalCash(cacPoint, churnPoint);
+    });
+    return {
+      variable,
+      impact_range: Math.max(...finals) - Math.min(...finals)
+    };
+  });
+
+  return {
+    trials,
+    insolvency_risk_pct: (insolventTrials / trials) * 100,
+    percentiles: { p10, p50, p90 },
+    tornado
+  };
+}
+
+// ---------------------------------------------------------------------------
+// feedbackLoop
+// ---------------------------------------------------------------------------
+
+export interface FeedbackLoopResults {
+  payback_months: number;
+  monthly_churn_rate: number;
+  /** min(cash_balance) / monthly burn — computed by the caller. */
+  runway_months: number;
+}
+
+export interface Diagnostic {
+  code: "A" | "B" | "C";
+  trigger: string;
+  recommendation: string;
+  canvas_blocks: BLOCK_KEY[];
+}
+
+export interface FeedbackLoopResult {
+  diagnostics: Diagnostic[];
+}
+
+export function feedbackLoop(results: FeedbackLoopResults): FeedbackLoopResult {
+  const diagnostics: Diagnostic[] = [];
+
+  // 诊断 A: CAC 回本期 ≥ 12 个月 → 【通路 CHANNELS】转向 PLG 产品驱动增长。
+  if (results.payback_months >= PAYBACK_HEALTHY_MONTHS) {
+    diagnostics.push({
+      code: "A",
+      trigger: `CAC 回本期 ${results.payback_months} 个月 ≥ ${PAYBACK_HEALTHY_MONTHS} 个月健康标准`,
+      recommendation:
+        "将【通路 CHANNELS】转向 PLG 产品驱动增长，降低 CAC。",
+      canvas_blocks: ["CHANNELS"]
+    });
+  }
+
+  // 诊断 B: 月流失率 > 8% → 【顾客关系 CUSTOMER_RELATIONSHIPS】导入 Lock-in。
+  if (results.monthly_churn_rate > CHURN_HEALTHY_THRESHOLD) {
+    diagnostics.push({
+      code: "B",
+      trigger: `月流失率 ${(results.monthly_churn_rate * 100).toFixed(1)}% > ${CHURN_HEALTHY_THRESHOLD * 100}% 健康标准`,
+      recommendation:
+        "将【顾客关系 CUSTOMER_RELATIONSHIPS】导入 Lock-in 锁入机制，提升留存率。",
+      canvas_blocks: ["CUSTOMER_RELATIONSHIPS"]
+    });
+  }
+
+  // 诊断 C: runway < 6 个月 → 【关键活动 KEY_ACTIVITIES】外包降固定成本，
+  // 或【收益流 REVENUE_STREAMS】加入前置开办费。
+  if (results.runway_months < RUNWAY_HEALTHY_MONTHS) {
+    diagnostics.push({
+      code: "C",
+      trigger: `Runway ${results.runway_months} 个月 < ${RUNWAY_HEALTHY_MONTHS} 个月健康标准`,
+      recommendation:
+        "将【关键活动 KEY_ACTIVITIES】外包以调降固定成本，或调整【收益流 REVENUE_STREAMS】加入前置开办费。",
+      canvas_blocks: ["KEY_ACTIVITIES", "REVENUE_STREAMS"]
+    });
+  }
+
+  return { diagnostics };
+}

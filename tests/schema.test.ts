@@ -331,6 +331,40 @@ describe("financialSimulatorInput", () => {
       financialSimulatorInput.parse({ session_handle: "h", pricing_model: "Random" })
     ).toThrow();
   });
+
+  it("rejects non-positive cac/arpu/fixed costs (Task 7 carryover, Review Focus #4)", () => {
+    const base = { session_handle: "h", pricing_model: "Subscription" };
+    expect(() =>
+      financialSimulatorInput.parse({ ...base, estimated_cac: 0 })
+    ).toThrow();
+    expect(() =>
+      financialSimulatorInput.parse({ ...base, estimated_cac: -5 })
+    ).toThrow();
+    expect(() =>
+      financialSimulatorInput.parse({ ...base, estimated_arpu: 0 })
+    ).toThrow();
+    expect(() =>
+      financialSimulatorInput.parse({ ...base, fixed_costs_monthly: 0 })
+    ).toThrow();
+  });
+
+  it("bounds monthly_churn_rate to 0..1 while keeping churn = 0 legal", () => {
+    const base = { session_handle: "h", pricing_model: "Subscription" };
+    expect(
+      financialSimulatorInput.parse({ ...base, monthly_churn_rate: 0 })
+        .monthly_churn_rate
+    ).toBe(0);
+    expect(
+      financialSimulatorInput.parse({ ...base, monthly_churn_rate: 1 })
+        .monthly_churn_rate
+    ).toBe(1);
+    expect(() =>
+      financialSimulatorInput.parse({ ...base, monthly_churn_rate: -0.1 })
+    ).toThrow();
+    expect(() =>
+      financialSimulatorInput.parse({ ...base, monthly_churn_rate: 1.5 })
+    ).toThrow();
+  });
 });
 
 describe("simulationRunInput", () => {

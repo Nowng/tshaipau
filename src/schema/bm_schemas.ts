@@ -147,10 +147,13 @@ export type ScenarioStressTestInput = z.infer<typeof scenarioStressTestInput>;
 export const financialSimulatorInput = z.object({
   session_handle: z.string(),
   pricing_model: z.enum(PRICING_MODELS),
-  estimated_cac: z.number().optional(),
-  estimated_arpu: z.number().optional(),
-  monthly_churn_rate: z.number().optional(),
-  fixed_costs_monthly: z.number().optional()
+  // Task 7 carryover (plan Review Focus #4): positivity guards so cac/arpu = 0
+  // surface as -32602 instead of a HEALTHY verdict; churn bounded 0..1 while
+  // churn = 0 stays legal (Task 6 keeps its Infinity guard for that case).
+  estimated_cac: z.number().positive().optional(),
+  estimated_arpu: z.number().positive().optional(),
+  monthly_churn_rate: z.number().min(0).max(1).optional(),
+  fixed_costs_monthly: z.number().positive().optional()
 });
 export type FinancialSimulatorInput = z.infer<typeof financialSimulatorInput>;
 
