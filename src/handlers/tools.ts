@@ -418,7 +418,7 @@ export function registerSimulationTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_simulation_run",
-    "36 个月滚动财务模拟（Skill 4 第一步）：以 cac/arpu/churn/opex/starting_cash 推算逐月获客（active/12 假设）、流失、MRR 与现金余额（自 starting_cash 滚动），并输出复用单位经济规则（LTV/CAC ≥ 3.0、CAC 回本 < 12 个月）的基准判定与首个转负月份。arpu/cac ≤ 0 等无效输入回传 -32602。本工具无状态，不需 session。",
+    "36 个月滚动财务模拟（Skill 4 第一步）：以 cac/arpu/churn/opex/starting_cash（及可选 initial_customers，非负整数，缺省时按 starting_cash 的 30% 投入 launch cohort）推算逐月获客（active/12 假设）、流失、MRR 与现金余额（期初现金扣除获客投入后逐月滚动，每月再扣除新客获客支出 new_customers × cac），并输出复用单位经济规则（LTV/CAC ≥ 3.0、CAC 回本 < 12 个月）的基准判定与首个转负月份。arpu/cac ≤ 0 等无效输入回传 -32602。本工具无状态，不需 session。",
     simulationRunInput,
     (input) => {
       const result = runSimulation(input);

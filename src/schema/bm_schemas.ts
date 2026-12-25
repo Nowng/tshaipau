@@ -160,14 +160,17 @@ export type FinancialSimulatorInput = z.infer<typeof financialSimulatorInput>;
 /** bm_simulation_run (Skill 4). Review Focus: arpu/cac <= 0 rejected here so the
  *  handler surfaces JSON-RPC -32602 instead of computing nonsense.
  *  Task 9 carry-over M-4: months capped at 1200 (100 years) so a hostile
- *  caller cannot request an unbounded simulation loop. */
+ *  caller cannot request an unbounded simulation loop.
+ *  Task 9b: optional initial_customers (non-negative integer) overrides the
+ *  30%-of-cash launch-cohort seed; 0 is a valid degenerate seed. */
 export const simulationRunInput = z.object({
   cac: z.number().positive(),
   arpu: z.number().positive(),
   monthly_churn_rate: z.number().min(0).max(1),
   fixed_opex_monthly: z.number().min(0),
   starting_cash: z.number().positive(),
-  months: z.number().int().min(1).max(1200).default(36)
+  months: z.number().int().min(1).max(1200).default(36),
+  initial_customers: z.number().int().min(0).optional()
 });
 export type SimulationRunInput = z.infer<typeof simulationRunInput>;
 

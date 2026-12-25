@@ -413,6 +413,27 @@ describe("simulationRunInput", () => {
     expect(simulationRunInput.parse({ ...valid, months: 1200 }).months).toBe(1200);
     expect(() => simulationRunInput.parse({ ...valid, months: 1201 })).toThrow();
   });
+
+  it("accepts optional initial_customers ≥ 0 (Task 9b)", () => {
+    expect(
+      simulationRunInput.parse({ ...valid, initial_customers: 200 })
+        .initial_customers
+    ).toBe(200);
+    expect(
+      simulationRunInput.parse({ ...valid, initial_customers: 0 })
+        .initial_customers
+    ).toBe(0);
+    expect(simulationRunInput.parse(valid).initial_customers).toBeUndefined();
+  });
+
+  it("rejects negative or non-integer initial_customers (Task 9b)", () => {
+    expect(() =>
+      simulationRunInput.parse({ ...valid, initial_customers: -1 })
+    ).toThrow();
+    expect(() =>
+      simulationRunInput.parse({ ...valid, initial_customers: 1.5 })
+    ).toThrow();
+  });
 });
 
 describe("sensitivityInput", () => {

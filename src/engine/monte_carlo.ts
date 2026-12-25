@@ -5,21 +5,30 @@
  *   sensitivityAnalysis — seeded Monte Carlo over CAC/churn ranges
  *   feedbackLoop        — canvas diagnostics A/B/C against healthy thresholds
  *
- * Documented acquisition assumption (plan Task 7): the tool schemas carry no
- * initial-customer input, so the projection is seeded with a launch cohort of
- * floor(starting_cash / cac) active customers, and each month acquires
- * "active/12" new customers: new(t) = floor(active(t−1) / 12). The acquisition
- * rule is linear in the active base (absent churn that compounds ≈ ×(1 + 1/12)
- * per month). Churn removes floor(active(t−1) × churn) customers. MRR =
- * active × arpu; cash rolls as cash(t) = cash(t−1) + mrr(t) − opex(t) with
- * cash(0) = starting_cash. Unit economics reuse the Task 6 rules from
- * engine/simulator.ts (LTV = arpu × gm / churn; payback = cac / (arpu × gm);
- * churn = 0 keeps the Task 6 Infinity guard — LTV unverifiable).
+ * Documented acquisition assumptions (plan Task 7, amended Task 9b): the
+ * projection seeds a launch cohort of floor(starting_cash × LAUNCH_CASH_RATIO /
+ * cac) active customers (LAUNCH_CASH_RATIO = 0.3 — ratified Task 9b decision
+ * (B): 30% of starting cash funds launch acquisition and is deducted from
+ * cash), or the caller-provided initial_customers seed when present; each
+ * month acquires "active/12" new customers: new(t) = floor(active(t−1) / 12).
+ * The acquisition rule is linear in the active base (absent churn that
+ * compounds ≈ ×(1 + 1/12) per month). Churn removes floor(active(t−1) × churn)
+ * customers. MRR = active × arpu; cash rolls as cash(t) = cash(t−1) + mrr(t) −
+ * opex(t) − new(t) × cac with cash(0) = starting_cash − launch acquisition.
+ * Negative cash is legitimate insolvency, never clamped. Unit economics reuse
+ * the Task 6 rules from engine/simulator.ts (LTV = arpu × gm / churn; payback =
+ * cac / (arpu × gm); churn = 0 keeps the Task 6 Infinity guard — LTV
+ * unverifiable).
  */
 import type { BLOCK_KEY } from "../schema/bm_schemas.js";
 import { financialSimulator } from "./simulator.js";
 
 const DEFAULT_MONTHS = 36;
+// Task 9b decision (B) — ratifies review carry-over I-3: the launch cohort is
+// funded at 30% of starting_cash and that acquisition spend is deducted from
+// cash (not sunk free). Documented assumption: 30% of cash earmarked for
+// launch acquisition; the remaining 70% is runway until MRR ramps.
+export const LAUNCH_CASH_RATIO = 0.3;
 const LTV_CAC_HEALTHY = 3.0;
 const PAYBACK_HEALTHY_MONTHS = 12;
 const CHURN_HEALTHY_THRESHOLD = 0.08;
@@ -38,6 +47,11 @@ export interface SimulationRunParams {
   starting_cash: number;
   /** Projection horizon; defaults to 36 months (Skill 4 Step 1). */
   months?: number;
+  /** Optional launch-cohort seed (Task 9b). When provided it replaces the
+   *  30%-of-cash launch cohort; its acquisition cost is still deducted from
+   *  cash. Schema-enforced non-negative integer; 0 is a documented
+   *  degenerate-but-valid seed (no acquisition, zero MRR base). */
+  initial_customers?: number;
 }
 
 export interface MonthlyRow {
@@ -47,6 +61,8 @@ export interface MonthlyRow {
   active_customers: number;
   mrr: number;
   opex: number;
+  /** Monthly acquisition spend: new_customers × cac (Task 9b). */
+  acquisition_cost: number;
   cash_balance: number;
 }
 
@@ -110,20 +126,24 @@ export function runSimulation(input: SimulationRunParams): SimulationRunResult {
   } = input;
 
   const monthly: MonthlyRow[] = [];
-  // Launch cohort (documented assumption — no initial-customer input exists).
-  // Task 7 review carry-over I-3: whether this seed cohort's CAC should count
-  // as a sunk cost (excluded from payback/CAC-return math) is pending
-  // plan-owner ratification — engine math intentionally left unchanged.
-  let active = Math.floor(starting_cash / cac);
-  let cash = starting_cash;
+  // Task 9b decision (B): the launch cohort is funded at LAUNCH_CASH_RATIO of
+  // starting_cash and that acquisition spend is deducted from cash. An
+  // explicit initial_customers seed overrides the 30% cohort (its acquisition
+  // cost is still deducted — negative cash is legitimate insolvency).
+  const seedCustomers =
+    input.initial_customers ??
+    Math.floor((starting_cash * LAUNCH_CASH_RATIO) / cac);
+  let active = seedCustomers;
+  let cash = starting_cash - seedCustomers * cac;
   let firstNegativeMonth: number | null = null;
 
   for (let t = 1; t <= months; t++) {
     const newCustomers = Math.floor(active / 12); // acquisition = active/12
     const lostCustomers = Math.floor(active * churn);
     active = Math.max(0, active + newCustomers - lostCustomers);
+    const acquisitionCost = newCustomers * cac;
     const mrr = active * arpu;
-    cash = cash + mrr - opex;
+    cash = cash + mrr - opex - acquisitionCost;
     if (cash < 0 && firstNegativeMonth === null) {
       firstNegativeMonth = t;
     }
@@ -134,6 +154,7 @@ export function runSimulation(input: SimulationRunParams): SimulationRunResult {
       active_customers: active,
       mrr,
       opex,
+      acquisition_cost: acquisitionCost,
       cash_balance: cash
     });
   }
