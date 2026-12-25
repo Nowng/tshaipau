@@ -44,9 +44,10 @@ MCP 工具**，讓任何支援 MCP 的 AI 代理（Claude、pi 等）主導整�
 
 - **Stateful facilitation** 具狀態引導：server-side canvas sessions (24h TTL) keep
   the canvas, epicenter hints, and diagnostics across tool calls.
-- **Grounded in evidence** 證據 grounding：a 21-pattern business-model knowledge
-  base, deterministic financial unit-economics rules (LTV/CAC ≥ 3.0, CAC payback
-  < 12 months), and seeded Monte Carlo simulation (reproducible results).
+- **Grounded in evidence** 證據 grounding：a business-model knowledge base of
+  76 patterns (21-pattern biglist + 55-pattern Gassmann), deterministic financial
+  unit-economics rules (LTV/CAC ≥ 3.0, CAC payback < 12 months), and seeded
+  Monte Carlo simulation (reproducible results).
 - **Agent-ready skills**：four companion Agent Skills (`skills/`) package the
   workshop SOPs so agents know *when* and *how* to call each tool group.
 
@@ -123,7 +124,7 @@ Then register the server with your MCP client (see manual step 3 below).
 | `Cannot find module '../dist/index.js'` | You did not build. Run `npm run build` first. 尚未建置，請先執行 `npm run build`。 |
 | Client shows server "failed to start" | The `args` path must be **absolute**. Relative paths break most MCP clients. `args` 必須是絕對路徑。 |
 | Tools return `4003 Session_Expired` | Canvas sessions live 24h and are in-memory; a server restart drops them. Call `bm_canvas_create` again. 圖板會話存於記憶體且 TTL 24 小時，伺服器重啟後需重新建立。 |
-| `4002 Pattern_NotFound` on `bm_pattern_search` | The knowledge base has 21 patterns; an unmatched filter is an error by design. Loosen `query`/`category`/`decoupling_stage`. 知識庫共 21 個模式，無符合結果視為錯誤，請放寬過濾條件。 |
+| `4002 Pattern_NotFound` on `bm_pattern_search` | The knowledge base has 76 patterns (21 biglist + 55 Gassmann); an unmatched filter is an error by design. Loosen `query` or use the `source`/`dimension`/`pat_id` filters. 知識庫共 76 個模式（21 大清單 + 55 Gassmann），無符合結果視為錯誤，請放寬 `query` 或改用 `source`/`dimension`/`pat_id` 過濾。 |
 | `-32602 Invalid params` | Input validation failed (e.g., `severity` outside 1–5, recombination with fewer than 2 patterns, invalid ranges). Check the tool's schema. 輸入未通過 schema 驗證，請檢查參數範圍。 |
 | `4001 Canvas_Logic_Conflict` | A `bm_canvas_update_block` change would break one of the three integrity rules; the canvas is left unmodified. Adjust the change. 該變更會破壞三條完整性規則之一，圖板不會被修改，請調整內容。 |
 
