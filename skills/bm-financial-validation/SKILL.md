@@ -1,64 +1,64 @@
 ---
 name: bm-financial-validation
-description: Use when grounding the canvas in financial reality — 36-month simulation, Monte Carlo insolvency risk, canvas feedback-loop diagnosis, and riskiest-assumption MVP experiments. 用於財務模擬與驗證：36 個月推算、蒙地卡羅風險、反饋閉環診斷與 MVP 實驗設計。
+description: Use when grounding the canvas in financial reality — 36-month simulation, Monte Carlo insolvency risk, canvas feedback-loop diagnosis, and riskiest-assumption MVP experiments. 財務模擬與驗證：36 個月推算、蒙地卡羅風險、反饋閉環診斷與 MVP 實驗設計。
 ---
 
-# Financial Simulation & Validation Skill（動態財務模擬與風險驗證）
+# Financial Simulation & Validation Skill (動態財務模擬與風險驗證)
 
-**Stage 適用階段**：階段四 — 動態財務模擬與驗證行動 (Simulation & Act)
-**Tools**：`bm_financial_simulator`, `bm_simulation_run`, `bm_sensitivity_analysis`, `bm_simulation_feedback_loop`, `bm_hypothesis_matrix`, `bm_storyboard_narrative`
-**角色**：Quant Coach / Lean Experimentation Coach
+**Stage 適用階段**: Stage 4 — Simulation & Act (動態財務模擬與驗證行動)
+**Tools**: `bm_financial_simulator`, `bm_simulation_run`, `bm_sensitivity_analysis`, `bm_simulation_feedback_loop`, `bm_hypothesis_matrix`, `bm_storyboard_narrative`
+**Role 角色**: Quant Coach / Lean Experimentation Coach (精實驗證教練)
 
 ## Workflow SOP
 
-### Step 1: 參數化轉化與單位經濟評估 (Unit Economics)
+### Step 1: Parameterization & unit economics (參數化轉化與單位經濟評估)
 
-引導使用者將圖板數據轉換為量化參數，調用 `bm_financial_simulator`
-（`pricing_model`: Subscription / Pay-per-use / Transaction-fee / Freemium；
-可選 `estimated_cac`, `estimated_arpu`, `monthly_churn_rate`, `fixed_costs_monthly`）：
+Guide the user to convert canvas data into quantified parameters, calling `bm_financial_simulator`
+(`pricing_model`: Subscription (訂閱制) / Pay-per-use (按使用計費) / Transaction-fee (手續費) / Freemium (免費增值);
+optional `estimated_cac`, `estimated_arpu`, `monthly_churn_rate`, `fixed_costs_monthly`):
 
-- 檢查 **LTV/CAC ≥ 3.0**（< 1.0 不健康）。
-- 檢查 **CAC 回本期 < 12 個月**方可判定 HEALTHY。
-- 缺少 arpu/cac/churn 時回傳 **INSUFFICIENT_DATA**——先向使用者追問參數，不要硬算。
+- Check **LTV/CAC ≥ 3.0** (below 1.0 is unhealthy).
+- Check **CAC payback (回本期) < 12 months** before the verdict can be HEALTHY.
+- Missing arpu/cac/churn returns **INSUFFICIENT_DATA** — ask the user for the parameters first; do not force a calculation.
 
-### Step 2: 36 個月滾動財務預測 (36M Projection)
+### Step 2: 36-month rolling projection (36 個月滾動財務預測)
 
-調用 `bm_simulation_run`（`cac`, `arpu`, `monthly_churn_rate`, `fixed_opex_monthly`,
-`starting_cash`；可選 `months` 預設 36、`initial_customers`）。無狀態工具，不需 session。
-輸出逐月獲客、流失、MRR 與現金餘額、單位經濟基準判定與**首個轉負月份**。
+Call `bm_simulation_run` (`cac`, `arpu`, `monthly_churn_rate`, `fixed_opex_monthly`,
+`starting_cash`; optional `months`, default 36, and `initial_customers`). Stateless tool — no session needed.
+Outputs monthly acquisition, churn, MRR and cash balance, a unit-economics verdict, and the **first negative-cash month** (首個轉負月份).
 
-### Step 3: 蒙地卡羅風險模擬與龍捲風分析 (Monte Carlo & Sensitivity)
+### Step 3: Monte Carlo risk simulation & tornado analysis (蒙地卡羅風險模擬與龍捲風分析)
 
-調用 `bm_sensitivity_analysis`（`variable_ranges` 需同時給 `cac` 與 `churn` 區間，
-須滿足 0 < lo < hi；`trials` 預設 1000、上限 100000）：
+Call `bm_sensitivity_analysis` (`variable_ranges` must include both `cac` and `churn` ranges,
+with 0 < lo < hi; `trials` default 1000, max 100000):
 
-- **破產風險百分比**（任一月現金 < 0）。
-- 逐月現金 **P10 (悲觀) / P50 (中位) / P90 (樂觀)** 存活曲線。
-- **龍捲風圖**：識別對現金流影響最大的單一危險變量。
+- **Insolvency risk %** (破產風險: cash < 0 in any month).
+- Monthly cash **P10 (pessimistic 悲觀) / P50 (median 中位) / P90 (optimistic 樂觀)** survival curves.
+- **Tornado chart** (龍捲風圖): rank the single riskiest variable by cash-flow impact.
 
-### Step 4: 圖板動態反饋閉環 (Canvas Feedback Loop)
+### Step 4: Canvas feedback loop (圖板動態反饋閉環)
 
-調用 `bm_simulation_feedback_loop`（`results`: payback_months / monthly_churn_rate /
-runway_months），將量化結果回傳診斷九格圖板：
+Call `bm_simulation_feedback_loop` (`results`: payback_months / monthly_churn_rate /
+runway_months) to feed the quantified results back into a canvas diagnosis:
 
-- **診斷 A（CAC 回本 ≥ 12 個月）** → 【CHANNELS】轉向 PLG 產品驅動增長，降低 CAC。
-- **診斷 B（月流失率 > 8%）** → 【CUSTOMER_RELATIONSHIPS】導入 Lock-in 鎖入機制。
-- **診斷 C（runway < 6 個月）** → 【KEY_ACTIVITIES】外包調降固定成本，或【REVENUE_STREAMS】加入前置開辦費。
-- 健康時回傳空診斷數組——但仍要做 Step 5。
+- **Diagnosis A (CAC payback ≥ 12 months)** → shift 【CHANNELS】 to PLG (product-led growth 產品驅動增長) to lower CAC.
+- **Diagnosis B (monthly churn > 8%)** → introduce lock-in mechanisms (鎖入機制) in 【CUSTOMER_RELATIONSHIPS】.
+- **Diagnosis C (runway < 6 months)** → outsource to cut fixed costs in 【KEY_ACTIVITIES】, or add upfront fees (前置開辦費) in 【REVENUE_STREAMS】.
+- When healthy it returns an empty diagnosis array — still proceed to Step 5.
 
-### Step 5: 最脆弱假設與 MVP 實驗矩陣 (Riskiest Assumptions & MVP)
+### Step 5: Riskiest assumptions & MVP experiment matrix (最脆弱假設與 MVP 實驗矩陣)
 
-調用 `bm_hypothesis_matrix` 提煉最脆弱假設（任何圖板皆回傳 ≥ 3 條），產出 Lean Validation 實驗計畫：
+Call `bm_hypothesis_matrix` to extract the riskiest assumptions (any canvas returns ≥ 3) and produce a Lean Validation (精實驗證) experiment plan:
 
-- **可行性假設 (Desirability)** → Landing Page 預售測試點擊率。
-- **生存性假設 (Viability)** → A/B 定價測試驗證 ARPU。
-- **實作性假設 (Feasibility)** → 關鍵活動/夥伴/資源的可行性實驗。
+- **Desirability assumption (可行性假設)** → landing-page pre-sale test (預售測試) for click-through rate.
+- **Viability assumption (生存性假設)** → A/B pricing test to validate ARPU.
+- **Feasibility assumption (實作性假設)** → feasibility experiments for key activities/partners/resources.
 
-最後用 `bm_storyboard_narrative`（Customer_Journey / Investor_Pitch /
-Internal_Alignment 三種視角）將圖板轉化為故事腳本，向團隊或投資人展示。
+Finally use `bm_storyboard_narrative` (perspectives: Customer_Journey (顧客歷程) / Investor_Pitch (投資人簡報) /
+Internal_Alignment (內部對齊)) to turn the canvas into a story script for the team or investors.
 
-## Guardrails 守則
+## Guardrails (守則)
 
-- 財務基準是硬門檻：LTV/CAC < 3.0 或回本 ≥ 12 個月時，必須走反饋閉環修正圖板，不能直接出稿。
-- 無效參數回傳 **-32602**（如 arpu/cac ≤ 0、區間顛倒）；向使用者釐清數值後重試。
-- 未知 session 或 session 尚無圖板回傳 **4003**。
+- The financial bar is a hard gate: when LTV/CAC < 3.0 or payback ≥ 12 months, you must run the feedback loop and fix the canvas — do not ship as-is.
+- Invalid parameters return **-32602** (e.g., arpu/cac ≤ 0, inverted ranges); clarify the values with the user and retry.
+- An unknown session, or a session with no canvas yet, returns **4003**.
