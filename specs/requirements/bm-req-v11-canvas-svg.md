@@ -1,0 +1,30 @@
+---
+id: bm-req-v11-canvas-svg
+type: requirement
+ears: event
+status: generated
+nature: technical
+origin: explicit
+confidence: 0.9
+title: bm_canvas_render：BMC 9 格 SVG 圖板繪製
+sources:
+  - path: docs/superpowers/specs/2026-12-25-v1.1-polish-design.md
+    startLine: 1
+    endLine: 135
+    digest: sha256:d3f26b6ca3ba4114e8445fcfc1b3991023b6e34285c9f2f8c2385ca217f81c78
+    certainty: static
+  - path: docs/superpowers/plans/2026-12-25-v1.1-polish.md
+    startLine: 1
+    endLine: 172
+    digest: sha256:b903d87476bfd37e88d4ddd49807425d517ab4efe24501f4cadd2db3e7ebbd68
+    certainty: static
+edges:
+  - type: related_to
+    to: bm-skill-1-canvas-diagnosis
+review:
+  - at: 2026-12-25
+    by: agent
+    action: create
+    note: "v1.1 polish: Task 3 scope node (SVG canvas rendering)"
+---
+
