@@ -1,12 +1,19 @@
 {
-  "name": "bm-orchestrator-server",
-  "version": "1.0.0",
+  "name": "tshaipau",
+  "version": "1.1.0",
   "type": "module",
   "description": "Stateful MCP server exposing business-model tools, canvas session state, pattern knowledge base, and financial simulation",
+  "bin": {
+    "tshaipau": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "prepublishOnly": "npm run build && npm test"
   },
   "license": "MIT",
   "dependencies": {

@@ -1,0 +1,48 @@
+---
+id: bm-req-v11-docs
+type: requirement
+ears: ubiquitous
+status: confirmed
+nature: presentation
+origin: explicit
+confidence: 0.9
+title: 文件同步：README 繁中化（移除英文）、skills 英中對照、工具 14→17
+sources:
+  - path: docs/superpowers/specs/2026-12-25-v1.1-polish-design.md
+    startLine: 1
+    endLine: 135
+    digest: sha256:d3f26b6ca3ba4114e8445fcfc1b3991023b6e34285c9f2f8c2385ca217f81c78
+    certainty: static
+  - path: docs/superpowers/plans/2026-12-25-v1.1-polish.md
+    startLine: 1
+    endLine: 172
+    digest: sha256:e0b92daaa62f88f174d9ed63062f6b727d370ecfca17e7f2a02cd50d8966bdb2
+    certainty: static
+edges:
+  - type: related_to
+    to: bm-req-prompts
+review:
+  - at: 2026-12-25
+    by: agent
+    action: create
+    note: "v1.1 polish: Task 6 scope node (docs)"
+  - at: 2026-12-25
+    by: agent
+    action: create
+    note: "v1.1 polish: Task 6 scope node (docs)"
+  - at: 2026-12-25
+    by: agent
+    action: note
+    note: "Task 6 writeback: commits 27520aa + c1420f7; review Approved 0C/0I/4M"
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: Task 6 writeback + re-cite plan (amended digest e0b92daa)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 6 writeback confirmed: commits 27520aa + c1420f7; review Approved
+      0C/0I/4M; both carry-in rulings fact-checked against source; opencc purity
+      clean."
+---
+

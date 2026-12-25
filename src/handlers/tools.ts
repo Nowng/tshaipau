@@ -37,7 +37,8 @@ import {
 import { CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { McpServer, ToolCallback } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { AnySchema, SchemaOutput } from "@modelcontextprotocol/sdk/server/zod-compat.js";
-import { createCanvas, updateBlock } from "../engine/canvas_manager.js";
+import { applyBatchDiff, createCanvas, updateBlock } from "../engine/canvas_manager.js";
+import { renderCanvasSvg } from "../engine/canvas_svg.js";
 import { ToolError } from "../engine/errors.js";
 import { hypothesisMatrix, storyboard } from "../engine/hypothesis.js";
 import { getPatternNeighbors, lookupGassmann55, searchPatterns } from "../engine/pattern_db.js";
@@ -47,12 +48,14 @@ import {
   recombineWithEdges,
   resolveBasePatternRefs
 } from "../engine/recombination.js";
+import { finalizeReport, generateReportHtml } from "../engine/report_html.js";
 import {
   createSession,
   getSession,
   isExpired,
   touchSession,
-  type Canvas
+  type Canvas,
+  type SessionState
 } from "../engine/session.js";
 import { financialSimulator } from "../engine/simulator.js";
 import { stressTest } from "../engine/stress.js";
@@ -62,7 +65,9 @@ import {
   sensitivityAnalysis
 } from "../engine/monte_carlo.js";
 import {
+  BLOCK_KEYS,
   canvasCreateInput,
+  canvasRenderInput,
   decouplingAnalysisInput,
   epicenterIdeationInput,
   feedbackLoopInput,
@@ -71,11 +76,14 @@ import {
   patternNeighborsInput,
   patternRecombineInput,
   patternSearchInput,
+  reportGenerateInput,
+  reportFinalizeInput,
   scenarioStressTestInput,
   sensitivityInput,
   simulationRunInput,
   storyboardNarrativeInput,
-  updateBlockInput
+  updateBlockInput,
+  type BLOCK_KEY
 } from "../schema/bm_schemas.js";
 
 /** Minimal deps seam so tests could inject a different session store. */
@@ -204,7 +212,7 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
   registerToolWithJsonRpcErrors(
     server,
     "bm_canvas_update_block",
-    "更新指定區塊的項目（ADD / REPLACE_ALL / REMOVE）。任何破壞框架庫 §一.2 三條完整性規則的變更會被拒絕（4001）且不修改圖板。",
+    "更新圖板區塊。二選一寫回模式：單筆模式提供 block_name/action/items（ADD / REPLACE_ALL / REMOVE）；批次模式提供 diffs（1–5 筆，每筆 {block_name, action, items}）一次寫入多個區塊。批次模式具原子性：任一筆失敗（含完整性規則 4001）時整個圖板還原為批次前狀態。任何破壞框架庫 §一.2 三條完整性規則的變更會被拒絕（4001）且不修改圖板。",
     updateBlockInput,
     (input) => {
       const session = deps.getSession(input.session_handle);
@@ -212,7 +220,20 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
         // Expired or never-canvas session: 4003 per plan error table.
         throw new ToolError(4003, "Session_Expired");
       }
-      const items = updateBlock(session.canvas, input.block_name, input.action, input.items);
+      if (input.diffs !== undefined) {
+        // Batch write-back mode (v1.1 Task 1): atomic across all diffs.
+        const blocks = applyBatchDiff(session.canvas, input.diffs);
+        deps.touchSession(input.session_handle);
+        return toolResult({
+          session_handle: input.session_handle,
+          canvas_id: session.canvas.canvas_id,
+          status: "UPDATED",
+          blocks
+        });
+      }
+      // Legacy single-block mode — updateBlockInput's schema guarantees all
+      // three fields when `diffs` is absent (mutual exclusion enforced there).
+      const items = updateBlock(session.canvas, input.block_name!, input.action!, input.items!);
       deps.touchSession(input.session_handle);
       return toolResult({
         session_handle: input.session_handle,
@@ -442,7 +463,7 @@ export function registerSimulationTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_simulation_run",
-    "36 個月滾動財務模擬（Skill 4 第一步）：以 cac/arpu/churn/opex/starting_cash（及可選 initial_customers，非負整數，缺省時按 starting_cash 的 30% 投入 launch cohort）推算逐月獲客（active/12 假設）、流失、MRR 與現金餘額（期初現金扣除獲客投入後逐月滾動，每月再扣除新客獲客支出 new_customers × cac），並輸出複用單位經濟規則（LTV/CAC ≥ 3.0、CAC 回本 < 12 個月）的基準判定與首個轉負月份。arpu/cac ≤ 0 等無效輸入回傳 -32602。本工具無狀態，不需 session。",
+    "36 個月滾動財務模擬（Skill 4 第一步）：以 cac/arpu/churn/opex/starting_cash（及可選 initial_customers，非負整數，缺省時按 starting_cash 的 30% 投入 launch cohort）推算逐月獲客（active/12 假設）、流失、MRR 與現金餘額（期初現金扣除獲客投入後逐月滾動，每月再扣除新客獲客支出 new_customers × cac），並輸出複用單位經濟規則（LTV/CAC ≥ 3.0、CAC 回本 < 12 個月）的基準判定與首個轉負月份。另輸出融資里程碑判讀：融資里程碑水位＝3 個月固定 OPEX（FUNDRAISING_RESERVE_MONTHS × monthly opex），recommended_fundraising_month 為現金餘額首次低於此水位的月份（1-based，未觸發則為 null）；insolvent_at_launch 標示期初現金扣除 launch cohort 獲客投入後是否已為負。arpu/cac ≤ 0 等無效輸入回傳 -32602。本工具無狀態，不需 session。",
     simulationRunInput,
     (input) => {
       const result = runSimulation(input);
@@ -544,6 +565,140 @@ export function registerHypothesisTools(
         session_handle: input.session_handle,
         perspective: input.perspective,
         ...result
+      });
+    }
+  );
+}
+
+/** Minimal deps seam for the canvas render tool (reads session/canvas state). */
+export interface CanvasRenderToolDeps {
+  getSession: typeof getSession;
+  touchSession: typeof touchSession;
+}
+
+/**
+ * Register the canvas render tool (v1.1 Task 3 of the polish plan):
+ * bm_canvas_render — renders the session canvas as a nine-block SVG document.
+ *
+ * Session-gated like the hypothesis pair: unknown/expired session — or a
+ * session that has no canvas yet — raises 4003 "Session_Expired".
+ *
+ * Wired into src/server.ts alongside the other register functions.
+ */
+export function registerCanvasRenderTools(
+  server: McpServer,
+  deps: CanvasRenderToolDeps = { getSession, touchSession }
+): void {
+  function requireCanvas(handle: string): Canvas {
+    const session = deps.getSession(handle);
+    if (!session || isExpired(session)) {
+      throw new ToolError(4003, "Session_Expired");
+    }
+    if (session.canvas === null) {
+      throw new ToolError(4003, "Session_Expired");
+    }
+    return session.canvas;
+  }
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_canvas_render",
+    "九宮格 SVG 渲染（v1.1）：將 session 圖板輸出為商業模式畫布 SVG——上排 關鍵夥伴/關鍵活動/價值主張/顧客關係/目標客群，下排 關鍵資源/通路/收益流/成本結構；依區塊完整度著色（空白區塊 #eeeeee、有內容區塊 #d4edda、標題列 #f5f5f5），每區塊最多顯示前 6 項、超過時以「⋯ 共 N 項」標記，所有文字均經 XML 跳脫。輸出 { status, svg, block_counts }，block_counts 為各區塊的項目數。未知 session 或 session 尚無圖板回傳 4003。",
+    canvasRenderInput,
+    (input) => {
+      const canvas = requireCanvas(input.session_handle);
+      const svg = renderCanvasSvg(canvas);
+      const blockCounts = {} as Record<BLOCK_KEY, number>;
+      for (const key of BLOCK_KEYS) {
+        blockCounts[key] = canvas.blocks[key].length;
+      }
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        svg,
+        block_counts: blockCounts
+      });
+    }
+  );
+}
+
+/** Minimal deps seam for the report tools (reads/writes session report state). */
+export interface ReportToolDeps {
+  getSession: typeof getSession;
+  touchSession: typeof touchSession;
+}
+
+/**
+ * Register the report tools (v1.1 Task 4 of the polish plan):
+ * bm_report_generate — renders the session canvas into a single-file HTML
+ * report (embedded SVG, inline CSS, 繁中 labels, A4 print-ready);
+ * bm_report_finalize — locks the generated report.
+ *
+ * Session-gated like the canvas render tool: unknown/expired session — or a
+ * session that has no canvas yet — raises 4003 "Session_Expired". Logic
+ * conflicts raise 4001 "Canvas_Logic_Conflict": generating after the report
+ * has been finalized, or finalizing without a prior generate.
+ *
+ * Wired into src/server.ts alongside the other register functions.
+ */
+export function registerReportTools(
+  server: McpServer,
+  deps: ReportToolDeps = { getSession, touchSession }
+): void {
+  function requireSession(handle: string): SessionState {
+    const session = deps.getSession(handle);
+    if (!session || isExpired(session) || session.canvas === null) {
+      throw new ToolError(4003, "Session_Expired");
+    }
+    return session;
+  }
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_report_generate",
+    "產生商業模式圖板 HTML 報告（v1.1）：將 session 圖板輸出為單一檔案 HTML——內嵌九宮格 SVG、內聯樣式、繁體中文標籤、A4 友善列印（@media print），不引用任何外部資源，所有文字均經 HTML 跳脫。每次產生版本號加 1；報告完稿（finalize）後不再生成（回傳 4001）。輸出 { status, version, generated_at, html }。未知 session 或 session 尚無圖板回傳 4003。",
+    reportGenerateInput,
+    (input) => {
+      const session = requireSession(input.session_handle);
+      if (session.report?.finalized) {
+        throw new ToolError(4001, "Canvas_Logic_Conflict");
+      }
+      const version = (session.report?.version ?? 0) + 1;
+      const generatedAt = new Date().toISOString();
+      const html = generateReportHtml(session);
+      session.report = {
+        version,
+        generated_at: generatedAt,
+        finalized: false,
+        finalized_at: null,
+        html
+      };
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        version,
+        generated_at: generatedAt,
+        html
+      });
+    }
+  );
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_report_finalize",
+    "完稿商業模式圖板 HTML 報告（v1.1）：鎖定目前已產生的報告（finalized=true）並記錄完稿時間 finalized_at；完稿後不可再生成新版本（回傳 4001）。尚未產生報告時完稿回傳 4001。輸出 { status, version, finalized_at }。未知 session 回傳 4003。",
+    reportFinalizeInput,
+    (input) => {
+      const session = requireSession(input.session_handle);
+      if (session.report === undefined) {
+        throw new ToolError(4001, "Canvas_Logic_Conflict");
+      }
+      session.report = finalizeReport(session.report);
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        version: session.report.version,
+        finalized_at: session.report.finalized_at
       });
     }
   );

@@ -9,6 +9,7 @@
 ## 目錄
 
 - [專案描述](#專案描述)
+- [開發過程與規格同步](#開發過程與規格同步)
 - [安裝說明](#安裝說明)
 - [安裝故障排除](#安裝故障排除)
 - [MCP 工具與技能簡介](#mcp-工具與技能簡介)
@@ -35,24 +36,68 @@
 - **證據接地（Grounded in evidence）**：76 個模式的商業模式知識庫（21 大清單 + 55 Gassmann）、決定性的財務單位經濟規則（LTV/CAC ≥ 3.0、CAC 回本期 < 12 個月），以及含種子（seeded）的蒙地卡羅模擬（結果可重現）。
 - **代理就緒技能（Agent-ready skills）**：四支伴隨的 Agent Skills（`skills/`）封裝工作坊 SOP，讓代理知道何時、如何呼叫各工具群。
 
+## 開發過程與規格同步
+
+tshaipau 的開發採用 spec-driven development：每個版本先寫設計文件與實作計畫（`docs/superpowers/` 下的 specs/ 與 plans/），再以 subagent-driven-development 流程逐 task 實作（TDD：先寫失敗測試再實作），每個 task 完成後經獨立 code review 才可 close。
+
+規格與實作的同步靠 wagui 工具鏈：
+
+- `wg_scan` 掃描程式碼結構產生 facts；
+- 從 facts 挖掘 EARS 需求文件成 spec node，每個 node 附 source citations（檔案＋行範圍＋digest）；
+- `wg_verify_citations` 驗證引用與程式碼一致；`wg_check_drift` 偵測規格與程式碼的漂移（code 改了 spec 沒跟上會被抓出來）；
+- 每次功能落地（writeback）把實作結果寫回對應 spec node 並 confirm，保持 spec 與程式碼同步；
+- `wg_coverage` 檢查哪些程式碼結構還沒有 spec 覆蓋。
+
+一句話總結：spec 不是文件點綴，而是可驗證、可漂移偵測的單一事實來源（single source of truth）。
+
 ## 安裝說明
 
 ### 前置需求
 
 - **Node.js ≥ 20**（於 Node 22 測試通過）與 **npm**
-- 一個支援 MCP stdio 伺服器的用戶端（Claude Desktop、pi 或其他）
+- 一個支援 MCP stdio 伺服器（stdio transport）的用戶端（Claude Desktop、pi 或其他）
+- Docker（僅第三途徑需要）
 
-### 自動安裝
+本套件以 `tshaipau` 為套件名與執行檔名（bin），提供三種安裝途徑：
 
-一行指令完成 clone、安裝與建置：
+### 途徑一：npx 直接執行
+
+套件發布到 npm registry 後，無需 clone 或建置，直接用 npx 啟動：
 
 ```bash
-git clone <this-repo-url> && cd tshaipau && npm install && npm run build
+npx tshaipau
 ```
 
-接著將伺服器註冊到你的 MCP 用戶端（見下方手動安裝第 3 步）。
+註冊到 MCP 用戶端時設定：
 
-### 手動安裝
+```json
+{
+  "mcpServers": {
+    "tshaipau": { "command": "npx", "args": ["tshaipau"] }
+  }
+}
+```
+
+### 途徑二：Docker
+
+```bash
+docker build -t tshaipau .
+```
+
+註冊到 MCP 用戶端時設定（stdio 傳輸需帶 `-i`）：
+
+```json
+{
+  "mcpServers": {
+    "tshaipau": {
+      "command": "docker",
+      "args": ["run", "--rm", "-i", "tshaipau"]
+    }
+  }
+}
+```
+
+### 途徑三：本機 build（未發布 npm 時的原始途徑）
 
 1. **取得程式碼**
 
@@ -67,6 +112,8 @@ git clone <this-repo-url> && cd tshaipau && npm install && npm run build
    npm install
    npm run build        # tsc → dist/
    ```
+
+   一行指令版本：`git clone <this-repo-url> && cd tshaipau && npm install && npm run build`
 
 3. **註冊到 MCP 用戶端**
 
@@ -85,7 +132,7 @@ git clone <this-repo-url> && cd tshaipau && npm install && npm run build
 
    請將路徑換成實際的絕對路徑。
 
-4. **驗證** — 重啟用戶端後，伺服器應暴露 14 個工具與 4 個 prompts。
+4. **驗證** — 重啟用戶端後，伺服器應暴露 17 個工具與 4 個 prompts。
 
    可選的煙霧測試：
 
@@ -107,12 +154,12 @@ git clone <this-repo-url> && cd tshaipau && npm install && npm run build
 
 ## MCP 工具與技能簡介
 
-### 工具（14）
+### 工具（17）
 
 | 工具 | 分組 | 用途 |
 |---|---|---|
 | `bm_canvas_create` | Canvas | 建立圖板會話（9 個空區塊），回傳 `session_handle` 與 `canvas_id`。 |
-| `bm_canvas_update_block` | Canvas | 區塊內新增／全數取代／移除項目（ADD / REPLACE_ALL / REMOVE），強制執行完整性規則（違規回 4001）。 |
+| `bm_canvas_update_block` | Canvas | 區塊內新增／全數取代／移除項目（ADD / REPLACE_ALL / REMOVE），強制執行完整性規則（違規回 4001）。v1.1 起支援批次寫回：傳 `diffs`（1–5 筆）一次寫入多個區塊，具原子性——任一筆失敗即整體回滾。 |
 | `bm_pattern_search` | Patterns | 跨庫檢索 21 大清單（biglist21）+ Gassmann 55（gassmann55）雙知識庫，可依 query／category／dimension／CVC 階段／pat_id 過濾（source：biglist21 / gassmann55 / all）；無符合結果回 4002。 |
 | `bm_pattern_neighbors` | Patterns | 查詢某個 Gassmann PAT id 的圖譜關聯鄰居（COMBINES_WELL_WITH 互補 / OPPOSITE_TO 對立），每筆含 {pat_id, name_zh, concept}；未知 id 回 4002。 |
 | `bm_pattern_recombine` | Patterns | 以 Gassmann 90% 重組法則融合 2–3 個基礎模式 → 新混合模型與交叉假說。 |
@@ -120,11 +167,14 @@ git clone <this-repo-url> && cd tshaipau && npm install && npm run build
 | `bm_epicenter_ideation` | Ideation | 從五種震央發想，附知識庫模式引用與全部 9 個區塊的提示。 |
 | `bm_scenario_stress_test` | Stress-test | 注入 6 種極端情境之一（severity 1–5）→ 各區塊衝擊與生存建議。 |
 | `bm_financial_simulator` | Financial | 單位經濟：LTV、LTV/CAC、回本期；判定 HEALTHY / UNHEALTHY / INSUFFICIENT_DATA。 |
-| `bm_simulation_run` | Financial | 無狀態 36 個月滾動推演：客群、流失、MRR、現金餘額、首個轉負月份。 |
+| `bm_simulation_run` | Financial | 無狀態 36 個月滾動推演：客群、流失、MRR、現金餘額、首個轉負月份；v1.1 另輸出融資里程碑判讀（`recommended_fundraising_month`、`insolvent_at_launch`，水位＝3 個月固定 OPEX）。 |
 | `bm_sensitivity_analysis` | Financial | 無狀態含種子蒙地卡羅模擬：破產風險百分比、P10/P50/P90 現金曲線、龍捲風排序。 |
 | `bm_simulation_feedback_loop` | Financial | 診斷 A/B/C → 圖板區塊的具體調整處方（PLG、鎖入機制、外包、前置費用）。 |
 | `bm_hypothesis_matrix` | Validation | 從稀薄／空白的區塊提煉最脆弱假設 → MVP 實驗矩陣（Desirability / Viability / Feasibility）。 |
 | `bm_storyboard_narrative` | Validation | 圖板 → 故事腳本，支援 Customer_Journey / Investor_Pitch / Internal_Alignment 三種視角。 |
+| `bm_canvas_render` | Canvas | v1.1：將 session 圖板輸出為九宮格 SVG 字串（依區塊完整度著色、每區塊最多顯示前 6 項、文字均經 XML 跳脫），附各區塊項目數 `block_counts`；未知 session 或尚無圖板回 4003。 |
+| `bm_report_generate` | Report | v1.1：將 session 圖板輸出為單一檔案 HTML 報告（內嵌九宮格 SVG、內聯樣式、繁中標籤、A4 友善列印），每次產生版本號加 1；報告完稿後不再生成（回 4001）。 |
+| `bm_report_finalize` | Report | v1.1：鎖定已產生的 HTML 報告（記錄 `finalized_at`）；完稿後不可再生成新版本（回 4001），尚未產生報告時完稿亦回 4001。 |
 
 ### Prompts（4）
 
@@ -181,7 +231,35 @@ git clone <this-repo-url> && cd tshaipau && npm install && npm run build
 
 單位經濟不健康時，反饋閉環會開出圖板處方；假設矩陣則將最脆弱假設轉成 MVP 實驗計畫。
 
-### 4. 模式巡覽 → 重組 → 一鍵寫回
+`bm_simulation_run` 的融資里程碑判讀：融資水位＝3 個月固定 OPEX；`recommended_fundraising_month`
+為現金餘額首次低於水位的月份（1-based，未觸發則為 `null`）；`insolvent_at_launch` 標示期初現金
+扣除 launch cohort 獲客投入後是否已為負。注意：**掃描自第 1 個月末起算**——t=0（期初扣除獲客
+投入後）已低於水位但 ≥ 0 的會話不算觸發（t=0 當月不在掃描範圍內）；若其後現金回升至
+水位之上，`recommended_fundraising_month` 可能為 `null`。
+
+### 4. 圖板視覺化與報告出稿
+
+> 「把這張圖板渲染成 SVG，並產出可交付的 HTML 報告完稿。」
+
+```jsonc
+// 1) 九宮格 SVG 渲染（內嵌於對話或報告前先預覽）
+{ "tool": "bm_canvas_render", "args": { "session_handle": "…" } }
+// → { status, svg, block_counts }
+
+// 2) 產生單一檔案 HTML 報告（內嵌 SVG、內聯樣式、繁中標籤、A4 友善列印）
+{ "tool": "bm_report_generate", "args": { "session_handle": "…" } }
+// → { status, version, generated_at, html }；每次產生版本號加 1
+
+// 3) 完稿鎖定（完稿後不再生成新版本，回傳 4001）
+{ "tool": "bm_report_finalize", "args": { "session_handle": "…" } }
+// → { status, version, finalized_at }
+```
+
+注意：`bm_report_finalize` 的鎖定**未做冪等保護**——對已完稿的報告再次呼叫會重新標記
+`finalized_at`（re-stamp，時間戳更新為當次呼叫時間）；請只在確定完稿時呼叫一次。完稿後呼叫
+`bm_report_generate` 會回傳 4001。
+
+### 5. 模式巡覽 → 重組 → 一鍵寫回
 
 > 「巡覽 What 維度的模式，挑兩個有圖譜關聯邊的重組，並把結果寫回圖板。」
 
@@ -195,27 +273,32 @@ git clone <this-repo-url> && cd tshaipau && npm install && npm run build
   "args": { "session_handle": "…", "base_pattern_ids": ["PAT_01", "PAT_31"],
             "innovation_goal": "把低價附加銷售翻轉為訂閱制" } }
 
-// 3) 將回傳的 proposed_canvas_diffs 逐項一鍵寫回（block_name 即 diff 的區塊鍵）
+// 3) 將回傳的 proposed_canvas_diffs 直傳 diffs 批次寫回（一次寫入多個區塊，原子性：
+//    任一筆失敗即整體回滾，圖板維持批次前狀態）
 { "tool": "bm_canvas_update_block",
-  "args": { "session_handle": "…", "block_name": "VALUE_PROPOSITION",
-            "action": "ADD", "items": [{ "text": "…" }] } }
+  "args": { "session_handle": "…",
+            "diffs": [
+              { "block_name": "VALUE_PROPOSITION", "action": "ADD", "items": [{ "text": "…" }] },
+              { "block_name": "REVENUE_STREAMS", "action": "ADD", "items": [{ "text": "…" }] }
+            ] } }
 ```
 
 `bm_pattern_recombine` 的 `base_pattern_ids` 可混用 PAT id 與 21 大清單模式名稱；回傳的
-`proposed_canvas_diffs` 每項都已塑形為 `bm_canvas_update_block` 的輸入（`block_name` +
-`items`），代理可直接逐項一鍵寫回，無須轉接。
+`proposed_canvas_diffs` 每項都已塑形為 `bm_canvas_update_block` 的 `diffs` 元素（`block_name` +
+`action` + `items`），可整個陣列直傳批次寫回，無須轉接。`diffs`（1–5 筆）與單筆模式的
+`block_name`/`action`/`items` 二選一，不可同時提供。
 
 ## 開發
 
 ```bash
 npm install
 npm run build   # tsc → dist/
-npm test        # vitest，共 305 支測試
+npm test        # vitest，共 350 支測試
 npm start       # 以 stdio 執行伺服器
 ```
 
 架構：`src/server.ts`（MCP 接線）· `src/handlers/`（工具與 prompts）·
-`src/engine/`（圖板、模式庫、重組、壓力測試、模擬器、蒙地卡羅、假設、會話）·
+`src/engine/`（圖板、SVG 渲染、模式庫、重組、壓力測試、模擬器、蒙地卡羅、HTML 報告、假設、會話）·
 `src/schema/`（zod schemas）· `tests/`（vitest）。
 
 ## 授權

@@ -152,7 +152,7 @@ describe("epicenterIdeation — legacy parity", () => {
 
 describe("bm_epicenter_ideation — Task 3 MCP round trip", () => {
   it("returns dimensions, real PAT refs and pattern_details over the wire", async () => {
-    const server = new McpServer({ name: "bm-orchestrator-server", version: "1.0.0" });
+    const server = new McpServer({ name: "tshaipau", version: "1.0.0" });
     registerRecombinationTools(server);
     const client = new Client({ name: "test-client", version: "0.0.0" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

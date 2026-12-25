@@ -29,6 +29,9 @@ const DEFAULT_MONTHS = 36;
 // cash (not sunk free). Documented assumption: 30% of cash earmarked for
 // launch acquisition; the remaining 70% is runway until MRR ramps.
 export const LAUNCH_CASH_RATIO = 0.3;
+// v1.1 Task 2 — fundraising milestone waterline: a startup should start
+// fundraising once its cash falls below 3 months of fixed opex.
+export const FUNDRAISING_RESERVE_MONTHS = 3;
 const LTV_CAC_HEALTHY = 3.0;
 const PAYBACK_HEALTHY_MONTHS = 12;
 const CHURN_HEALTHY_THRESHOLD = 0.08;
@@ -81,6 +84,13 @@ export interface SimulationRunResult {
   unit_economics: UnitEconomics;
   /** 1-based month index of the first cash_balance < 0, or null if solvent. */
   first_negative_month: number | null;
+  /** 1-based month index of the first cash_balance below the fundraising
+   *  waterline (FUNDRAISING_RESERVE_MONTHS × fixed opex), or null when the
+   *  projection never crosses it. */
+  recommended_fundraising_month: number | null;
+  /** True when starting cash cannot cover the launch-cohort acquisition
+   *  spend (cash after t=0 deduction is < 0). */
+  insolvent_at_launch: boolean;
 }
 
 function unitEconomics(
@@ -135,7 +145,12 @@ export function runSimulation(input: SimulationRunParams): SimulationRunResult {
     Math.floor((starting_cash * LAUNCH_CASH_RATIO) / cac);
   let active = seedCustomers;
   let cash = starting_cash - seedCustomers * cac;
+  // v1.1 Task 2: launch-instant insolvency — the t=0 acquisition deduction
+  // already drives cash below zero before month 1 even runs.
+  const insolventAtLaunch = cash < 0;
   let firstNegativeMonth: number | null = null;
+  let recommendedFundraisingMonth: number | null = null;
+  const fundraisingWaterline = FUNDRAISING_RESERVE_MONTHS * opex;
 
   for (let t = 1; t <= months; t++) {
     const newCustomers = Math.floor(active / 12); // acquisition = active/12
@@ -146,6 +161,9 @@ export function runSimulation(input: SimulationRunParams): SimulationRunResult {
     cash = cash + mrr - opex - acquisitionCost;
     if (cash < 0 && firstNegativeMonth === null) {
       firstNegativeMonth = t;
+    }
+    if (cash < fundraisingWaterline && recommendedFundraisingMonth === null) {
+      recommendedFundraisingMonth = t;
     }
     monthly.push({
       month: t,
@@ -162,7 +180,9 @@ export function runSimulation(input: SimulationRunParams): SimulationRunResult {
   return {
     monthly,
     unit_economics: unitEconomics(cac, arpu, churn),
-    first_negative_month: firstNegativeMonth
+    first_negative_month: firstNegativeMonth,
+    recommended_fundraising_month: recommendedFundraisingMonth,
+    insolvent_at_launch: insolventAtLaunch
   };
 }
 
