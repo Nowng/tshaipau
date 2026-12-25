@@ -9,6 +9,7 @@
 ## 目錄
 
 - [專案描述](#專案描述)
+- [開發過程與規格同步](#開發過程與規格同步)
 - [安裝說明](#安裝說明)
 - [安裝故障排除](#安裝故障排除)
 - [MCP 工具與技能簡介](#mcp-工具與技能簡介)
@@ -34,6 +35,20 @@
 - **具狀態引導（Stateful facilitation）**：伺服器端圖板會話（24 小時 TTL）讓圖板、震央提示與診斷結果跨工具呼叫持續存在。
 - **證據接地（Grounded in evidence）**：76 個模式的商業模式知識庫（21 大清單 + 55 Gassmann）、決定性的財務單位經濟規則（LTV/CAC ≥ 3.0、CAC 回本期 < 12 個月），以及含種子（seeded）的蒙地卡羅模擬（結果可重現）。
 - **代理就緒技能（Agent-ready skills）**：四支伴隨的 Agent Skills（`skills/`）封裝工作坊 SOP，讓代理知道何時、如何呼叫各工具群。
+
+## 開發過程與規格同步
+
+tshaipau 的開發採用 spec-driven development：每個版本先寫設計文件與實作計畫（`docs/superpowers/` 下的 specs/ 與 plans/），再以 subagent-driven-development 流程逐 task 實作（TDD：先寫失敗測試再實作），每個 task 完成後經獨立 code review 才可 close。
+
+規格與實作的同步靠 wagui 工具鏈：
+
+- `wg_scan` 掃描程式碼結構產生 facts；
+- 從 facts 挖掘 EARS 需求文件成 spec node，每個 node 附 source citations（檔案＋行範圍＋digest）；
+- `wg_verify_citations` 驗證引用與程式碼一致；`wg_check_drift` 偵測規格與程式碼的漂移（code 改了 spec 沒跟上會被抓出來）；
+- 每次功能落地（writeback）把實作結果寫回對應 spec node 並 confirm，保持 spec 與程式碼同步；
+- `wg_coverage` 檢查哪些程式碼結構還沒有 spec 覆蓋。
+
+一句話總結：spec 不是文件點綴，而是可驗證、可漂移偵測的單一事實來源（single source of truth）。
 
 ## 安裝說明
 
