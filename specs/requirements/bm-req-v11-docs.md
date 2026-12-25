@@ -2,7 +2,7 @@
 id: bm-req-v11-docs
 type: requirement
 ears: ubiquitous
-status: generated
+status: confirmed
 nature: presentation
 origin: explicit
 confidence: 0.9
@@ -16,7 +16,7 @@ sources:
   - path: docs/superpowers/plans/2026-12-25-v1.1-polish.md
     startLine: 1
     endLine: 172
-    digest: sha256:b903d87476bfd37e88d4ddd49807425d517ab4efe24501f4cadd2db3e7ebbd68
+    digest: sha256:e0b92daaa62f88f174d9ed63062f6b727d370ecfca17e7f2a02cd50d8966bdb2
     certainty: static
 edges:
   - type: related_to
@@ -26,5 +26,23 @@ review:
     by: agent
     action: create
     note: "v1.1 polish: Task 6 scope node (docs)"
+  - at: 2026-12-25
+    by: agent
+    action: create
+    note: "v1.1 polish: Task 6 scope node (docs)"
+  - at: 2026-12-25
+    by: agent
+    action: note
+    note: "Task 6 writeback: commits 27520aa + c1420f7; review Approved 0C/0I/4M"
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: Task 6 writeback + re-cite plan (amended digest e0b92daa)
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 6 writeback confirmed: commits 27520aa + c1420f7; review Approved
+      0C/0I/4M; both carry-in rulings fact-checked against source; opencc purity
+      clean."
 ---
 
