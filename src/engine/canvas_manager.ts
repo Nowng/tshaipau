@@ -5,22 +5,19 @@
  *
  * Audit-rule interpretations (exact semantics implemented here):
  *
- *   Rule 1 — VALUE_PROPOSITION → CUSTOMER_SEGMENTS:
- *     Every VALUE_PROPOSITION item must link to at least one CUSTOMER_SEGMENTS
- *     item. An item "links" when:
- *       (a) its link_to_block_id resolves to the id of an item in the
- *           CUSTOMER_SEGMENTS block (explicit link), OR
- *       (b) link_to_block_id is absent AND the canvas has at least one
- *           CUSTOMER_SEGMENTS item (shared-canvas check — the brief permits
- *           "link_to_block_id or shared-canvas check"; a VP placed on a canvas
- *           that already carries customer segments is treated as supported).
- *     Fails when: a link is set but dangling or non-CS, or no link and CS is
- *     empty.
- *     Fallback rationale: createCanvas seeds the VP block WITHOUT a link and
- *     does not audit at creation (creation is exempt). Under a strict
- *     link-only rule plus a full-canvas audit, every VP-seeded canvas would
- *     be frozen forever (any later mutation → 4001), so the shared-canvas
- *     fallback is required for the seeded case to remain usable.
+ *   Rule 1 — VALUE_PROPOSITION → CUSTOMER_SEGMENTS (STRICT):
+ *     Every VALUE_PROPOSITION item must EXPLICITLY link to at least one
+ *     CUSTOMER_SEGMENTS item (plan Global Constraints: "every VP links ≥1 CS";
+ *     spec 框架庫 §一.2: 每項 VP 必須明確連結至少一個 CS). An item passes
+ *     iff its link_to_block_id resolves to the id of an item in the
+ *     CUSTOMER_SEGMENTS block. A missing link, a dangling link, or a link to
+ *     a non-CS item → ToolError(4001). There is NO shared-canvas fallback:
+ *     CS presence elsewhere on the canvas does not substitute for the link.
+ *     Note on seeded canvases: createCanvas does not audit at creation, so a
+ *     seeded VP (initial_value_proposition, unlinked) makes every later
+ *     mutation fail with 4001 until the seed is dealt with. The escape path
+ *     is: REMOVE the unlinked seed (rule 1 is vacuously true over an empty
+ *     VP block) → ADD CS → ADD linked VP. Pinned by tests/canvas.test.ts.
  *
  *   Rule 2 — REVENUE_STREAMS needs VALUE_PROPOSITION + CHANNELS support:
  *     Canvas-level presence check: if REVENUE_STREAMS has ≥1 item, then both
@@ -73,8 +70,9 @@ function cloneBlocks(blocks: Record<BLOCK_KEY, CanvasItem[]>): Record<BLOCK_KEY,
  * Pure: this function does NOT assign session.canvas — the MCP handler
  * (registerCanvasTools) owns that side effect. The optional
  * initial_value_proposition seeds the VALUE_PROPOSITION block with exactly
- * one item. No integrity audit runs at creation: the seeded VP intentionally
- * has no link (see Rule 1 fallback rationale above).
+ * one item. No integrity audit runs at creation. NOTE: the seeded VP carries
+ * no link, so under strict Rule 1 every later mutation fails with 4001 until
+ * the seed is removed or replaced with a linked VP (see Rule 1 in the header).
  */
 export function createCanvas(session: SessionState, input: CanvasCreateInput): Canvas {
   const blocks = {} as Record<BLOCK_KEY, CanvasItem[]>;
@@ -102,20 +100,16 @@ function idsOf(items: CanvasItem[]): Set<string> {
   return new Set(items.flatMap((item) => (item.id !== undefined ? [item.id] : [])));
 }
 
-/** Rule 1: every VALUE_PROPOSITION item must link to a CUSTOMER_SEGMENTS item. */
+/**
+ * Rule 1 (STRICT, per plan Global Constraints + spec 框架庫 §一.2): every
+ * VALUE_PROPOSITION item must explicitly link to a CUSTOMER_SEGMENTS item.
+ * No shared-canvas fallback — an unlinked VP is a violation even when CS
+ * items exist elsewhere on the canvas.
+ */
 function auditValuePropositionLinks(blocks: Record<BLOCK_KEY, CanvasItem[]>): void {
   const csIds = idsOf(blocks.CUSTOMER_SEGMENTS);
-  const csEmpty = blocks.CUSTOMER_SEGMENTS.length === 0;
   for (const vp of blocks.VALUE_PROPOSITION) {
-    if (vp.link_to_block_id !== undefined) {
-      if (!csIds.has(vp.link_to_block_id)) {
-        throw new ToolError(4001, "Canvas_Logic_Conflict");
-      }
-      continue;
-    }
-    // No explicit link: shared-canvas fallback — allowed only when the canvas
-    // already carries at least one customer segment.
-    if (csEmpty) {
+    if (vp.link_to_block_id === undefined || !csIds.has(vp.link_to_block_id)) {
       throw new ToolError(4001, "Canvas_Logic_Conflict");
     }
   }

@@ -7,6 +7,7 @@ import { ToolError } from "../src/engine/errors.js";
 import { createSession, getSession } from "../src/engine/session.js";
 import { BLOCK_KEYS } from "../src/schema/bm_schemas.js";
 import { createServer } from "../src/server.js";
+import { z } from "zod";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -139,18 +140,39 @@ describe("canvas integrity audit", () => {
     expect(canvas).toEqual(before);
   });
 
-  it("rule 1: VALUE_PROPOSITION passes with an explicit link to a CS item, or via shared-canvas CS presence", () => {
+  it("rule 1 (STRICT): VALUE_PROPOSITION passes ONLY with an explicit link to a CS item — an unlinked VP throws 4001 even when CS items exist (no shared-canvas fallback)", () => {
     const { canvas } = newCanvas();
     updateBlock(canvas, "CUSTOMER_SEGMENTS", "ADD", [{ id: "cs-1", text: "中小企業" }]);
-    // explicit link
+    // explicit link to a CS item passes
     expect(() =>
       updateBlock(canvas, "VALUE_PROPOSITION", "ADD", [{ text: "VP-A", link_to_block_id: "cs-1" }])
     ).not.toThrow();
-    // shared canvas (no link, CS non-empty)
-    expect(() =>
+    // Strict rule 1 (plan Global Constraints: "every VP links ≥1 CS"; spec
+    // 框架庫 §一.2: 每項 VP 必須明確連結至少一個 CS): an unlinked VP is a
+    // violation even though CS items exist; canvas unchanged.
+    const before = JSON.parse(JSON.stringify(canvas));
+    expectToolError(4001, () =>
       updateBlock(canvas, "VALUE_PROPOSITION", "ADD", [{ text: "VP-B" }])
+    );
+    expect(canvas).toEqual(before);
+  });
+
+  it("rule 1: a VP-seeded canvas is not frozen — REMOVE of the unlinked seed passes (rule 1 vacuous on an empty VP block), then CS + linked VP work", () => {
+    const { canvas } = newCanvas("更快地上線"); // seeded VP has no link; creation is not audited
+    const [seed] = canvas.blocks.VALUE_PROPOSITION;
+    // Escape path (review finding #1): REMOVE the unlinked seed FIRST — with
+    // an empty VP block rule 1 is vacuously satisfied.
+    expect(() =>
+      updateBlock(canvas, "VALUE_PROPOSITION", "REMOVE", [{ id: seed.id, text: "" }])
     ).not.toThrow();
-    expect(canvas.blocks.VALUE_PROPOSITION).toHaveLength(2);
+    expect(canvas.blocks.VALUE_PROPOSITION).toEqual([]);
+    expect(() =>
+      updateBlock(canvas, "CUSTOMER_SEGMENTS", "ADD", [{ id: "cs-1", text: "中小企業" }])
+    ).not.toThrow();
+    expect(() =>
+      updateBlock(canvas, "VALUE_PROPOSITION", "ADD", [{ id: "vp-1", text: "VP", link_to_block_id: "cs-1" }])
+    ).not.toThrow();
+    expect(canvas.blocks.VALUE_PROPOSITION).toHaveLength(1);
   });
 
   it("rule 2: ADD a REVENUE_STREAMS item without VP+CH support throws 4001 (canvas unchanged)", () => {
@@ -386,6 +408,26 @@ describe("MCP round trips", () => {
       })
     ).rejects.toMatchObject({ code: 4001 });
     expect(getSession(handle)!.canvas).toEqual(before);
+    await client.close();
+    await server.close();
+  });
+
+  it("plain registerTool() after the override is installed: discoverable in tools/list but uncallable (-32601) — Tasks 4–9 must use registerToolWithJsonRpcErrors()", async () => {
+    const { server, client } = await connectTestClient();
+    // createServer() → registerCanvasTools() already installed the tools/call
+    // override. Register a probe tool via the plain SDK path.
+    server.registerTool(
+      "bm_plain_probe",
+      { description: "plain-registered probe", inputSchema: z.object({}) },
+      async () => ({ content: [{ type: "text" as const, text: "ok" }] })
+    );
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name)).toContain("bm_plain_probe");
+    // The override consults ONLY its WeakMap registry, so the plain-registered
+    // tool is entirely uncallable through it — pins the documented consequence.
+    await expect(
+      client.callTool({ name: "bm_plain_probe", arguments: {} })
+    ).rejects.toMatchObject({ code: ErrorCode.MethodNotFound }); // -32601
     await client.close();
     await server.close();
   });

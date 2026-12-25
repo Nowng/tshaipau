@@ -14,9 +14,18 @@
  *          - input validation failure → -32602 InvalidParams
  *          - ToolError(code, msg)     → `code` (4001/4002/4003)
  *          - any other exception      → -32603 InternalError
- *   IMPORTANT for later tasks: every tool registered from now on MUST go
- *   through registerToolWithJsonRpcErrors() so its errors are mapped the same
- *   way. Plain server.registerTool() alone would swallow errors.
+ *   WARNING — read before registering any further tool (Tasks 4–9): the
+ *   override in (b) REPLACES the SDK's own tools/call dispatcher (SDK 1.32.3
+ *   installs it exactly once, guarded by _toolHandlersInitialized) and
+ *   consults ONLY the WeakMap registry above. Consequence: a tool registered
+ *   later via plain server.registerTool() lands in the SDK's _registeredTools
+ *   and shows up in tools/list, but is INVISIBLE to the override — every call
+ *   to it returns -32601 MethodNotFound (the tool is entirely uncallable;
+ *   pinned by tests/canvas.test.ts "plain registerTool() ... uncallable").
+ *   Therefore every tool from Task 4 onward MUST be registered exclusively
+ *   through registerToolWithJsonRpcErrors(); plain server.registerTool() is
+ *   only acceptable for tools that are deliberately never meant to be
+ *   callable. (It is NOT merely an error-swallowing concern.)
  */
 
 import {
