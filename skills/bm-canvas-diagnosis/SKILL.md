@@ -6,7 +6,7 @@ description: Use when starting a Business Model Canvas workshop or mapping a bus
 # BMC Canvas & Diagnosis Skill (商業模式圖板繪製與現況診斷)
 
 **Stage 適用階段**: Stage 1 — Mobilize & Draw (動員與現狀描繪)
-**Tools**: `bm_canvas_create`, `bm_canvas_update_block`, `bm_pattern_search`
+**Tools**: `bm_canvas_create`, `bm_canvas_update_block`, `bm_pattern_search`, `bm_canvas_render`
 
 ## Workflow SOP
 
@@ -39,6 +39,10 @@ The server enforces these three rules: a violating update returns **4001 Canvas_
 ### Step 4: Diagnosis & pattern benchmarking (現況診斷與模式對標)
 
 Use `bm_pattern_search` to benchmark against existing industry patterns and point out gaps between the canvas and classic patterns. The knowledge base is cross-library — 21-pattern big list (biglist21) + 55-pattern Gassmann (gassmann55), 76 patterns total; filter by `query` / `category` / `decoupling_stage` / `dimension` (Who/What/How/Why) / `pat_id` / `source` (biglist21 / gassmann55 / all). No match returns **4002 Pattern_NotFound** — that is by design; loosen the filters and retry.
+
+### Step 5: SVG canvas render (九宮格 SVG 渲染)
+
+When the canvas is filled enough to review, call `bm_canvas_render` (`session_handle`) to get a nine-block SVG of the canvas. The render shades blocks by completeness (空白區塊 #eeeeee / 有內容區塊 #d4edda / 標題列 #f5f5f5), shows at most the first 6 items per block (overflow marked 「⋯ 共 N 項」), and returns `block_counts` (各區塊項目數). Use it as a visual checkpoint before handing the canvas to ideation or report tooling; an unknown session or a session without a canvas returns **4003 Session_Expired**.
 
 ## Guardrails (守則)
 
