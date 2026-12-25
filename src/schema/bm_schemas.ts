@@ -271,3 +271,16 @@ export const canvasRenderInput = z.object({
   session_handle: z.string()
 });
 export type CanvasRenderInput = z.infer<typeof canvasRenderInput>;
+
+/** bm_report_generate (v1.1 Task 4): generate the single-file HTML report
+ *  (embedded SVG canvas, inline CSS, A4 print-ready) for the session. */
+export const reportGenerateInput = z.object({
+  session_handle: z.string()
+});
+export type ReportGenerateInput = z.infer<typeof reportGenerateInput>;
+
+/** bm_report_finalize (v1.1 Task 4): lock the generated report. */
+export const reportFinalizeInput = z.object({
+  session_handle: z.string()
+});
+export type ReportFinalizeInput = z.infer<typeof reportFinalizeInput>;

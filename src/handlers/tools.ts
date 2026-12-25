@@ -48,12 +48,14 @@ import {
   recombineWithEdges,
   resolveBasePatternRefs
 } from "../engine/recombination.js";
+import { finalizeReport, generateReportHtml } from "../engine/report_html.js";
 import {
   createSession,
   getSession,
   isExpired,
   touchSession,
-  type Canvas
+  type Canvas,
+  type SessionState
 } from "../engine/session.js";
 import { financialSimulator } from "../engine/simulator.js";
 import { stressTest } from "../engine/stress.js";
@@ -74,6 +76,8 @@ import {
   patternNeighborsInput,
   patternRecombineInput,
   patternSearchInput,
+  reportGenerateInput,
+  reportFinalizeInput,
   scenarioStressTestInput,
   sensitivityInput,
   simulationRunInput,
@@ -613,6 +617,88 @@ export function registerCanvasRenderTools(
         status: "SUCCESS",
         svg,
         block_counts: blockCounts
+      });
+    }
+  );
+}
+
+/** Minimal deps seam for the report tools (reads/writes session report state). */
+export interface ReportToolDeps {
+  getSession: typeof getSession;
+  touchSession: typeof touchSession;
+}
+
+/**
+ * Register the report tools (v1.1 Task 4 of the polish plan):
+ * bm_report_generate — renders the session canvas into a single-file HTML
+ * report (embedded SVG, inline CSS, 繁中 labels, A4 print-ready);
+ * bm_report_finalize — locks the generated report.
+ *
+ * Session-gated like the canvas render tool: unknown/expired session — or a
+ * session that has no canvas yet — raises 4003 "Session_Expired". Logic
+ * conflicts raise 4001 "Canvas_Logic_Conflict": generating after the report
+ * has been finalized, or finalizing without a prior generate.
+ *
+ * Wired into src/server.ts alongside the other register functions.
+ */
+export function registerReportTools(
+  server: McpServer,
+  deps: ReportToolDeps = { getSession, touchSession }
+): void {
+  function requireSession(handle: string): SessionState {
+    const session = deps.getSession(handle);
+    if (!session || isExpired(session) || session.canvas === null) {
+      throw new ToolError(4003, "Session_Expired");
+    }
+    return session;
+  }
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_report_generate",
+    "產生商業模式圖板 HTML 報告（v1.1）：將 session 圖板輸出為單一檔案 HTML——內嵌九宮格 SVG、內聯樣式、繁體中文標籤、A4 友善列印（@media print），不引用任何外部資源，所有文字均經 HTML 跳脫。每次產生版本號加 1；報告完稿（finalize）後不再生成（回傳 4001）。輸出 { status, version, generated_at, html }。未知 session 或 session 尚無圖板回傳 4003。",
+    reportGenerateInput,
+    (input) => {
+      const session = requireSession(input.session_handle);
+      if (session.report?.finalized) {
+        throw new ToolError(4001, "Canvas_Logic_Conflict");
+      }
+      const version = (session.report?.version ?? 0) + 1;
+      const generatedAt = new Date().toISOString();
+      const html = generateReportHtml(session);
+      session.report = {
+        version,
+        generated_at: generatedAt,
+        finalized: false,
+        finalized_at: null,
+        html
+      };
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        version,
+        generated_at: generatedAt,
+        html
+      });
+    }
+  );
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_report_finalize",
+    "完稿商業模式圖板 HTML 報告（v1.1）：鎖定目前已產生的報告（finalized=true）並記錄完稿時間 finalized_at；完稿後不可再生成新版本（回傳 4001）。尚未產生報告時完稿回傳 4001。輸出 { status, version, finalized_at }。未知 session 回傳 4003。",
+    reportFinalizeInput,
+    (input) => {
+      const session = requireSession(input.session_handle);
+      if (session.report === undefined) {
+        throw new ToolError(4001, "Canvas_Logic_Conflict");
+      }
+      session.report = finalizeReport(session.report);
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        version: session.report.version,
+        finalized_at: session.report.finalized_at
       });
     }
   );

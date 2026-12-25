@@ -6,7 +6,8 @@ import {
   registerSimulatorTools,
   registerSimulationTools,
   registerHypothesisTools,
-  registerCanvasRenderTools
+  registerCanvasRenderTools,
+  registerReportTools
 } from "./handlers/tools.js";
 import { registerPrompts } from "./handlers/prompts.js";
 
@@ -23,9 +24,11 @@ import { registerPrompts } from "./handlers/prompts.js";
  *                                  bm_simulation_feedback_loop
  *   - registerHypothesisTools    → bm_hypothesis_matrix, bm_storyboard_narrative
  *   - registerCanvasRenderTools  → bm_canvas_render (v1.1 Task 3)
+ *   - registerReportTools        → bm_report_generate, bm_report_finalize
+ *                                  (v1.1 Task 4)
  *   - registerPrompts            → bm_workshop_facilitator, bm_disruption_audit,
  *                                  bm_pivot_strategy, bm_pattern_browse
- * Total: 15 tools + 4 prompts.
+ * Total: 17 tools + 4 prompts.
  */
 export function createServer(): McpServer {
   const server = new McpServer({
@@ -39,6 +42,7 @@ export function createServer(): McpServer {
   registerSimulationTools(server);
   registerHypothesisTools(server);
   registerCanvasRenderTools(server);
+  registerReportTools(server);
   registerPrompts(server);
   return server;
 }
