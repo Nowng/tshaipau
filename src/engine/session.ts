@@ -51,3 +51,10 @@ export function touchSession(handle: string): void {
 export function isExpired(s: SessionState, now: number = Date.now()): boolean {
   return now - s.createdAt > SESSION_TTL_MS;
 }
+
+/** v1.2 Task 3: snapshot of every session currently in the store. The
+ *  resources/list handler enumerates canvas/report URIs from this; purely
+ *  additive, existing call sites are untouched. */
+export function listSessions(): SessionState[] {
+  return [...sessions.values()];
+}
