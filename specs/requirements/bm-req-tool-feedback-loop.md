@@ -20,9 +20,9 @@ sources:
     digest: sha256:a84f8023ffb7af526648952e122ce777a5a28fc14817fc01a1e9e65cda4d41b3
     certainty: static
 edges:
-  - type: grounded-in
+  - type: derives_from
     to: bm-dd-simulation-tools
-  - type: uses
+  - type: related_to
     to: bm-req-tool-canvas-update
 review:
   - at: 2026-12-25

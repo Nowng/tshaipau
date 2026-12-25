@@ -14,7 +14,7 @@ sources:
     digest: sha256:6659b8cf3ba055372b17753e8d1be8a0ae3d0a12221898c0565d19a2da902b1c
     certainty: static
 edges:
-  - type: supersedes-source
+  - type: supersedes
     to: bm-req-transport
 review:
   - at: 2026-12-25

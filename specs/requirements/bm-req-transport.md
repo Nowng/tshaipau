@@ -14,7 +14,7 @@ sources:
     digest: sha256:ea4c7f481431af05499a95fae713a030b34a16c22b0877d46770d226864fc432
     certainty: static
 edges:
-  - type: constrained-by
+  - type: derives_from
     to: bm-con-tech-stack
 review:
   - at: 2026-12-25

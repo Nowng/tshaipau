@@ -14,13 +14,13 @@ sources:
     digest: sha256:0c4f578be8b8020b8361ac910c133548ba1c3190b1a833b6ff963175fe4e82c5
     certainty: static
 edges:
-  - type: uses
+  - type: related_to
     to: bm-req-tool-canvas-create
-  - type: uses
+  - type: related_to
     to: bm-req-tool-canvas-update
-  - type: uses
+  - type: related_to
     to: bm-req-tool-pattern-search
-  - type: constrained-by
+  - type: derives_from
     to: bm-con-integrity-rules
 review:
   - at: 2026-12-25

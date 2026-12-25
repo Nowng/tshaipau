@@ -14,7 +14,7 @@ sources:
     digest: sha256:640ac1c18c504c06389c59a556a57359763782597ae784ef1537cfa4be6f2a08
     certainty: static
 edges:
-  - type: constrained-by
+  - type: derives_from
     to: bm-con-pattern-kb-schema
 review:
   - at: 2026-12-25

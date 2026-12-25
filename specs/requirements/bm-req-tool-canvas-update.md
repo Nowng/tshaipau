@@ -14,9 +14,9 @@ sources:
     digest: sha256:171b4b154584e1d4b8b428f81a7c5bb1db6f168b92e263ef4134c2f7bc1c6692
     certainty: static
 edges:
-  - type: depends-on
+  - type: derives_from
     to: bm-req-session
-  - type: constrained-by
+  - type: derives_from
     to: bm-req-canvas-schema
 review:
   - at: 2026-12-25

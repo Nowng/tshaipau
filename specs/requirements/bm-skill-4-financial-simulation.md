@@ -15,19 +15,19 @@ sources:
     digest: sha256:b705fd4a0bfd88768dbed0f484ed0f957aee40f6c0e1085409f051def253b470
     certainty: static
 edges:
-  - type: uses
+  - type: related_to
     to: bm-req-tool-financial
-  - type: uses
+  - type: related_to
     to: bm-req-tool-hypothesis
-  - type: constrained-by
+  - type: derives_from
     to: bm-con-financial-benchmarks
-  - type: conflicts-with
+  - type: related_to
     to: bm-dd-simulation-tools
-  - type: uses
+  - type: related_to
     to: bm-req-tool-simulation-run
-  - type: uses
+  - type: related_to
     to: bm-req-tool-sensitivity
-  - type: uses
+  - type: related_to
     to: bm-req-tool-feedback-loop
 review:
   - at: 2026-12-25

@@ -14,13 +14,13 @@ sources:
     digest: sha256:7daae3f3549cc290732565aac5814939a7e628002d03dbdc0fbfbfc0cdec06ec
     certainty: static
 edges:
-  - type: uses
+  - type: related_to
     to: bm-req-tool-epicenter
-  - type: uses
+  - type: related_to
     to: bm-req-tool-pattern-search
-  - type: uses
+  - type: related_to
     to: bm-req-tool-pattern-recombine
-  - type: grounded-in
+  - type: derives_from
     to: bm-know-gassmann
 review:
   - at: 2026-12-25
