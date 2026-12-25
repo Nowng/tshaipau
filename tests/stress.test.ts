@@ -98,12 +98,12 @@ describe("bm_scenario_stress_test tool (MCP round trips)", () => {
     const handle = createSession();
     const result = await client.callTool({
       name: "bm_scenario_stress_test",
-      arguments: { session_handle: handle, scenario_type: "Cost_Explosion", severity: 4 }
+      arguments: { session_handle: handle, scenario_type: "SUPPLY_CHAIN_SHOCK", severity: 4 }
     });
     const sc = result.structuredContent as Record<string, unknown>;
     expect(sc.status).toBe("SUCCESS");
     expect(sc.session_handle).toBe(handle);
-    expect(sc.scenario_type).toBe("Cost_Explosion");
+    expect(sc.scenario_type).toBe("SUPPLY_CHAIN_SHOCK");
     expect(sc.severity).toBe(4);
     expect((sc.scenario_name as string).trim().length).toBeGreaterThan(0);
     const shocks = sc.shocks as { block_key: string; effect: string }[];
@@ -124,7 +124,7 @@ describe("bm_scenario_stress_test tool (MCP round trips)", () => {
         name: "bm_scenario_stress_test",
         arguments: {
           session_handle: "bmsess_00000000-0000-4000-8000-000000000000",
-          scenario_type: "Market_Collapse"
+          scenario_type: "COMPETITOR_PRICE_WAR"
         }
       })
     ).rejects.toMatchObject({ code: 4003 });
@@ -132,14 +132,14 @@ describe("bm_scenario_stress_test tool (MCP round trips)", () => {
     await server.close();
   });
 
-  it("scenario_type outside the 6-value enum (incl. legacy Spec names) surfaces -32602", async () => {
+  it("scenario_type outside the 6-value enum (incl. legacy CamelCase names) surfaces -32602", async () => {
     const { server, client } = await connectTestClient();
     const handle = createSession();
-    // "Competitor_Price_War" is a legacy Spec tool-7 name, not in the pinned enum.
+    // "Cost_Explosion" is the pre-2026-12-25 legacy CamelCase name, not in the pinned UPPER_SNAKE enum.
     await expect(
       client.callTool({
         name: "bm_scenario_stress_test",
-        arguments: { session_handle: handle, scenario_type: "Competitor_Price_War" }
+        arguments: { session_handle: handle, scenario_type: "Cost_Explosion" }
       })
     ).rejects.toMatchObject({ code: ErrorCode.InvalidParams });
     await client.close();

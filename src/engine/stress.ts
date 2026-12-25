@@ -1,9 +1,11 @@
 /**
  * engine/stress.ts — bm_scenario_stress_test: What-if scenario injection with
- * block-keyed shocks scaled by severity (1..5). The 6-value scenario enum
- * (incl. Decoupling_Attack) is pinned by store decision bm-dd-scenario-enum
- * and src/schema/bm_schemas.ts SCENARIO_TYPES. Shock themes follow the
- * 創新與動態演化引擎 §五 (five external shocks + decoupling attack) and
+ * block-keyed shocks scaled by severity (1..5). The 6-value UPPER_SNAKE_CASE
+ * scenario enum (COMPETITOR_PRICE_WAR / SUPPLY_CHAIN_SHOCK /
+ * CUSTOMER_CHURN_SPIKE / REGULATORY_RESTRICTION / FREE_SUBSTITUTE_LAUNCH /
+ * DECOUPLING_BREACH) is pinned by store decision bm-dd-scenario-enum (final
+ * 2026-12-25) and src/schema/bm_schemas.ts SCENARIO_TYPES. Shock themes follow
+ * the 創新與動態演化引擎 §五 (five external shocks + decoupling attack) and
  * Skill 3 Step 3 (block impact mapping).
  */
 import type { BLOCK_KEY, SCENARIO_TYPE } from "../schema/bm_schemas.js";
@@ -36,104 +38,48 @@ interface ScenarioTemplate {
 }
 
 const SCENARIOS: Record<SCENARIO_TYPE, ScenarioTemplate> = {
-  Market_Collapse: {
-    scenario_name: "Market_Collapse — 整體市場需求崩縮",
+  COMPETITOR_PRICE_WAR: {
+    scenario_name: "COMPETITOR_PRICE_WAR — 同業惡性價格戰，ARPU 與毛利受壓",
     templates: [
       {
         block_key: "REVENUE_STREAMS",
         min_severity: 1,
         scale: 15,
-        effect: "主要收益流規模萎缩約 {n}%，收益預測需下修"
-      },
-      {
-        block_key: "CUSTOMER_SEGMENTS",
-        min_severity: 2,
-        scale: 10,
-        effect: "目標客群付費意愿下降，付費转化率滑落約 {n}%"
-      },
-      {
-        block_key: "VALUE_PROPOSITION",
-        min_severity: 4,
-        scale: 12,
-        effect: "價值主張的迫切性貶值，需重述約 {n}% 的差異化理由"
-      }
-    ],
-    survival_advice: [
-      "重估 TAM/SAM，收縮至剛性需求客群（rebalancing）",
-      "將固定成本轉化為變動成本（用量計費、外包）以承受需求崩縮",
-      "以 MaRTM 評估顧客價格敏感度，保留高留存、高 LTV 客群"
-    ]
-  },
-  Regulatory_Shock: {
-    scenario_name: "Regulatory_Shock — 法規與合規禁令",
-    templates: [
-      {
-        block_key: "KEY_ACTIVITIES",
-        min_severity: 1,
-        scale: 15,
-        effect: "關鍵活動的合規暴露需重審，約 {n}% 流程需合規改造"
-      },
-      {
-        block_key: "COST_STRUCTURE",
-        min_severity: 2,
-        scale: 12,
-        effect: "合規與法务成本上升約 {n}%，擠壓毛利"
+        effect: "同業惡性價格戰壓低 ARPU（低嚴重度區間約 15–30%），收益流萎縮約 {n}%"
       },
       {
         block_key: "CUSTOMER_RELATIONSHIPS",
-        min_severity: 4,
-        scale: 10,
-        effect: "資料隱私與告知義務拉高顧客信任成本約 {n}%"
-      }
-    ],
-    survival_advice: [
-      "盤點 KEY_ACTIVITIES 的合規暴露（資料隱私、智慧財產、Fair Use），預留合規緩衝期",
-      "建立法規情資掃描與合規長官角色，將合規內建於產品",
-      "準備業務模式備援：市場多元化與合規產品線"
-    ]
-  },
-  Tech_Disruption: {
-    scenario_name: "Tech_Disruption — 技術顛覆與免費替代品",
-    templates: [
-      {
-        block_key: "VALUE_PROPOSITION",
-        min_severity: 1,
-        scale: 18,
-        effect: "價值主張被免費替代品稀釋，不可替代性下降約 {n}%"
-      },
-      {
-        block_key: "REVENUE_STREAMS",
         min_severity: 2,
         scale: 12,
-        effect: "付費轉換被免費替代者截流，收益流萎縮約 {n}%"
+        effect: "顧客被低價吸引流失，關係維繫與毛利結構受壓約 {n}%"
       },
       {
-        block_key: "KEY_RESOURCES",
+        block_key: "CUSTOMER_SEGMENTS",
         min_severity: 4,
-        scale: 15,
-        effect: "關鍵資源（技術棧、數據）過時風險上升約 {n}%"
+        scale: 10,
+        effect: "價格敏感客群占比上升約 {n}%，客群組合與毛利結構需重分配"
       }
     ],
     survival_advice: [
-      "重構 VALUE_PROPOSITION 的不可替代性（數據、生態、信任）",
-      "評估導入生成式 AI 自衛，或與顛覆者合作而非對抗",
-      "加速產品迭代，縮短與免費替代者的價值差距"
+      "避免跟進價格戰，强化差異化與轉換成本",
+      "以 LTV/CAC 重算獲客經濟，優先保留高價值客群",
+      "推出守門型免費層（freemium）攪截價格敏感客群的轉換"
     ]
   },
-  Cost_Explosion: {
-    scenario_name: "Cost_Explosion — 供應鏈中斷與成本暴漲",
+  SUPPLY_CHAIN_SHOCK: {
+    scenario_name: "SUPPLY_CHAIN_SHOCK — 供應鏈與原物料衝擊，COGS 與交付成本暴漲",
     templates: [
       {
         block_key: "COST_STRUCTURE",
         min_severity: 1,
         scale: 20,
-        effect: "关键成本項暴漲約 {n}%，毛利結構受壓"
+        effect: "原物料与关键成本項（COGS）暴漲約 {n}%，毛利結構受壓"
       },
       {
         block_key: "KEY_PARTNERS",
         min_severity: 2,
         scale: 12,
-        effect: "單一 KEY_PARTNERS 依賴暴露，約 {n}% 供貨量需多源替代"
+        effect: "供應鏈中斷暴露單一依賴，交付成本與供貨量冲击約 {n}%"
       },
       {
         block_key: "REVENUE_STREAMS",
@@ -148,48 +94,104 @@ const SCENARIOS: Record<SCENARIO_TYPE, ScenarioTemplate> = {
       "以替代品與製度設計降低 COST_STRUCTURE 暴險，必要时調整定價轉嫁"
     ]
   },
-  Competitor_Blitz: {
-    scenario_name: "Competitor_Blitz — 價格戰與免費替代者",
+  CUSTOMER_CHURN_SPIKE: {
+    scenario_name: "CUSTOMER_CHURN_SPIKE — 客戶流失率激增，LTV 與留存受壓",
     templates: [
       {
-        block_key: "REVENUE_STREAMS",
+        block_key: "CUSTOMER_RELATIONSHIPS",
         min_severity: 1,
         scale: 15,
-        effect: "價格戰壓低 ARPU，收益流萎縮約 {n}%"
-      },
-      {
-        block_key: "CUSTOMER_RELATIONSHIPS",
-        min_severity: 2,
-        scale: 12,
-        effect: "顧客被低價吸引流失，關係維繫成本上升約 {n}%"
+        effect: "月度流失率飙升至平時的 2–3 倍，關係維繫成本上升約 {n}%"
       },
       {
         block_key: "CUSTOMER_SEGMENTS",
+        min_severity: 2,
+        scale: 12,
+        effect: "高流失客群占比上升約 {n}%，客群組合需重分配"
+      },
+      {
+        block_key: "REVENUE_STREAMS",
         min_severity: 4,
-        scale: 10,
-        effect: "價格敏感客群占比上升約 {n}%，客群組合需重分配"
+        scale: 15,
+        effect: "流失激增拉低 LTV，收益流萎縮約 {n}%"
       }
     ],
     survival_advice: [
-      "避免跟進價格戰，强化差異化與轉換成本",
-      "以 LTV/CAC 重算獲客經濟，優先保留高價值客群",
-      "推出守門型免費層（freemium）攪截價格敏感客群的轉換"
+      "以 MaRTM 評估顧客價格敏感度，保留高留存、高 LTV 客群",
+      "重估 TAM/SAM，收縮至剛性需求客群（rebalancing）",
+      "建立流失預警與挽回機制，將固定成本轉化為變動成本以承受流失冲击"
     ]
   },
-  Decoupling_Attack: {
-    scenario_name: "Decoupling_Attack — 脫鉤者竊取價值創造環節",
+  REGULATORY_RESTRICTION: {
+    scenario_name: "REGULATORY_RESTRICTION — 法規合規限制與禁令，固定 OpEx 上升",
+    templates: [
+      {
+        block_key: "KEY_ACTIVITIES",
+        min_severity: 1,
+        scale: 15,
+        effect: "關鍵活動的合規暴露需重審，約 {n}% 流程需合規改造"
+      },
+      {
+        block_key: "COST_STRUCTURE",
+        min_severity: 2,
+        scale: 12,
+        effect: "固定 OpEx（合規與法务成本）上升約 {n}%，擠壓毛利"
+      },
+      {
+        block_key: "CUSTOMER_RELATIONSHIPS",
+        min_severity: 4,
+        scale: 10,
+        effect: "資料隱私與告知義務拉高顧客信任成本約 {n}%"
+      }
+    ],
+    survival_advice: [
+      "盤點 KEY_ACTIVITIES 的合規暴露（資料隱私、智慧財產、Fair Use），預留合規緩衝期",
+      "建立法規情資掃描與合規長官角色，將合規內建於產品",
+      "準備業務模式備援：市場多元化與合規產品線"
+    ]
+  },
+  FREE_SUBSTITUTE_LAUNCH: {
+    scenario_name: "FREE_SUBSTITUTE_LAUNCH — 免費替代品震撼上市，CAC 與轉換率受壓",
+    templates: [
+      {
+        block_key: "VALUE_PROPOSITION",
+        min_severity: 1,
+        scale: 18,
+        effect: "價值主張被免費替代品稀釋，轉換誘因與不可替代性下降約 {n}%"
+      },
+      {
+        block_key: "REVENUE_STREAMS",
+        min_severity: 2,
+        scale: 12,
+        effect: "付費轉換被免費替代者截流，轉換率滑落、收益流萎縮約 {n}%"
+      },
+      {
+        block_key: "KEY_RESOURCES",
+        min_severity: 4,
+        scale: 15,
+        effect: "免費替代品推高獲客成本（CAC，中等冲击約 50%），關鍵資源与通路的投入需重估約 {n}%"
+      }
+    ],
+    survival_advice: [
+      "重構 VALUE_PROPOSITION 的不可替代性（數據、生態、信任）",
+      "評估導入生成式 AI 自衛，或與免費替代者合作而非對抗",
+      "加速產品迭代，縮短與免費替代者的價值差距，以 LTV/CAC 重校獲客投入"
+    ]
+  },
+  DECOUPLING_BREACH: {
+    scenario_name: "DECOUPLING_BREACH — 顧客價值鏈脫鉤攻擊，Revenue leakage 上升",
     templates: [
       {
         block_key: "VALUE_PROPOSITION",
         min_severity: 1,
         scale: 15,
-        effect: "價值創造環節被脫鉤者竊取，VP 完整性下降約 {n}%"
+        effect: "價值創造与計費環節被脫鉤者切離，收益外洩（revenue leakage）与 VP 完整性下降約 {n}%"
       },
       {
         block_key: "CHANNELS",
         min_severity: 2,
         scale: 12,
-        effect: "關鍵通路被繞開，約 {n}% 通路觸達受影響"
+        effect: "關鍵通路被繞開，約 {n}% 通路觸達受影響，外洩缺口擴大"
       },
       {
         block_key: "KEY_PARTNERS",

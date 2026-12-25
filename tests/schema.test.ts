@@ -62,15 +62,15 @@ describe("enum constants (exact values and lengths)", () => {
     ]);
   });
 
-  it("SCENARIO_TYPES has exactly 6 values incl. Decoupling_Attack", () => {
+  it("SCENARIO_TYPES has exactly 6 UPPER_SNAKE_CASE values incl. DECOUPLING_BREACH", () => {
     expect(SCENARIO_TYPES).toHaveLength(6);
     expect(SCENARIO_TYPES).toEqual([
-      "Market_Collapse",
-      "Regulatory_Shock",
-      "Tech_Disruption",
-      "Cost_Explosion",
-      "Competitor_Blitz",
-      "Decoupling_Attack"
+      "COMPETITOR_PRICE_WAR",
+      "SUPPLY_CHAIN_SHOCK",
+      "CUSTOMER_CHURN_SPIKE",
+      "REGULATORY_RESTRICTION",
+      "FREE_SUBSTITUTE_LAUNCH",
+      "DECOUPLING_BREACH"
     ]);
   });
 

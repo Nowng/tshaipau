@@ -348,7 +348,7 @@ export function registerSimulatorTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_scenario_stress_test",
-    "注入外部极端情境（Market_Collapse / Regulatory_Shock / Tech_Disruption / Cost_Explosion / Competitor_Blitz / Decoupling_Attack）执行 What-if 压力测试：回传情境名称、依严重度（1–5，预设 3）缩放的区块 shocks 与生存建议。未知 session 回传 4003。",
+    "注入外部极端情境（COMPETITOR_PRICE_WAR / SUPPLY_CHAIN_SHOCK / CUSTOMER_CHURN_SPIKE / REGULATORY_RESTRICTION / FREE_SUBSTITUTE_LAUNCH / DECOUPLING_BREACH）执行 What-if 压力测试：回传情境名称、依严重度（1–5，预设 3）缩放的区块 shocks 与生存建议。未知 session 回传 4003。",
     scenarioStressTestInput,
     (input) => {
       requireSession(input.session_handle);

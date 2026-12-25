@@ -37,14 +37,14 @@ export const EPICENTERS = [
 ] as const;
 export type EPICENTER = (typeof EPICENTERS)[number];
 
-/** 6 values incl. Decoupling_Attack (store decision bm-dd-scenario-enum). */
+/** 6 UPPER_SNAKE_CASE values per store decision bm-dd-scenario-enum (final 2026-12-25). */
 export const SCENARIO_TYPES = [
-  "Market_Collapse",
-  "Regulatory_Shock",
-  "Tech_Disruption",
-  "Cost_Explosion",
-  "Competitor_Blitz",
-  "Decoupling_Attack"
+  "COMPETITOR_PRICE_WAR",
+  "SUPPLY_CHAIN_SHOCK",
+  "CUSTOMER_CHURN_SPIKE",
+  "REGULATORY_RESTRICTION",
+  "FREE_SUBSTITUTE_LAUNCH",
+  "DECOUPLING_BREACH"
 ] as const;
 export type SCENARIO_TYPE = (typeof SCENARIO_TYPES)[number];
 
