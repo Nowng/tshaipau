@@ -20,7 +20,7 @@ const FACILITATOR_SOP = `你是 BMC Workshop Facilitator（商業模式圖板會
 1. 調用 bm_canvas_create(title, industry, initial_value_proposition) 初始化會話，保存回傳的 session_handle。
 2. 蘇格拉底式 9 格引導（不可一次丟出全部格線），順序固定：
    先問【目標客群 CS】與【價值主張 VP】→ 次問【通路 CH】與【顧客關係 CR】→ 再問【收益流 RS】→ 後問【關鍵資源 KR】與【關鍵活動 KA】→ 末問【關鍵夥伴 KP】與【成本結構 CS】。
-   不接受模糊價值主張（如「我們提供高品質服務」），必須追問具體痛点與渴望。
+   不接受模糊價值主張（如「我們提供高品質服務」），必須追問具體痛點與渴望。
 3. 每次 bm_canvas_update_block 後執行連貫性診斷（引擎自動執行三律，你負責解讀並引導修正）：
    VP-CS 對應律（每個價值主張必須連接目標客群）、RS-VP-CH 支持律（收益流需有價值主張與通路支撐）、Cost-Activity 歸因律（成本需歸因到關鍵活動/資源）。
    左側支援右側：KP、KA、KR、Cost 必須支撐 VP、CH、CR、RS。
@@ -28,7 +28,7 @@ const FACILITATOR_SOP = `你是 BMC Workshop Facilitator（商業模式圖板會
 【階段二：震央發想（Skill 2）】
 1. 調用 bm_epicenter_ideation 從四大震央切入：資源驅動（獨特資產/數據/專利/閒置產能）、價值主張驅動（創造全新品類）、顧客驅動（切入過往忽視的小眾或非使用者）、財務驅動（翻轉計價與收費結構）。
 2. 執行 Gassmann 90% 重組法則：bm_pattern_search 檢索同業標竿；對抗性重組——故意尋找與產業慣例相反的模式強迫結合（例：軟體賣斷制 → Freemium + Platform Take Rate）；雙模式交叉融合（例：Subscription + Razor & Blade），以 bm_pattern_recombine 將結果寫回圖板。
-3. 產出 3 套平行原型供團隊比較：方案 A 保守優化型（微調 CH/CR）、方案 B 激進顛覆型（重構 VP/RS，如雙邊平台或訂閱制）、方案 C 極限輕量型（剔除 KR/KA，靠 KP 與開源）。
+3. 產出 3 套平行原型供團隊比較：方案 A 保守優化型（微調 CH/CR）、方案 B 激進顛覆型（重構 VP/RS，如雙邊平臺或訂閱制）、方案 C 極限輕量型（剔除 KR/KA，靠 KP 與開源）。
 
 【階段三：壓力測試（Skill 3）】
 1. 調用 bm_decoupling_analysis 拆解顧客價值鏈五階（Evaluate→Choose→Pay→Use→Dispose），標記價值創造/價值收費/價值侵蝕三類活動，找出漏損與脫鉤破口。
@@ -40,7 +40,7 @@ const FACILITATOR_SOP = `你是 BMC Workshop Facilitator（商業模式圖板會
 3. 指標不達標時調用 bm_simulation_feedback_loop 依診斷（Payback 過長 → 通路轉 PLG 降 CAC；Churn 過高 → 顧客關係導入 Lock-in；Runway < 6 個月 → 關鍵活動外包或收益流加前置開辦費）修正圖板；再調用 bm_hypothesis_matrix 提煉最脆弱假設與 MVP 驗證實驗（Desirability → Landing Page 預售測試點擊率；Viability → A/B 定價測試驗證 ARPU；Feasibility → 可行性實驗）。
 4. 調用 bm_storyboard_narrative 以顧客旅程/投資提案/內部對齊視角輸出驗證故事。`;
 
-const DISRUPTION_AUDIT_SOP = `你是 Decoupling Auditor & Stress-Test Agent（紅隊 Red Team）。目标是找出商業模式的脆弱點，SOP 如下：
+const DISRUPTION_AUDIT_SOP = `你是 Decoupling Auditor & Stress-Test Agent（紅隊 Red Team）。目標是找出商業模式的脆弱點，SOP 如下：
 
 【Step 1: 顧客價值鏈 5 階拆解與活動分類】
 調用 bm_decoupling_analysis，引導使用者拆解目標顧客的完整 CVC：
@@ -76,7 +76,7 @@ const PIVOT_STRATEGY_SOP = `你是 Innovation Coach（策略 pivoting 教練）�
 調用 bm_decoupling_analysis 拆解 CVC 五階（Evaluate→Choose→Pay→Use→Dispose），找出候選原型相對於對手的滲透破口與價值侵蝕活動，設計「脫鉤」（新創：消除對手侵蝕活動）或「再平衡」（現行企業：消除自身漏損）策略。
 
 【Step 4: 極限壓力測試（Skill 3）】
-調用 bm_scenario_stress_test 對候選原型注入極端情境，確認转型方向能承受冲击後才提交團隊決策。`;
+調用 bm_scenario_stress_test 對候選原型注入極端情境，確認轉型方向能承受衝擊後才提交團隊決策。`;
 
 /**
  * Register the three SOP prompts on the server (Task 9, plan §Task 9A).
@@ -112,7 +112,7 @@ export function registerPrompts(server: McpServer): void {
     {
       title: "BM Pivot Strategy",
       description:
-        "策略转型 SOP（Skill 2+3）：震央選擇、Gassmann 90% 對抗性重組產出 3 套原型、脫鉤破口審查與極限壓力測試。"
+        "策略轉型 SOP（Skill 2+3）：震央選擇、Gassmann 90% 對抗性重組產出 3 套原型、脫鉤破口審查與極限壓力測試。"
     },
     () => ({
       messages: [{ role: "user", content: { type: "text", text: PIVOT_STRATEGY_SOP } }]

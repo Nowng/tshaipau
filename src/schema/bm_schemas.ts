@@ -177,7 +177,7 @@ export type SimulationRunInput = z.infer<typeof simulationRunInput>;
 /** bm_sensitivity_analysis (Skill 4). variable_ranges requires both cac and churn.
  *  Task 9 carry-over I-2: each range tuple must satisfy 0 < lo < hi — inverted,
  *  degenerate or non-positive ranges are rejected at parse time so the tool
- *  surfaces JSON-RPC -32602, matching its description's "无效区间回传 -32602"
+ *  surfaces JSON-RPC -32602, matching its description's "無效區間回傳 -32602"
  *  claim. Task 9 carry-over M-4: trials capped at 100000. */
 const rangeTuple = z
   .tuple([z.number(), z.number()])

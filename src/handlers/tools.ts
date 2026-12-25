@@ -356,7 +356,7 @@ export function registerSimulatorTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_scenario_stress_test",
-    "注入外部极端情境（COMPETITOR_PRICE_WAR / SUPPLY_CHAIN_SHOCK / CUSTOMER_CHURN_SPIKE / REGULATORY_RESTRICTION / FREE_SUBSTITUTE_LAUNCH / DECOUPLING_BREACH）执行 What-if 压力测试：回传情境名称、依严重度（1–5，预设 3）缩放的区块 shocks 与生存建议。未知 session 回传 4003。",
+    "注入外部極端情境（COMPETITOR_PRICE_WAR / SUPPLY_CHAIN_SHOCK / CUSTOMER_CHURN_SPIKE / REGULATORY_RESTRICTION / FREE_SUBSTITUTE_LAUNCH / DECOUPLING_BREACH）執行 What-if 壓力測試：回傳情境名稱、依嚴重度（1–5，預設 3）縮放的區塊 shocks 與生存建議。未知 session 回傳 4003。",
     scenarioStressTestInput,
     (input) => {
       requireSession(input.session_handle);
@@ -376,7 +376,7 @@ export function registerSimulatorTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_financial_simulator",
-    "单位经济与财务模拟（财务机制 §二）：LTV = ARPU × GrossMargin% / churn（无毛利率输入时假设 1.0）、LTV/CAC 与 CAC 回本期；基准 LTV/CAC ≥ 3.0 健康、< 1.0 不健康、回本 < 12 个月方可 HEALTHY。缺 arpu/cac/churn 回传 INSUFFICIENT_DATA。未知 session 回传 4003。",
+    "單位經濟與財務模擬（財務機制 §二）：LTV = ARPU × GrossMargin% / churn（無毛利率輸入時假設 1.0）、LTV/CAC 與 CAC 回本期；基準 LTV/CAC ≥ 3.0 健康、< 1.0 不健康、回本 < 12 個月方可 HEALTHY。缺 arpu/cac/churn 回傳 INSUFFICIENT_DATA。未知 session 回傳 4003。",
     financialSimulatorInput,
     (input) => {
       requireSession(input.session_handle);
@@ -418,7 +418,7 @@ export function registerSimulationTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_simulation_run",
-    "36 个月滚动财务模拟（Skill 4 第一步）：以 cac/arpu/churn/opex/starting_cash（及可选 initial_customers，非负整数，缺省时按 starting_cash 的 30% 投入 launch cohort）推算逐月获客（active/12 假设）、流失、MRR 与现金余额（期初现金扣除获客投入后逐月滚动，每月再扣除新客获客支出 new_customers × cac），并输出复用单位经济规则（LTV/CAC ≥ 3.0、CAC 回本 < 12 个月）的基准判定与首个转负月份。arpu/cac ≤ 0 等无效输入回传 -32602。本工具无状态，不需 session。",
+    "36 個月滾動財務模擬（Skill 4 第一步）：以 cac/arpu/churn/opex/starting_cash（及可選 initial_customers，非負整數，缺省時按 starting_cash 的 30% 投入 launch cohort）推算逐月獲客（active/12 假設）、流失、MRR 與現金餘額（期初現金扣除獲客投入後逐月滾動，每月再扣除新客獲客支出 new_customers × cac），並輸出複用單位經濟規則（LTV/CAC ≥ 3.0、CAC 回本 < 12 個月）的基準判定與首個轉負月份。arpu/cac ≤ 0 等無效輸入回傳 -32602。本工具無狀態，不需 session。",
     simulationRunInput,
     (input) => {
       const result = runSimulation(input);
@@ -429,7 +429,7 @@ export function registerSimulationTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_sensitivity_analysis",
-    "蒙特卡洛敏感性分析（Skill 4 第二步）：在给定 cac/churn 区间内均匀采样（mulberry32 种子随机数，预设 1000 次试验、上限 100000 次），回传破产风险百分比（任一月现金 < 0）、逐月现金 P10/P50/P90 百分位，以及标示现金流最危险变量的 tornado 影响幅度。无效区间（须满足 0 < lo < hi）回传 -32602。除 cac/churn 区间与试验次数外，其余财务参数为引擎预设常量且不可由调用方设定：arpu 100、月固定支出 25000、期初现金 100000、模拟期间 36 个月。本工具无状态，不需 session。",
+    "蒙特卡洛敏感性分析（Skill 4 第二步）：在給定 cac/churn 區間內均勻採樣（mulberry32 種子隨機數，預設 1000 次試驗、上限 100000 次），回傳破產風險百分比（任一月現金 < 0）、逐月現金 P10/P50/P90 百分位，以及標示現金流最危險變量的 tornado 影響幅度。無效區間（須滿足 0 < lo < hi）回傳 -32602。除 cac/churn 區間與試驗次數外，其餘財務參數為引擎預設常量且不可由調用方設定：arpu 100、月固定支出 25000、期初現金 100000、模擬期間 36 個月。本工具無狀態，不需 session。",
     sensitivityInput,
     (input) => {
       const result = sensitivityAnalysis(input);
@@ -440,7 +440,7 @@ export function registerSimulationTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_simulation_feedback_loop",
-    "模拟反馈回路诊断（Skill 4 第三步）：诊断 A（CAC 回本 ≥ 12 个月）→【通路 CHANNELS】转向 PLG 产品驱动增长；诊断 B（月流失率 > 8%）→【顾客关系 CUSTOMER_RELATIONSHIPS】导入 Lock-in 锁入机制；诊断 C（runway < 6 个月）→【关键活动 KEY_ACTIVITIES】外包调降固定成本或【收益流 REVENUE_STREAMS】加入前置开办费；健康时回传空诊断数组。未知 session 回传 4003。",
+    "模擬反饋迴路診斷（Skill 4 第三步）：診斷 A（CAC 回本 ≥ 12 個月）→【通路 CHANNELS】轉向 PLG 產品驅動增長；診斷 B（月流失率 > 8%）→【顧客關係 CUSTOMER_RELATIONSHIPS】導入 Lock-in 鎖入機制；診斷 C（runway < 6 個月）→【關鍵活動 KEY_ACTIVITIES】外包調降固定成本或【收益流 REVENUE_STREAMS】加入前置開辦費；健康時回傳空診斷數組。未知 session 回傳 4003。",
     feedbackLoopInput,
     (input) => {
       const session = deps.getSession(input.session_handle);
@@ -492,7 +492,7 @@ export function registerHypothesisTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_hypothesis_matrix",
-    "假說矩陣（Skill 5 第一步）：從圖板空白/過薄區塊推導最危險假設與 MVP 驗證實驗——價值主張空白 → Landing Page 預售測試點擊率（Desirability）；收益流支撐不足 → A/B 定價測試驗證 ARPU（Viability）；關鍵活動/關鍵伙伴/關鍵資源過薄 → 可行性實驗（Feasibility）。任何圖板（含全空白或全填滿）皆回傳 ≥ 3 條假設與對應實驗。未知 session 或 session 尚無圖板回傳 4003。",
+    "假說矩陣（Skill 5 第一步）：從圖板空白/過薄區塊推導最危險假設與 MVP 驗證實驗——價值主張空白 → Landing Page 預售測試點擊率（Desirability）；收益流支撐不足 → A/B 定價測試驗證 ARPU（Viability）；關鍵活動/關鍵夥伴/關鍵資源過薄 → 可行性實驗（Feasibility）。任何圖板（含全空白或全填滿）皆回傳 ≥ 3 條假設與對應實驗。未知 session 或 session 尚無圖板回傳 4003。",
     hypothesisMatrixInput,
     (input) => {
       const canvas = requireCanvas(input.session_handle);

@@ -103,7 +103,7 @@ function unitEconomics(
     payback_months: ue.payback_months,
     benchmarks_met: {
       // Task 6 rule: LTV/CAC ≥ 3.0. churn = 0 makes LTV Infinity → the Task 6
-      // guard downgrades the verdict to CAUTION ("无限留存需验证"), so the
+      // guard downgrades the verdict to CAUTION ("無限留存需驗證"), so the
       // benchmark is NOT claimed as met in that case.
       ltv_cac:
         ue.ltv_cac_ratio !== null &&
@@ -345,36 +345,36 @@ export interface FeedbackLoopResult {
 export function feedbackLoop(results: FeedbackLoopResults): FeedbackLoopResult {
   const diagnostics: Diagnostic[] = [];
 
-  // 诊断 A: CAC 回本期 ≥ 12 个月 → 【通路 CHANNELS】转向 PLG 产品驱动增长。
+  // 診斷 A: CAC 回本期 ≥ 12 個月 → 【通路 CHANNELS】轉向 PLG 產品驅動增長。
   if (results.payback_months >= PAYBACK_HEALTHY_MONTHS) {
     diagnostics.push({
       code: "A",
-      trigger: `CAC 回本期 ${results.payback_months} 个月 ≥ ${PAYBACK_HEALTHY_MONTHS} 个月健康标准`,
+      trigger: `CAC 回本期 ${results.payback_months} 個月 ≥ ${PAYBACK_HEALTHY_MONTHS} 個月健康標準`,
       recommendation:
-        "将【通路 CHANNELS】转向 PLG 产品驱动增长，降低 CAC。",
+        "將【通路 CHANNELS】轉向 PLG 產品驅動增長，降低 CAC。",
       canvas_blocks: ["CHANNELS"]
     });
   }
 
-  // 诊断 B: 月流失率 > 8% → 【顾客关系 CUSTOMER_RELATIONSHIPS】导入 Lock-in。
+  // 診斷 B: 月流失率 > 8% → 【顧客關係 CUSTOMER_RELATIONSHIPS】導入 Lock-in。
   if (results.monthly_churn_rate > CHURN_HEALTHY_THRESHOLD) {
     diagnostics.push({
       code: "B",
-      trigger: `月流失率 ${(results.monthly_churn_rate * 100).toFixed(1)}% > ${CHURN_HEALTHY_THRESHOLD * 100}% 健康标准`,
+      trigger: `月流失率 ${(results.monthly_churn_rate * 100).toFixed(1)}% > ${CHURN_HEALTHY_THRESHOLD * 100}% 健康標準`,
       recommendation:
-        "将【顾客关系 CUSTOMER_RELATIONSHIPS】导入 Lock-in 锁入机制，提升留存率。",
+        "將【顧客關係 CUSTOMER_RELATIONSHIPS】導入 Lock-in 鎖入機制，提升留存率。",
       canvas_blocks: ["CUSTOMER_RELATIONSHIPS"]
     });
   }
 
-  // 诊断 C: runway < 6 个月 → 【关键活动 KEY_ACTIVITIES】外包降固定成本，
-  // 或【收益流 REVENUE_STREAMS】加入前置开办费。
+  // 診斷 C: runway < 6 個月 → 【關鍵活動 KEY_ACTIVITIES】外包降固定成本，
+  // 或【收益流 REVENUE_STREAMS】加入前置開辦費。
   if (results.runway_months < RUNWAY_HEALTHY_MONTHS) {
     diagnostics.push({
       code: "C",
-      trigger: `Runway ${results.runway_months} 个月 < ${RUNWAY_HEALTHY_MONTHS} 个月健康标准`,
+      trigger: `Runway ${results.runway_months} 個月 < ${RUNWAY_HEALTHY_MONTHS} 個月健康標準`,
       recommendation:
-        "将【关键活动 KEY_ACTIVITIES】外包以调降固定成本，或调整【收益流 REVENUE_STREAMS】加入前置开办费。",
+        "將【關鍵活動 KEY_ACTIVITIES】外包以調降固定成本，或調整【收益流 REVENUE_STREAMS】加入前置開辦費。",
       canvas_blocks: ["KEY_ACTIVITIES", "REVENUE_STREAMS"]
     });
   }

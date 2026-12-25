@@ -41,7 +41,7 @@ describe("financialSimulator", () => {
     expect(r.verdict).toBe("UNHEALTHY");
   });
 
-  it("churn=0 → LTV Infinity guard: CAUTION verdict with 无限留存需验证 note", () => {
+  it("churn=0 → LTV Infinity guard: CAUTION verdict with 無限留存需驗證 note", () => {
     const r = financialSimulator({
       ...BASE,
       estimated_arpu: 100,
@@ -50,7 +50,7 @@ describe("financialSimulator", () => {
     });
     expect(r.ltv).toBe(Infinity);
     expect(r.verdict).toBe("CAUTION");
-    expect(r.notes.join("|")).toContain("无限留存需验证");
+    expect(r.notes.join("|")).toContain("無限留存需驗證");
   });
 
   it("missing arpu → null fields and INSUFFICIENT_DATA", () => {

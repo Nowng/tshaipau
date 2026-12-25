@@ -294,7 +294,7 @@ describe("runSimulation", () => {
     });
     expect(r.unit_economics.ltv).toBe(Infinity);
     expect(r.unit_economics.ltv_cac_ratio).toBe(Infinity);
-    expect(r.unit_economics.benchmarks_met.ltv_cac).toBe(false); // 无限留存需验证
+    expect(r.unit_economics.benchmarks_met.ltv_cac).toBe(false); // 無限留存需驗證
     expect(r.unit_economics.benchmarks_met.payback).toBe(true); // 300/100 = 3 < 12
   });
 });

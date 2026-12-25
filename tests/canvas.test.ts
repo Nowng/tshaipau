@@ -91,9 +91,9 @@ describe("updateBlock mechanics", () => {
   it("REPLACE_ALL swaps the block contents", () => {
     const { canvas } = newCanvas();
     updateBlock(canvas, "CHANNELS", "ADD", [{ text: "官網" }, { text: "經銷商" }]);
-    const result = updateBlock(canvas, "CHANNELS", "REPLACE_ALL", [{ text: "直营" }]);
+    const result = updateBlock(canvas, "CHANNELS", "REPLACE_ALL", [{ text: "直營" }]);
     expect(result).toHaveLength(1);
-    expect(result[0].text).toBe("直营");
+    expect(result[0].text).toBe("直營");
     expect(canvas.blocks.CHANNELS).toEqual(result);
   });
 

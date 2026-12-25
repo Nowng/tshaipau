@@ -221,7 +221,7 @@ const BLOCK_GUIDANCE: Record<BLOCK_KEY, string> = {
  * key_success_factors of each pattern.
  */
 const BLOCK_KEYWORDS: Record<BLOCK_KEY, string[]> = {
-  KEY_RESOURCES: ["資源", "資產", "數據", "產能", "平台", "生態系", "授權", "智慧財產", "品牌"],
+  KEY_RESOURCES: ["資源", "資產", "數據", "產能", "平臺", "生態系", "授權", "智慧財產", "品牌"],
   KEY_ACTIVITIES: ["活動", "流程", "外包", "自動化", "製造", "營運", "研發", "眾包", "內容"],
   VALUE_PROPOSITION: ["價值主張", "全新", "新品類", "免費", "訂閱", "價值", "誘因", "體驗"],
   REVENUE_STREAMS: ["收費", "計價", "營收", "訂閱", "免費增值", "抽成", "授權金", "分潤", "定價"],

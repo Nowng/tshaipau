@@ -57,11 +57,11 @@ const SCENARIOS: Record<SCENARIO_TYPE, ScenarioTemplate> = {
         block_key: "CUSTOMER_SEGMENTS",
         min_severity: 4,
         scale: 10,
-        effect: "價格敏感客群占比上升約 {n}%，客群組合與毛利結構需重分配"
+        effect: "價格敏感客群佔比上升約 {n}%，客群組合與毛利結構需重分配"
       }
     ],
     survival_advice: [
-      "避免跟進價格戰，强化差異化與轉換成本",
+      "避免跟進價格戰，強化差異化與轉換成本",
       "以 LTV/CAC 重算獲客經濟，優先保留高價值客群",
       "推出守門型免費層（freemium）攪截價格敏感客群的轉換"
     ]
@@ -73,13 +73,13 @@ const SCENARIOS: Record<SCENARIO_TYPE, ScenarioTemplate> = {
         block_key: "COST_STRUCTURE",
         min_severity: 1,
         scale: 20,
-        effect: "原物料与关键成本項（COGS）暴漲約 {n}%，毛利結構受壓"
+        effect: "原物料與關鍵成本項（COGS）暴漲約 {n}%，毛利結構受壓"
       },
       {
         block_key: "KEY_PARTNERS",
         min_severity: 2,
         scale: 12,
-        effect: "供應鏈中斷暴露單一依賴，交付成本與供貨量冲击約 {n}%"
+        effect: "供應鏈中斷暴露單一依賴，交付成本與供貨量衝擊約 {n}%"
       },
       {
         block_key: "REVENUE_STREAMS",
@@ -91,7 +91,7 @@ const SCENARIOS: Record<SCENARIO_TYPE, ScenarioTemplate> = {
     survival_advice: [
       "關鍵資源多源化（multi-sourcing），降低單一 KEY_PARTNERS 依賴",
       "重議 KEY_PARTNERS 合約價格與交付條件",
-      "以替代品與製度設計降低 COST_STRUCTURE 暴險，必要时調整定價轉嫁"
+      "以替代品與製度設計降低 COST_STRUCTURE 暴險，必要時調整定價轉嫁"
     ]
   },
   CUSTOMER_CHURN_SPIKE: {
@@ -101,13 +101,13 @@ const SCENARIOS: Record<SCENARIO_TYPE, ScenarioTemplate> = {
         block_key: "CUSTOMER_RELATIONSHIPS",
         min_severity: 1,
         scale: 15,
-        effect: "月度流失率飙升至平時的 2–3 倍，關係維繫成本上升約 {n}%"
+        effect: "月度流失率飆升至平時的 2–3 倍，關係維繫成本上升約 {n}%"
       },
       {
         block_key: "CUSTOMER_SEGMENTS",
         min_severity: 2,
         scale: 12,
-        effect: "高流失客群占比上升約 {n}%，客群組合需重分配"
+        effect: "高流失客群佔比上升約 {n}%，客群組合需重分配"
       },
       {
         block_key: "REVENUE_STREAMS",
@@ -119,7 +119,7 @@ const SCENARIOS: Record<SCENARIO_TYPE, ScenarioTemplate> = {
     survival_advice: [
       "以 MaRTM 評估顧客價格敏感度，保留高留存、高 LTV 客群",
       "重估 TAM/SAM，收縮至剛性需求客群（rebalancing）",
-      "建立流失預警與挽回機制，將固定成本轉化為變動成本以承受流失冲击"
+      "建立流失預警與挽回機制，將固定成本轉化為變動成本以承受流失衝擊"
     ]
   },
   REGULATORY_RESTRICTION: {
@@ -135,7 +135,7 @@ const SCENARIOS: Record<SCENARIO_TYPE, ScenarioTemplate> = {
         block_key: "COST_STRUCTURE",
         min_severity: 2,
         scale: 12,
-        effect: "固定 OpEx（合規與法务成本）上升約 {n}%，擠壓毛利"
+        effect: "固定 OpEx（合規與法務成本）上升約 {n}%，擠壓毛利"
       },
       {
         block_key: "CUSTOMER_RELATIONSHIPS",
@@ -169,7 +169,7 @@ const SCENARIOS: Record<SCENARIO_TYPE, ScenarioTemplate> = {
         block_key: "KEY_RESOURCES",
         min_severity: 4,
         scale: 15,
-        effect: "免費替代品推高獲客成本（CAC，中等冲击約 50%），關鍵資源与通路的投入需重估約 {n}%"
+        effect: "免費替代品推高獲客成本（CAC，中等衝擊約 50%），關鍵資源與通路的投入需重估約 {n}%"
       }
     ],
     survival_advice: [
@@ -185,7 +185,7 @@ const SCENARIOS: Record<SCENARIO_TYPE, ScenarioTemplate> = {
         block_key: "VALUE_PROPOSITION",
         min_severity: 1,
         scale: 15,
-        effect: "價值創造与計費環節被脫鉤者切離，收益外洩（revenue leakage）与 VP 完整性下降約 {n}%"
+        effect: "價值創造與計費環節被脫鉤者切離，收益外洩（revenue leakage）與 VP 完整性下降約 {n}%"
       },
       {
         block_key: "CHANNELS",
@@ -197,13 +197,13 @@ const SCENARIOS: Record<SCENARIO_TYPE, ScenarioTemplate> = {
         block_key: "KEY_PARTNERS",
         min_severity: 4,
         scale: 10,
-        effect: "伙伴關係被脱鉤滲透，約 {n}% 合作環節需重估"
+        effect: "夥伴關係被脫鉤滲透，約 {n}% 合作環節需重估"
       }
     ],
     survival_advice: [
       "以 Teixeira 脫鉤理論盤點 CVC 中被竊取的價值環節",
       "將被脫鉤的價值重新內化或加價（rebalancing）",
-      "監控 Decoupling Cost Delta 與顧客價格敏感度（MaRTM），提前卡位被脱鉤環節"
+      "監控 Decoupling Cost Delta 與顧客價格敏感度（MaRTM），提前卡位被脫鉤環節"
     ]
   }
 };

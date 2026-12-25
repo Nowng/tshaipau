@@ -53,7 +53,7 @@ export function financialSimulator(input: SimulatorInput): SimulatorResult {
 
   if (churn === 0) {
     // LTV with zero churn diverges; guard against Infinity poisoning downstream math.
-    notes.push("无限留存需验证");
+    notes.push("無限留存需驗證");
     return {
       ltv: Infinity,
       ltv_cac_ratio: Infinity,

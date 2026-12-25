@@ -49,7 +49,7 @@ const BLOCK_LABELS: Record<BLOCK_KEY, string> = {
   REVENUE_STREAMS: "收益流",
   KEY_RESOURCES: "關鍵資源",
   KEY_ACTIVITIES: "關鍵活動",
-  KEY_PARTNERS: "關鍵伙伴",
+  KEY_PARTNERS: "關鍵夥伴",
   COST_STRUCTURE: "成本結構"
 };
 
@@ -148,9 +148,9 @@ export function hypothesisMatrix(canvas: Canvas): HypothesisMatrixResult {
   if (isThin(canvas, "KEY_PARTNERS")) {
     riskiest.push({
       block_key: "KEY_PARTNERS",
-      assumption: "關鍵伙伴願意配合的假設尚未驗證",
+      assumption: "關鍵夥伴願意配合的假設尚未驗證",
       desirability_viability: "Feasibility",
-      mvp_experiment: "與 1 家關鍵候選伙伴簽試點合作備忘錄"
+      mvp_experiment: "與 1 家關鍵候選夥伴簽試點合作備忘錄"
     });
   }
   if (isThin(canvas, "KEY_RESOURCES")) {
