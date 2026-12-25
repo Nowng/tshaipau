@@ -276,6 +276,23 @@ describe("searchPatterns: pat_id exact query (case-insensitive)", () => {
     const err = expectToolError(4002, () => searchPatterns({ pat_id: "PAT_99" }));
     expect(err.message).toBe("Pattern_NotFound");
   });
+
+  it("pat_id takes precedence as a standalone exact query over source/dimension filters", () => {
+    // Compatible combo: source names the card's own library.
+    const compat = searchPatterns({ pat_id: "PAT_01", source: "gassmann55" });
+    expect(compat).toHaveLength(1);
+    expect(compat[0]).toMatchObject({ pat_id: "PAT_01", db_source: "gassmann55" });
+    // Conflicting combo: pat_id still wins — the gassmann card is returned
+    // even though source pins the biglist side (documented precedence).
+    const conflict = searchPatterns({ pat_id: "PAT_01", source: "biglist21" });
+    expect(conflict).toHaveLength(1);
+    expect(conflict[0]).toMatchObject({ pat_id: "PAT_01", db_source: "gassmann55" });
+    // dimension is ignored alongside pat_id (PAT_01 is a What card; a Who
+    // filter could never match it, yet the exact lookup still returns it).
+    const withDim = searchPatterns({ pat_id: "PAT_01", dimension: "Who" });
+    expect(withDim).toHaveLength(1);
+    expect(withDim[0]).toMatchObject({ pat_id: "PAT_01", dimension: "What" });
+  });
 });
 
 describe("searchPatterns: category is biglist-only", () => {

@@ -31,7 +31,10 @@
  *     model_id_name + core_logic + mcp_prompt_trigger; gassmann55 side over
  *     name_zh + name_en + core_concept.
  *   - pat_id is an exact, case-insensitive, trim-aware lookup that returns the
- *     single matching card carrying resolved `neighbors` (ruling 5).
+ *     single matching card carrying resolved `neighbors` (ruling 5). It takes
+ *     precedence as a standalone exact query: when present, source/category/
+ *     dimension filters are ignored — even a conflicting source (e.g.
+ *     "biglist21") still returns the gassmann card.
  *   - Filters combine with AND. An empty result set throws
  *     ToolError(4002, "Pattern_NotFound") — per Review Focus #3 an empty result
  *     is an error, never `[]`.

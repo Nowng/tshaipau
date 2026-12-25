@@ -80,7 +80,13 @@ describe("e2e: full server wiring (Task 9)", () => {
   it("tools/list contains exactly the 14 planned tools", async () => {
     const { server, client } = await connectE2eClient();
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual([...EXPECTED_TOOLS].sort());
+    const names = tools.map((t) => t.name);
+    expect(names).toHaveLength(14);
+    // Unsorted comparison pins the exact set AND the registration order.
+    expect(names).toEqual(EXPECTED_TOOLS);
+    // Explicit adjacency (M2): bm_pattern_neighbors is declared right after
+    // bm_pattern_search, matching registerPatternTools' registration order.
+    expect(names.indexOf("bm_pattern_neighbors")).toBe(names.indexOf("bm_pattern_search") + 1);
     await client.close();
     await server.close();
   });
