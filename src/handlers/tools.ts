@@ -44,8 +44,8 @@ import { getPatternNeighbors, lookupGassmann55, searchPatterns } from "../engine
 import {
   decouplingAnalysis,
   epicenterIdeation,
-  recombine,
-  resolveBasePatterns
+  recombineWithEdges,
+  resolveBasePatternRefs
 } from "../engine/recombination.js";
 import {
   createSession,
@@ -304,12 +304,12 @@ export function registerRecombinationTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_pattern_recombine",
-    "以 Gassmann 90% 重組法則強制融合 2-3 個知識庫商業模式（base_pattern_ids 為模式名稱），產生新的組合模型與交叉假說；可傳 innovation_goal 讓假說聚焦創新目標。未知模式 id 或數量不在 [2,3] 回傳 4002。",
+    "以 Gassmann 90% 重組法則融合 2-3 個商業模式：base_pattern_ids 可混用 21 清單模式名稱（支援不重複的子字串比對）與 gassmann55 的 PAT_XX 編號；偵測到 OPPOSITE_TO 對立邊採對抗路徑、COMBINES_WELL_WITH 互補邊採協同路徑，edge_type/edge_driven 報告驅動邊（涉及 21 清單時為 null/false），並產生 proposed_canvas_diffs（VALUE_PROPOSITION / REVENUE_STREAMS / KEY_RESOURCES / KEY_PARTNERS / COST_STRUCTURE 五區塊之 ADD 建議，可直傳 bm_canvas_update_block）。可傳 innovation_goal 讓假說聚焦創新目標。未知或模糊的模式 id、數量不在 [2,3] 回傳 4002。",
     patternRecombineInput,
     (input) => {
       requireSession(input.session_handle);
-      const basePatterns = resolveBasePatterns(input.base_pattern_ids);
-      const result = recombine(basePatterns, input.innovation_goal);
+      const baseRefs = resolveBasePatternRefs(input.base_pattern_ids);
+      const result = recombineWithEdges(baseRefs, input.innovation_goal);
       deps.touchSession(input.session_handle);
       return toolResult({
         status: "SUCCESS",
@@ -339,7 +339,7 @@ export function registerRecombinationTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_epicenter_ideation",
-    "以創新震央（Resource-driven / Offer-driven / Customer-driven / Finance-driven / Multiple-epicenter-driven）發想：產生對應.canvas 區塊的發想方向（含知識庫模式引用 pattern_refs）與全部 9 個區塊的 canvas_hints；可傳 constraints 約束條件。",
+    "以創新震央（Resource-driven / Offer-driven / Customer-driven / Finance-driven / Multiple-epicenter-driven）發想：震央映射 4 維（Customer-driven→Who、Offer-driven→What、Resource-driven→How、Finance-driven→Why、Multiple-epicenter-driven→四維全映射），產生對應 .canvas 區塊的發想方向（pattern_refs 為 gassmann55 的真實 PAT_XX 編號，並附 name_zh 與 representative_companies 的 pattern_details）與全部 9 個區塊的 canvas_hints；可傳 constraints 約束條件。",
     epicenterIdeationInput,
     (input) => {
       requireSession(input.session_handle);

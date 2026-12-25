@@ -9,7 +9,7 @@ import {
   recombine,
   resolveBasePatterns
 } from "../src/engine/recombination.js";
-import { loadPatterns } from "../src/engine/pattern_db.js";
+import { loadGassmann55, loadPatterns } from "../src/engine/pattern_db.js";
 import { ToolError } from "../src/engine/errors.js";
 import { createSession } from "../src/engine/session.js";
 import { registerRecombinationTools } from "../src/handlers/tools.js";
@@ -29,6 +29,8 @@ function expectToolError(code: 4001 | 4002 | 4003, fn: () => unknown): ToolError
 
 /** All 21 pattern ids (model_id_name) from the KB, for membership checks. */
 const KB_IDS = loadPatterns().map((p) => p.model_id_name);
+/** All 55 pat ids from gassmann55.json — epicenter pattern_refs must be real PAT ids (Task 3). */
+const GASSMANN_IDS = loadGassmann55().map((p) => p.pat_id);
 
 // ---------------------------------------------------------------------------
 // Engine: recombine — Gassmann 90% recombination of 2-3 patterns
@@ -160,7 +162,7 @@ describe("epicenterIdeation", () => {
         expect(direction.angle.trim().length).toBeGreaterThan(0);
         expect(direction.pattern_refs.length).toBeGreaterThan(0);
         for (const ref of direction.pattern_refs) {
-          expect(KB_IDS, `${epicenter}: unknown pattern_ref ${ref}`).toContain(ref);
+          expect(GASSMANN_IDS, `${epicenter}: unknown pattern_ref ${ref}`).toContain(ref);
         }
       }
     }
@@ -311,7 +313,7 @@ describe("recombination trio tools (MCP round trips)", () => {
       expect(directions.length).toBeGreaterThanOrEqual(1);
       for (const d of directions) {
         for (const ref of d.pattern_refs) {
-          expect(KB_IDS).toContain(ref);
+          expect(GASSMANN_IDS).toContain(ref);
         }
       }
       expect(Object.keys(sc.canvas_hints as object).sort()).toEqual([...BLOCK_KEYS].sort());
