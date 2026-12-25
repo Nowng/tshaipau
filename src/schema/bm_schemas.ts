@@ -215,7 +215,10 @@ export type FinancialSimulatorInput = z.infer<typeof financialSimulatorInput>;
  *  Task 9 carry-over M-4: months capped at 1200 (100 years) so a hostile
  *  caller cannot request an unbounded simulation loop.
  *  Task 9b: optional initial_customers (non-negative integer) overrides the
- *  30%-of-cash launch-cohort seed; 0 is a valid degenerate seed. */
+ *  30%-of-cash launch-cohort seed; 0 is a valid degenerate seed.
+ *  v1.2 Task 1: optional fundraising_threshold_mode (fixed_opex | total_outflow)
+ *  and fundraising_warning_months (integer ≥ 1); invalid values surface as
+ *  -32602 via the zod path — the engine adds no new error codes. */
 export const simulationRunInput = z.object({
   cac: z.number().positive(),
   arpu: z.number().positive(),
@@ -223,7 +226,11 @@ export const simulationRunInput = z.object({
   fixed_opex_monthly: z.number().min(0),
   starting_cash: z.number().positive(),
   months: z.number().int().min(1).max(1200).default(36),
-  initial_customers: z.number().int().min(0).optional()
+  initial_customers: z.number().int().min(0).optional(),
+  fundraising_threshold_mode: z
+    .literal(["fixed_opex", "total_outflow"])
+    .optional(),
+  fundraising_warning_months: z.number().int().min(1).optional()
 });
 export type SimulationRunInput = z.infer<typeof simulationRunInput>;
 
