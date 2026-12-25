@@ -157,7 +157,7 @@ docker build -t tshaipau .
 | `bm_simulation_feedback_loop` | Financial | 診斷 A/B/C → 圖板區塊的具體調整處方（PLG、鎖入機制、外包、前置費用）。 |
 | `bm_hypothesis_matrix` | Validation | 從稀薄／空白的區塊提煉最脆弱假設 → MVP 實驗矩陣（Desirability / Viability / Feasibility）。 |
 | `bm_storyboard_narrative` | Validation | 圖板 → 故事腳本，支援 Customer_Journey / Investor_Pitch / Internal_Alignment 三種視角。 |
-| `bm_canvas_render` | Canvas | v1.1：將 session 圖板輸出為九宮格 SVG 字串（依區塊完整度著色、每區塊最多顯示前 6 項、文字均經 XML 跳脫），附各區塊項目數 `block_counts`。 |
+| `bm_canvas_render` | Canvas | v1.1：將 session 圖板輸出為九宮格 SVG 字串（依區塊完整度著色、每區塊最多顯示前 6 項、文字均經 XML 跳脫），附各區塊項目數 `block_counts`；未知 session 或尚無圖板回 4003。 |
 | `bm_report_generate` | Report | v1.1：將 session 圖板輸出為單一檔案 HTML 報告（內嵌九宮格 SVG、內聯樣式、繁中標籤、A4 友善列印），每次產生版本號加 1；報告完稿後不再生成（回 4001）。 |
 | `bm_report_finalize` | Report | v1.1：鎖定已產生的 HTML 報告（記錄 `finalized_at`）；完稿後不可再生成新版本（回 4001），尚未產生報告時完稿亦回 4001。 |
 
@@ -219,8 +219,8 @@ docker build -t tshaipau .
 `bm_simulation_run` 的融資里程碑判讀：融資水位＝3 個月固定 OPEX；`recommended_fundraising_month`
 為現金餘額首次低於水位的月份（1-based，未觸發則為 `null`）；`insolvent_at_launch` 標示期初現金
 扣除 launch cohort 獲客投入後是否已為負。注意：**掃描自第 1 個月末起算**——t=0（期初扣除獲客
-投入後）已低於水位但 ≥ 0 的會話不算觸發；若其後現金回升至水位之上，該月不計入，
-`recommended_fundraising_month` 可能為 `null`。
+投入後）已低於水位但 ≥ 0 的會話不算觸發（t=0 當月不在掃描範圍內）；若其後現金回升至
+水位之上，`recommended_fundraising_month` 可能為 `null`。
 
 ### 4. 圖板視覺化與報告出稿
 
