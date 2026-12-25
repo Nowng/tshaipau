@@ -37,7 +37,7 @@ import {
 import { CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { McpServer, ToolCallback } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { AnySchema, SchemaOutput } from "@modelcontextprotocol/sdk/server/zod-compat.js";
-import { createCanvas, updateBlock } from "../engine/canvas_manager.js";
+import { applyBatchDiff, createCanvas, updateBlock } from "../engine/canvas_manager.js";
 import { ToolError } from "../engine/errors.js";
 import { hypothesisMatrix, storyboard } from "../engine/hypothesis.js";
 import { getPatternNeighbors, lookupGassmann55, searchPatterns } from "../engine/pattern_db.js";
@@ -204,7 +204,7 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
   registerToolWithJsonRpcErrors(
     server,
     "bm_canvas_update_block",
-    "更新指定區塊的項目（ADD / REPLACE_ALL / REMOVE）。任何破壞框架庫 §一.2 三條完整性規則的變更會被拒絕（4001）且不修改圖板。",
+    "更新圖板區塊。二選一寫回模式：單筆模式提供 block_name/action/items（ADD / REPLACE_ALL / REMOVE）；批次模式提供 diffs（1–5 筆，每筆 {block_name, action, items}）一次寫入多個區塊。批次模式具原子性：任一筆失敗（含完整性規則 4001）時整個圖板還原為批次前狀態。任何破壞框架庫 §一.2 三條完整性規則的變更會被拒絕（4001）且不修改圖板。",
     updateBlockInput,
     (input) => {
       const session = deps.getSession(input.session_handle);
@@ -212,7 +212,20 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
         // Expired or never-canvas session: 4003 per plan error table.
         throw new ToolError(4003, "Session_Expired");
       }
-      const items = updateBlock(session.canvas, input.block_name, input.action, input.items);
+      if (input.diffs !== undefined) {
+        // Batch write-back mode (v1.1 Task 1): atomic across all diffs.
+        const blocks = applyBatchDiff(session.canvas, input.diffs);
+        deps.touchSession(input.session_handle);
+        return toolResult({
+          session_handle: input.session_handle,
+          canvas_id: session.canvas.canvas_id,
+          status: "UPDATED",
+          blocks
+        });
+      }
+      // Legacy single-block mode — updateBlockInput's schema guarantees all
+      // three fields when `diffs` is absent (mutual exclusion enforced there).
+      const items = updateBlock(session.canvas, input.block_name!, input.action!, input.items!);
       deps.touchSession(input.session_handle);
       return toolResult({
         session_handle: input.session_handle,

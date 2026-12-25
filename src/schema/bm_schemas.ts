@@ -93,13 +93,53 @@ export const canvasItemSchema = z.object({
 });
 export type CanvasItem = z.infer<typeof canvasItemSchema>;
 
-/** bm_canvas_update_block */
-export const updateBlockInput = z.object({
-  session_handle: z.string(),
+/** Single batch write-back entry for bm_canvas_update_block (v1.1 Task 1). */
+export const canvasDiffSchema = z.object({
   block_name: z.enum(BLOCK_KEYS),
   action: z.enum(CANVAS_ACTIONS),
   items: z.array(canvasItemSchema)
 });
+export type CanvasDiffInput = z.infer<typeof canvasDiffSchema>;
+
+/**
+ * bm_canvas_update_block — 二選一寫回模式（v1.1 Task 1）：要么沿用單筆模式
+ * （block_name/action/items），要么提供批次 diffs 陣列（1–5 筆）。同時提供
+ * 兩種模式、兩種都不提供、或單筆模式只給部分欄位 → parse 失敗 → JSON-RPC
+ * -32602（不新增 error code）。
+ */
+export const updateBlockInput = z
+  .object({
+    session_handle: z.string(),
+    block_name: z.enum(BLOCK_KEYS).optional(),
+    action: z.enum(CANVAS_ACTIONS).optional(),
+    items: z.array(canvasItemSchema).optional(),
+    diffs: z.array(canvasDiffSchema).min(1).max(5).optional()
+  })
+  .superRefine((val, ctx) => {
+    const legacyGiven = val.block_name !== undefined || val.action !== undefined || val.items !== undefined;
+    if (val.diffs !== undefined) {
+      if (legacyGiven) {
+        ctx.addIssue({
+          code: "custom",
+          message: "diffs 與 block_name/action/items 為二選一模式，不可同時提供"
+        });
+      }
+      return;
+    }
+    if (!legacyGiven) {
+      ctx.addIssue({
+        code: "custom",
+        message: "需提供 diffs（批次模式）或 block_name/action/items（單筆模式）其一"
+      });
+      return;
+    }
+    if (val.block_name === undefined || val.action === undefined || val.items === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        message: "單筆模式需同時提供 block_name、action、items"
+      });
+    }
+  });
 export type UpdateBlockInput = z.infer<typeof updateBlockInput>;
 
 /** bm_pattern_search — every field optional; source defaults to "all". */
