@@ -40,8 +40,21 @@ import type { AnySchema, SchemaOutput } from "@modelcontextprotocol/sdk/server/z
 import { createCanvas, updateBlock } from "../engine/canvas_manager.js";
 import { ToolError } from "../engine/errors.js";
 import { searchPatterns } from "../engine/pattern_db.js";
+import {
+  decouplingAnalysis,
+  epicenterIdeation,
+  recombine,
+  resolveBasePatterns
+} from "../engine/recombination.js";
 import { createSession, getSession, isExpired, touchSession } from "../engine/session.js";
-import { canvasCreateInput, patternSearchInput, updateBlockInput } from "../schema/bm_schemas.js";
+import {
+  canvasCreateInput,
+  decouplingAnalysisInput,
+  epicenterIdeationInput,
+  patternRecombineInput,
+  patternSearchInput,
+  updateBlockInput
+} from "../schema/bm_schemas.js";
 
 /** Minimal deps seam so tests could inject a different session store. */
 export interface CanvasToolDeps {
@@ -214,6 +227,86 @@ export function registerPatternTools(server: McpServer): void {
         category: input.category ?? null,
         decoupling_stage: input.decoupling_stage ?? null,
         patterns
+      });
+    }
+  );
+}
+
+/**
+ * Register the recombination trio (Task 5 of the BM orchestrator plan):
+ * bm_pattern_recombine, bm_decoupling_analysis, bm_epicenter_ideation.
+ *
+ * All three require a live session handle; unknown or expired handles
+ * surface ToolError(4003, "Session_Not_Found") via the shared override.
+ * Like registerPatternTools, this function is NOT wired into src/server.ts —
+ * Task 9 owns server wiring per the plan.
+ */
+export interface RecombinationToolDeps {
+  getSession: typeof getSession;
+  touchSession: typeof touchSession;
+}
+
+export function registerRecombinationTools(
+  server: McpServer,
+  deps: RecombinationToolDeps = { getSession, touchSession }
+): void {
+  function requireSession(handle: string) {
+    const session = deps.getSession(handle);
+    if (!session || isExpired(session)) {
+      throw new ToolError(4003, "Session_Not_Found");
+    }
+  }
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_pattern_recombine",
+    "以 Gassmann 90% 重組法則強制融合 2-3 個知識庫商業模式（base_pattern_ids 為模式名稱），產生新的組合模型與交叉假說；可傳 innovation_goal 讓假說聚焦創新目標。未知模式 id 或數量不在 [2,3] 回傳 4002。",
+    patternRecombineInput,
+    (input) => {
+      requireSession(input.session_handle);
+      const basePatterns = resolveBasePatterns(input.base_pattern_ids);
+      const result = recombine(basePatterns, input.innovation_goal);
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        session_handle: input.session_handle,
+        ...result
+      });
+    }
+  );
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_decoupling_analysis",
+    "輸入顧客價值鏈（CVC）各階段步驟，聚合各階段總成本、為每個步驟給出知識庫模式衍生的減法建議（friction_points），並標出成本總和最高的破口階段（biggest_gap，同分取 CVC 順序較前者）。步驟不可為空，否則回傳 4002。",
+    decouplingAnalysisInput,
+    (input) => {
+      requireSession(input.session_handle);
+      const result = decouplingAnalysis(input.industry_cvc_steps);
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        session_handle: input.session_handle,
+        ...result
+      });
+    }
+  );
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_epicenter_ideation",
+    "以創新震央（Resource-driven / Offer-driven / Customer-driven / Finance-driven / Multiple-epicenter-driven）發想：產生對應.canvas 區塊的發想方向（含知識庫模式引用 pattern_refs）與全部 9 個區塊的 canvas_hints；可傳 constraints 約束條件。",
+    epicenterIdeationInput,
+    (input) => {
+      requireSession(input.session_handle);
+      const result = epicenterIdeation(input.epicenter, input.constraints);
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        session_handle: input.session_handle,
+        epicenter: input.epicenter,
+        constraints: input.constraints ?? null,
+        ...result
       });
     }
   );
