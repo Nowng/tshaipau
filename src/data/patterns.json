@@ -1,0 +1,296 @@
+[
+  {
+    "model_id_name": "免費增值 (Freemium)",
+    "category": "Revenue",
+    "core_logic": "免費提供基礎版產品/服務以吸引龐大使用者基數，並對進階功能、無廣告體驗或企業級安全收取費用。",
+    "decoupling_stage": "Evaluate",
+    "representative_companies": ["Spotify", "Dropbox", "LinkedIn", "Slack", "Zoom"],
+    "revenue_cost_structure": "由約 2%~5% 的付費轉化用戶補貼 95% 的免費用戶；邊際成本需極低。",
+    "key_success_factors": ["產品驅動成長 (PLG)", "轉換牆 (Paywall) 切分精準", "高留存率"],
+    "risk_implementation_barriers": [
+      "付費轉換率不及預期時，龐大免費用戶基數的邊際服務成本無法被補貼，模型持續失血",
+      "轉換牆切分不當會同時侵蝕免費拉客水庫與付費誘因，導致留存與轉換雙跌"
+    ],
+    "mcp_prompt_trigger": "引導使用者劃分哪些功能作為免費拉客的水庫，哪些高級功能為剛需付費牆。"
+  },
+  {
+    "model_id_name": "訂閱制 (Subscription)",
+    "category": "Revenue",
+    "core_logic": "顧客定期（按月/按年）支付固定費用，以獲得產品或服務的持續使用權或定期交付。",
+    "decoupling_stage": "Pay",
+    "representative_companies": ["Netflix", "Salesforce", "Dollar Shave Club", "Adobe Creative Cloud"],
+    "revenue_cost_structure": "經常性收入 (ARR/MRR)；核心指標為顧客終身價值 (LTV) > 3x 顧客獲取成本 (CAC) 與極低流失率 (Churn Rate)。",
+    "key_success_factors": ["持續遞送新價值", "強烈的用戶習慣養成", "穩定的服務品質"],
+    "risk_implementation_barriers": [
+      "流失率偏高時 LTV/CAC 迅速惡化至 3 以下，經常性收入無法覆蓋用戶獲取成本",
+      "持續遞送新價值的研發與內容壓力大，價值遞送一旦中斷用戶立即取消訂閱"
+    ],
+    "mcp_prompt_trigger": "評估服務是否具備長期持續消耗或更新特性，並設計階層化訂閱定價方案 (Tiered Pricing)。"
+  },
+  {
+    "model_id_name": "剃刀與刀片 (Razor & Blade / 誘餌與魚鉤)",
+    "category": "Revenue",
+    "core_logic": "以低價甚至虧本價格出售基礎耐久產品（剃刀），再以高毛利持續出售後續專用耗材（刀片）。",
+    "decoupling_stage": "Use",
+    "representative_companies": ["Gillette", "Nespresso", "HP 印表機", "Keurig"],
+    "revenue_cost_structure": "硬體做為進入水庫，透過高毛利的專屬耗材賺取長期利潤。",
+    "key_success_factors": ["耗材具備專利或技術壁壘防抄襲", "基礎硬體普及率高"],
+    "risk_implementation_barriers": [
+      "基礎硬體虧本銷售前期資金壓力大，基礎產品普及率不足時耗材利潤無所附麗",
+      "耗材技術壁壘被逆向工程或專利到期瓦解時，高毛利耗材收入迅速被侵蝕"
+    ],
+    "mcp_prompt_trigger": "檢查產品體系中是否包含高頻率消耗的組件，並建立專有封閉標準。"
+  },
+  {
+    "model_id_name": "逆向剃刀與刀片 (Reverse Razor & Blade)",
+    "category": "Revenue",
+    "core_logic": "高價出售基礎主機/硬體，並提供免費或極為便宜的後續內容與服務。",
+    "decoupling_stage": "Pay",
+    "representative_companies": ["Apple (iPhone/iPad 高毛利硬體 + 免費 iOS/App 生態)", "Kindle (部分定價策略)"],
+    "revenue_cost_structure": "利潤高度集中於前端硬體銷售，後續生態服務用以強化留存與品牌忠誠度。",
+    "key_success_factors": ["強大的硬體產品力", "極致的品牌體驗"],
+    "risk_implementation_barriers": [
+      "高價硬體門檻抑制用戶基數擴張，後續生態服務無法規模化時前端利潤難以為繼",
+      "硬體產品力或品牌體驗不足時，用戶轉向更低成本的替代方案，前端溢價空間消失"
+    ],
+    "mcp_prompt_trigger": "探索是否能將後續服務作為免費附加價值，藉此提升前端硬體/主產品的溢價空間。"
+  },
+  {
+    "model_id_name": "附加模式 (Add-on / 拆解計價)",
+    "category": "Revenue",
+    "core_logic": "核心產品以極具競爭力的低價標示，但對各項附加功能、服務或配件收取額外費用。",
+    "decoupling_stage": "Choose",
+    "representative_companies": ["Ryanair (廉價航空)", "酷航", "汽車選配", "飯店加價服務"],
+    "revenue_cost_structure": "基礎低價吸引搜尋流量，透過高毛利的選擇性附加元件（選位、行李、餐點）獲取高客單價。",
+    "key_success_factors": ["透明的基礎價格比較優勢", "精細的成本拆解能力"],
+    "risk_implementation_barriers": [
+      "附加元件購買滲透率不足時，客單價無法提升，低價基礎業務可能長期虧損",
+      "過度拆解計價引發用戶對隱藏成本的反感，損及品牌信任與基礎價格比較優勢"
+    ],
+    "mcp_prompt_trigger": "將產品/服務解構為最極致的基礎模組，並將非核心體驗轉換為模組化付費選項。"
+  },
+  {
+    "model_id_name": "按需付費 / 以量計價 (Pay-Per-Use / Metered / Utility)",
+    "category": "Revenue",
+    "core_logic": "依據實際使用量（流量、時間、存取次數、運算量）進行彈性計費。",
+    "decoupling_stage": "Use",
+    "representative_companies": ["Amazon Web Services (AWS)", "Google Cloud Platform", "GoShare", "WeMo"],
+    "revenue_cost_structure": "降低客戶初次導入門檻，隨客戶規模成長自動放大收益。",
+    "key_success_factors": ["精準的計量系統 (Meter Engine)", "高彈性擴展的基建"],
+    "risk_implementation_barriers": [
+      "計量不精準或帳單不可預測時，用戶因缺乏成本可預期性而卻步",
+      "基建擴展不及時時，用量成長帶來的收益放大會被服務品質下滑與成本失控抵銷"
+    ],
+    "mcp_prompt_trigger": "設計一套透明可預測的資源計量指標（如 API 呼叫次數、儲存量），實現彈性收費。"
+  },
+  {
+    "model_id_name": "固定費用 / 吃到飽 (Flat Rate)",
+    "category": "Revenue",
+    "core_logic": "支付單一固定費用後，在規定時間內可無限制使用產品或服務。",
+    "decoupling_stage": "Use",
+    "representative_companies": ["電信無限上網方案", "自助餐 (Buffet)", "Kindle Unlimited"],
+    "revenue_cost_structure": "依據全體用戶平均使用量定價，利用輕度用戶交叉補貼重度用戶。",
+    "key_success_factors": ["精確的精算模型", "防濫用機制 (Fair Usage Policy)"],
+    "risk_implementation_barriers": [
+      "重度用戶超額使用時邊際成本爆炸，精算模型失準將導致系統性虧損",
+      "缺乏防濫用機制時吸引大量濫用用戶，輕度用戶補貼重度用戶的交叉補貼機制被拖垮"
+    ],
+    "mcp_prompt_trigger": "評估資源的邊際供應成本是否足夠低，以固定價格換取極高的訂購吸引力。"
+  },
+  {
+    "model_id_name": "成果計酬 / 績效契約 (Performance-Based / Outcome-Based)",
+    "category": "Revenue",
+    "core_logic": "服務提供者不收取固定手續費或工時費，而是根據為客戶創造的實質量化成果按比例抽成。",
+    "decoupling_stage": "Dispose",
+    "representative_companies": ["獵頭公司 (Headhunter)", "成果導向行銷代理商", "ESCO 節能服務公司"],
+    "revenue_cost_structure": "高風險伴隨高報酬，成果達成時可獲取高於傳統工時費數倍的溢價。",
+    "key_success_factors": ["客觀可驗證的 KPI 指標", "卓越的執行掌控力"],
+    "risk_implementation_barriers": [
+      "成果歸因困難或 KPI 客觀性不足時，雙方對計費基礎爭議不休，金流週期拉長",
+      "風險完全轉移給供應商，成果未達標時投入血本無歸，收入波動極大"
+    ],
+    "mcp_prompt_trigger": "定義客戶最關注的最終 Business Outcome，並建立成效歸因與拆分機制。"
+  },
+  {
+    "model_id_name": "雙邊 / 多邊市場 (Two-Sided / Multi-Sided Platform)",
+    "category": "Platform",
+    "core_logic": "將兩個或多個獨立但相互依賴的顧客群體（如買家與賣家、乘客與司機）連接在同一平台上。",
+    "decoupling_stage": "Choose",
+    "representative_companies": ["Airbnb", "Uber", "Visa", "Google (搜尋者+廣告主+發布商)"],
+    "revenue_cost_structure": "交易抽成 (Take Rate)、架位費、訂單處理費或廣告推廣費。",
+    "key_success_factors": ["跨邊網路效應 (Cross-side Network Effects)", "解決冷啟動 (Cold Start) 補貼策略"],
+    "risk_implementation_barriers": [
+      "冷啟動失敗：無法同時吸引足夠兩邊用戶時，平台對單一用戶群的價值趨近於零",
+      "跨邊網路效應不成立或抽成過高時，用戶繞過平台直接交易（去中介化）"
+    ],
+    "mcp_prompt_trigger": "分析市場中存在高交易摩擦的兩端，設計跨邊網路效應與單邊補貼策略。"
+  },
+  {
+    "model_id_name": "開放原始碼 / 開放創新 (Open Source / Open Innovation)",
+    "category": "Platform",
+    "core_logic": "核心產品/技術源碼免費開放給全球社群共同維護與擴充，圍繞開源生態提供商業增值服務。",
+    "decoupling_stage": "Evaluate",
+    "representative_companies": ["Red Hat (Linux)", "MongoDB", "WordPress (Automattic)", "Android"],
+    "revenue_cost_structure": "Open-Core 模式（基礎開源 + 企業版特有功能）、託管雲服務 (SaaS)、技術支援與諮詢。",
+    "key_success_factors": ["活躍的開發者社群", "清晰的開源與商業版邊界劃分"],
+    "risk_implementation_barriers": [
+      "開源與商業版邊界劃分不清時，要麼無法變現，要麼核心技術外洩稀釋競爭優勢",
+      "社群治理失敗（開發者活躍度不足或分支分裂）時，生態系無法持續擴張"
+    ],
+    "mcp_prompt_trigger": "評估將基礎技術開源以建立產業標準，並針對企業級需求（安全、託管）收費。"
+  },
+  {
+    "model_id_name": "點對點共享 (Peer-to-Peer / P2P)",
+    "category": "Platform",
+    "core_logic": "去中心化去中間商，讓個人直接與個人交易閑置資產、資金或服務。",
+    "decoupling_stage": "Dispose",
+    "representative_companies": ["eBay", "Etsy", "Airbnb", "LendingClub"],
+    "revenue_cost_structure": "平台媒合服務費、第三方支付手續費、信任背書與保險附加費。",
+    "key_success_factors": ["雙向評價與信任機制 (Rating & Trust System)", "履約保障"],
+    "risk_implementation_barriers": [
+      "信任與履約保障機制不足時，交易摩擦與糾紛率足以擊垮平台媒合率",
+      "閒置資產的供給質量與數量依賴雙邊規模，冷啟動階段供給不足導致需求流失"
+    ],
+    "mcp_prompt_trigger": "識別個人擁有的閒置資產或技能，打造去中間商的 P2P 直連媒合機制。"
+  },
+  {
+    "model_id_name": "眾包與群眾募資 (Crowdsourcing & Crowdfunding)",
+    "category": "Platform",
+    "core_logic": "將任務或創意外包給大眾（眾包），或向廣大公眾集資預售以驗證市場（眾籌）。",
+    "decoupling_stage": "Evaluate",
+    "representative_companies": ["Kickstarter", "Zeczec (嘖嘖)", "Wikipedia", "Threadless", "Waze"],
+    "revenue_cost_structure": "專案募資成功抽成手續費 (5%~8%)、金流處理費、加值宣傳服務。",
+    "key_success_factors": ["社群渲染力", "強烈的預售驗證", "透明的履約進度"],
+    "risk_implementation_barriers": [
+      "預售驗證失敗（募資達標率低）時，前期社群渲染與行銷投入沉沒，退款爭議升高",
+      "履約進度不透明或延遲時，群眾信任崩盤，引發退款潮與口碑風險"
+    ],
+    "mcp_prompt_trigger": "利用群眾力量進行市場需求驗證或內容創作，降低前置研發資本風險。"
+  },
+  {
+    "model_id_name": "生態系編排者 (Platform Ecosystem Orchestrator)",
+    "category": "Platform",
+    "core_logic": "提供開放 API 與底層基建，吸引廣大第三方補貼者 (Complementors) 共同圍繞核心平台創造價值。",
+    "decoupling_stage": "Use",
+    "representative_companies": ["Apple App Store", "Salesforce AppExchange", "Shopify Plugin Ecosystem"],
+    "revenue_cost_structure": "生態系應用分潤 (如 30% 抽成)、API 呼叫費、開發者認證費。",
+    "key_success_factors": ["模組化 API 架構", "完善的開發者治理與分潤規則"],
+    "risk_implementation_barriers": [
+      "第三方補齊者品質參差時，核心平台體驗被低質外掛拖垮，開發者與用戶兩頭流失",
+      "API 治理與分潤規則不清晰時，開發者缺乏投入誘因，生態系無法形成無限豐富的擴充"
+    ],
+    "mcp_prompt_trigger": "設計開放式 API 與插件規範，引導第三方開發者為你的平台擴充功能。"
+  },
+  {
+    "model_id_name": "製造零售一體化 (SPA / Direct-to-Consumer / D2C)",
+    "category": "Operation",
+    "core_logic": "繞過傳統批發商、代理商與零售通路，企業自行包辦企劃、製造至直營零售全流程。",
+    "decoupling_stage": "Pay",
+    "representative_companies": ["UNIQLO", "ZARA", "SHEIN", "Warby Parker", "Tesla"],
+    "revenue_cost_structure": "拿回傳統中間商拿走的 50%~70% 利潤空間，實現高毛利與快速供應鏈反應 (SPA)。",
+    "key_success_factors": ["強大的供應鏈即時反應系統", "D2C 品牌數位行銷能力"],
+    "risk_implementation_barriers": [
+      "自包全流程的資本與組織負擔沉重，供應鏈即時反應失靈時庫存積壓與折價損失可觀",
+      "缺乏品牌數位行銷能力時，消弭中間商溢價所節省的利潤被自建通路的獲客成本吞噬"
+    ],
+    "mcp_prompt_trigger": "分析顧客價值鏈中被中間商削弱的環節，建立直連 D2C 購物與反饋迴圈。"
+  },
+  {
+    "model_id_name": "垂直整合者 (Integrator)",
+    "category": "Operation",
+    "core_logic": "掌握並控制供應鏈上游至下游的所有關鍵程序（研發、關鍵零件、生產、通路）。",
+    "decoupling_stage": "Use",
+    "representative_companies": ["Tesla (自建超級工廠+自研軟體+直營店)", "Apple (自研 M 系列晶片+iOS+零售店)"],
+    "revenue_cost_structure": "消除各環節交易成本、保護核心技術商業機密、獲得整體供應鏈溢價。",
+    "key_success_factors": ["龐大的資本投入能力", "跨領域極致營運管理"],
+    "risk_implementation_barriers": [
+      "龐大資本投入與跨領域營運管理難度極高，任一環節失靈即拖累全鏈路效率",
+      "商業機密外洩或關鍵環節依賴外部供應商時，垂直整合的無可複製壁壘出現破口"
+    ],
+    "mcp_prompt_trigger": "評估將關鍵上游組件或下游通路納入內部控制，以打造無可複製的競爭壁壘。"
+  },
+  {
+    "model_id_name": "白標與代工 (White Label / OEM / EMS)",
+    "category": "Operation",
+    "core_logic": "企業專注於規模化高效率製造，產品不打自家品牌，而是貼上客戶品牌進行銷售。",
+    "decoupling_stage": "Pay",
+    "representative_companies": ["台積電 (TSMC - 晶圓代工)", "鴻海 (Foxconn)", "申洲國際"],
+    "revenue_cost_structure": "極致的大規模生產降低單位成本，獲得穩定、低市場行銷風險的代工利潤。",
+    "key_success_factors": ["規模經濟", "精益生產 (Lean Manufacturing)", "極高良率與客戶信任"],
+    "risk_implementation_barriers": [
+      "品牌與製造解構後，客戶忠誠度歸品牌端而非製造端，代工方長期議價能力偏弱",
+      "極致規模經濟依賴少數大客戶訂單，訂單集中或需求收縮時產能利用率與利潤雙降"
+    ],
+    "mcp_prompt_trigger": "評估企業的核心優勢是否在於極致的生產效率與規模，選擇專注於 B2B 代工底層。"
+  },
+  {
+    "model_id_name": "顧客鎖入與高轉移成本 (Lock-in)",
+    "category": "Operation",
+    "core_logic": "透過專有標準、資料累積、技術相容性或長期契約，大幅提高顧客換用競爭對手的轉移成本。",
+    "decoupling_stage": "Dispose",
+    "representative_companies": ["Microsoft Office (.docx 檔案格式生態)", "Apple iOS 生態圈", "SAP ERP"],
+    "revenue_cost_structure": "極高且穩定的顧客留存率 (Retention Rate)，擁有一波長期的定價主導權。",
+    "key_success_factors": ["建立資料壁壘", "學習曲線壁壘", "生態系交叉相容壁壘"],
+    "risk_implementation_barriers": [
+      "高昂離場壁壘引發用戶反感與監管干預（反壟斷、格式開放法規），強制互通時壁壘瓦解",
+      "資料與學習曲線壁壘被新技術典範直接跳過（取代式創新）時，高留存率與定價主導權瞬間失效"
+    ],
+    "mcp_prompt_trigger": "設計專有數據格式、深度工作流整合或生態連動，增加用戶離開的轉換成本。"
+  },
+  {
+    "model_id_name": "長尾模式 (Long Tail)",
+    "category": "Strategy",
+    "core_logic": "打破傳統 80/20 法則，專注於銷售大量非主流、小眾且單一銷量低的利基產品。",
+    "decoupling_stage": "Choose",
+    "representative_companies": ["Amazon (書籍庫存)", "Netflix", "Steam", "Spotify"],
+    "revenue_cost_structure": "依靠數位化零庫存/極低儲存成本，將成千上萬的小眾銷售累積成龐大的總收益。",
+    "key_success_factors": ["極低的倉儲與物流成本", "強大的個性化推薦演算法 (Recommendation Engine)"],
+    "risk_implementation_barriers": [
+      "品項數量龐大時推薦演算法精準度不足，長尾商品無法被發現，上架與倉儲成本侵蝕細薄利潤",
+      "數位化零庫存前提失效（實體物流成本過高）時，小眾銷售累積的總收益無法覆蓋成本"
+    ],
+    "mcp_prompt_trigger": "評估是否能透過數位化降低小眾商品的上架與儲存成本，並利用 AI 進行精準推薦。"
+  },
+  {
+    "model_id_name": "合氣道模式 (Aikido)",
+    "category": "Strategy",
+    "core_logic": "借力打力，將競爭對手標榜的核心優勢轉化為其負擔或缺點，向市場提供截然不同的價值主張。",
+    "decoupling_stage": "Evaluate",
+    "representative_companies": ["Nintendo Wii (放棄 Sony/Xbox 的畫質軍備競賽，主打體感與家庭同樂)", "Swatch", "Cirque du Soleil (太陽馬戲團)"],
+    "revenue_cost_structure": "開闢低成本新戰場，避開與行業龍頭的正面價格戰與高昂研發競賽。",
+    "key_success_factors": ["逆向思維", "深入理解顧客未被滿足的情感需求"],
+    "risk_implementation_barriers": [
+      "誤判龍頭優勢為負擔時，新戰場空間不足，落入低價但無差異化的紅海",
+      "情感需求洞察失敗時，低成本新戰場無法形成對龍頭用戶的替代吸引力"
+    ],
+    "mcp_prompt_trigger": "找出產業龍頭最引以為傲的優勢，並將其重新定義為負擔，尋求逆向定位。"
+  },
+  {
+    "model_id_name": "分式產權 / 共享使用 (Fractional Ownership)",
+    "category": "Strategy",
+    "core_logic": "將高單價昂貴資產的所有權或使用權拆分為無數小份額，供多人共同購買與分時共享。",
+    "decoupling_stage": "Pay",
+    "representative_companies": ["NetJets (私人飛機分時產權)", "渡假村分時房屋 (Timeshare)", "藝術品持份投資平台 (Masterworks)"],
+    "revenue_cost_structure": "降低奢華/高價資產購買門檻，收取買斷份額費與長期維護管理手續費。",
+    "key_success_factors": ["精確的分時調度演算法", "透明的資產保管與託管治理"],
+    "risk_implementation_barriers": [
+      "高單價資產切分後分時調度與託管治理複雜度高，單次調度失誤即損及所有持份者信任",
+      "份額次級市場不存在時資產流動性低，投資人進出困難，購買意願下降"
+    ],
+    "mcp_prompt_trigger": "識別高單價、低利用率的重資產，設計小額切分與分時排程共享機制。"
+  },
+  {
+    "model_id_name": "垃圾變現 / 循環經濟 (Trash-to-Cash / Circular Economy)",
+    "category": "Strategy",
+    "core_logic": "回收廢棄物、副產品或舊貨，經過技術再造 (Upcycling) 轉換為高附加價值的新產品。",
+    "decoupling_stage": "Dispose",
+    "representative_companies": ["Freitag (回收廢棄卡車帆布做時尚包)", "Ecover", "綠藤生機", "廢鋰電池提煉金屬"],
+    "revenue_cost_structure": "獲取低成本甚至負成本（收費處理廢棄物）的原料，並享有永續 ESG 品牌溢價。",
+    "key_success_factors": ["穩定的廢棄物逆向物流 (Reverse Logistics)", "卓越的再造成本控制"],
+    "risk_implementation_barriers": [
+      "逆向物流不穩定時，原料成本與品質無法保證，再造流程時停時廢",
+      "再造技術成本高於原生材料時，負成本原料優勢消失，ESG 品牌溢價不足以支撐利潤"
+    ],
+    "mcp_prompt_trigger": "探索產業鏈中的排棄物或副產品，設計閉環回收與高價值再造流程。"
+  }
+]

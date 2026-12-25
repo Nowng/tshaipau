@@ -1,5 +1,6 @@
 /**
- * handlers/tools.ts — MCP tool registration for the canvas tools.
+ * handlers/tools.ts — MCP tool registration (canvas tools + pattern tools so far;
+ * Tasks 5–9 append the remaining register*Tools functions here).
  *
  * Error-mapping design (documented for Tasks 4–9):
  *   McpServer.registerTool() SWALLOWS handler exceptions into tool-level
@@ -38,8 +39,9 @@ import type { McpServer, ToolCallback } from "@modelcontextprotocol/sdk/server/m
 import type { AnySchema, SchemaOutput } from "@modelcontextprotocol/sdk/server/zod-compat.js";
 import { createCanvas, updateBlock } from "../engine/canvas_manager.js";
 import { ToolError } from "../engine/errors.js";
+import { searchPatterns } from "../engine/pattern_db.js";
 import { createSession, getSession, isExpired, touchSession } from "../engine/session.js";
-import { canvasCreateInput, updateBlockInput } from "../schema/bm_schemas.js";
+import { canvasCreateInput, patternSearchInput, updateBlockInput } from "../schema/bm_schemas.js";
 
 /** Minimal deps seam so tests could inject a different session store. */
 export interface CanvasToolDeps {
@@ -184,6 +186,34 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
         action: input.action,
         status: "UPDATED",
         items
+      });
+    }
+  );
+}
+
+/**
+ * Register the pattern-KB tool (Task 4 of the BM orchestrator plan).
+ *
+ * bm_pattern_search is stateless (Spec 工具 3: no session_handle). An empty
+ * result set surfaces as ToolError(4002, "Pattern_NotFound") from the engine
+ * and is mapped to JSON-RPC 4002 by the shared override — per Review Focus #3
+ * a miss is an error, never an empty pattern list.
+ */
+export function registerPatternTools(server: McpServer): void {
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_pattern_search",
+    "檢索與比對經典商業模式知識庫（21 個模式）。支援關鍵字 query（比對模式名稱/核心邏輯/引導提示詞）、類別 category（Revenue/Platform/Operation/Strategy/ALL）與顧客價值鏈脫鉤階段 decoupling_stage 過濾；無符合結果時回傳 JSON-RPC 錯誤 4002 Pattern_NotFound。",
+    patternSearchInput,
+    (input) => {
+      const patterns = searchPatterns(input);
+      return toolResult({
+        status: "SUCCESS",
+        count: patterns.length,
+        query: input.query ?? null,
+        category: input.category ?? null,
+        decoupling_stage: input.decoupling_stage ?? null,
+        patterns
       });
     }
   );
