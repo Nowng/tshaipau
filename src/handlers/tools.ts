@@ -38,6 +38,7 @@ import { CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { McpServer, ToolCallback } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { AnySchema, SchemaOutput } from "@modelcontextprotocol/sdk/server/zod-compat.js";
 import { applyBatchDiff, createCanvas, updateBlock } from "../engine/canvas_manager.js";
+import { renderCanvasSvg } from "../engine/canvas_svg.js";
 import { ToolError } from "../engine/errors.js";
 import { hypothesisMatrix, storyboard } from "../engine/hypothesis.js";
 import { getPatternNeighbors, lookupGassmann55, searchPatterns } from "../engine/pattern_db.js";
@@ -62,7 +63,9 @@ import {
   sensitivityAnalysis
 } from "../engine/monte_carlo.js";
 import {
+  BLOCK_KEYS,
   canvasCreateInput,
+  canvasRenderInput,
   decouplingAnalysisInput,
   epicenterIdeationInput,
   feedbackLoopInput,
@@ -75,7 +78,8 @@ import {
   sensitivityInput,
   simulationRunInput,
   storyboardNarrativeInput,
-  updateBlockInput
+  updateBlockInput,
+  type BLOCK_KEY
 } from "../schema/bm_schemas.js";
 
 /** Minimal deps seam so tests could inject a different session store. */
@@ -557,6 +561,58 @@ export function registerHypothesisTools(
         session_handle: input.session_handle,
         perspective: input.perspective,
         ...result
+      });
+    }
+  );
+}
+
+/** Minimal deps seam for the canvas render tool (reads session/canvas state). */
+export interface CanvasRenderToolDeps {
+  getSession: typeof getSession;
+  touchSession: typeof touchSession;
+}
+
+/**
+ * Register the canvas render tool (v1.1 Task 3 of the polish plan):
+ * bm_canvas_render — renders the session canvas as a nine-block SVG document.
+ *
+ * Session-gated like the hypothesis pair: unknown/expired session — or a
+ * session that has no canvas yet — raises 4003 "Session_Expired".
+ *
+ * Wired into src/server.ts alongside the other register functions.
+ */
+export function registerCanvasRenderTools(
+  server: McpServer,
+  deps: CanvasRenderToolDeps = { getSession, touchSession }
+): void {
+  function requireCanvas(handle: string): Canvas {
+    const session = deps.getSession(handle);
+    if (!session || isExpired(session)) {
+      throw new ToolError(4003, "Session_Expired");
+    }
+    if (session.canvas === null) {
+      throw new ToolError(4003, "Session_Expired");
+    }
+    return session.canvas;
+  }
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_canvas_render",
+    "九宮格 SVG 渲染（v1.1）：將 session 圖板輸出為商業模式畫布 SVG——上排 關鍵夥伴/關鍵活動/價值主張/顧客關係/目標客群，下排 關鍵資源/通路/收益流/成本結構；依區塊完整度著色（空白區塊 #eeeeee、有內容區塊 #d4edda、標題列 #f5f5f5），每區塊最多顯示前 6 項、超過時以「⋯ 共 N 項」標記，所有文字均經 XML 跳脫。輸出 { status, svg, block_counts }，block_counts 為各區塊的項目數。未知 session 或 session 尚無圖板回傳 4003。",
+    canvasRenderInput,
+    (input) => {
+      const canvas = requireCanvas(input.session_handle);
+      const svg = renderCanvasSvg(canvas);
+      const blockCounts = {} as Record<BLOCK_KEY, number>;
+      for (const key of BLOCK_KEYS) {
+        blockCounts[key] = canvas.blocks[key].length;
+      }
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        svg,
+        block_counts: blockCounts
       });
     }
   );

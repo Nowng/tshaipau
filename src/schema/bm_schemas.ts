@@ -265,3 +265,9 @@ export const storyboardNarrativeInput = z.object({
   perspective: z.enum(PERSPECTIVES)
 });
 export type StoryboardNarrativeInput = z.infer<typeof storyboardNarrativeInput>;
+
+/** bm_canvas_render (v1.1 Task 3): render the session canvas as an SVG document. */
+export const canvasRenderInput = z.object({
+  session_handle: z.string()
+});
+export type CanvasRenderInput = z.infer<typeof canvasRenderInput>;
