@@ -22,8 +22,8 @@ import { registerPrompts } from "./handlers/prompts.js";
  *                                  bm_simulation_feedback_loop
  *   - registerHypothesisTools    → bm_hypothesis_matrix, bm_storyboard_narrative
  *   - registerPrompts            → bm_workshop_facilitator, bm_disruption_audit,
- *                                  bm_pivot_strategy
- * Total: 14 tools + 3 prompts.
+ *                                  bm_pivot_strategy, bm_pattern_browse
+ * Total: 14 tools + 4 prompts.
  */
 export function createServer(): McpServer {
   const server = new McpServer({

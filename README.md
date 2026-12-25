@@ -107,7 +107,7 @@ Then register the server with your MCP client (see manual step 3 below).
    請將路徑換成實際的絕對路徑。
 
 4. **Verify 驗證** — restart the client; the server should expose 14 tools and
-   3 prompts. 重啟用戶端後，伺服器應暴露 14 個工具與 3 個 prompts。
+   4 prompts. 重啟用戶端後，伺服器應暴露 14 個工具與 4 個 prompts。
 
    Optional smoke test (optional 煙霧測試):
 
@@ -129,13 +129,14 @@ Then register the server with your MCP client (see manual step 3 below).
 
 ## MCP Tools & Skills 工具與技能簡介
 
-### Tools 工具（13）
+### Tools 工具（14）
 
 | Tool | Group | Purpose 用途 |
 |---|---|---|
 | `bm_canvas_create` | Canvas | Create a canvas session (9 empty blocks); returns `session_handle` + `canvas_id`. 建立圖板會話。 |
 | `bm_canvas_update_block` | Canvas | ADD / REPLACE_ALL / REMOVE items in a block, with integrity-rule enforcement (4001). 更新區塊並強制完整性規則。 |
-| `bm_pattern_search` | Patterns | Search the 21-pattern KB by query / category / CVC stage; miss = 4002. 檢索模式知識庫。 |
+| `bm_pattern_search` | Patterns | Cross-library search over the 21-pattern biglist21 + Gassmann-55 KBs by query / category / dimension / CVC stage / pat_id (source: biglist21 / gassmann55 / all); miss = 4002. 跨庫檢索模式知識庫。 |
+| `bm_pattern_neighbors` | Patterns | Graph-edge neighbors (COMBINES_WELL_WITH / OPPOSITE_TO) of a Gassmann PAT id, each {pat_id, name_zh, concept}; unknown id = 4002. 查詢模式的圖譜關聯 neighbors。 |
 | `bm_pattern_recombine` | Patterns | Gassmann 90% recombination of 2–3 base patterns → new hybrid + cross hypotheses. 模式強制重組。 |
 | `bm_decoupling_analysis` | Patterns | Map the customer value chain (Evaluate→Choose→Pay→Use→Dispose), cost aggregation, friction-point suggestions, biggest-gap stage. 顧客價值鏈脫鉤分析。 |
 | `bm_epicenter_ideation` | Ideation | Ideation from 5 epicenters with KB pattern refs and hints for all 9 blocks. 震央發想。 |
@@ -147,11 +148,12 @@ Then register the server with your MCP client (see manual step 3 below).
 | `bm_hypothesis_matrix` | Validation | Riskiest assumptions from thin/empty blocks → MVP experiments (Desirability / Viability / Feasibility). 最脆弱假設與 MVP 實驗矩陣。 |
 | `bm_storyboard_narrative` | Validation | Canvas → story beats from Customer_Journey / Investor_Pitch / Internal_Alignment perspectives. 故事線腳本。 |
 
-### Prompts（3）
+### Prompts（4）
 
 - `bm_workshop_facilitator` — full 4-stage workshop SOP (Draw → Ideate → Stress → Act). 四階段工作坊主持 SOP。
 - `bm_disruption_audit` — red-team SOP: CVC breakdown, leakage audit, What-if stress tests. 紅隊稽核 SOP。
 - `bm_pivot_strategy` — pivot SOP: epicenter choice, adversarial recombination into 3 prototypes, decoupling audit. 策略轉型 SOP。
+- `bm_pattern_browse` — Gassmann 55 pattern index table (`PAT_XX | 中文名 | 英文名 | 維度 | 一句概念`) for citing patterns by id; optional `dimension` filter (Who/What/How/Why). 模式索引巡覽，可用 dimension 篩選。
 
 ### Agent Skills（`skills/`）
 
@@ -210,12 +212,37 @@ Healthy unit economics? If not, the feedback loop prescribes concrete block
 changes, and `bm_hypothesis_matrix` turns the riskiest assumptions into MVP
 experiments. 單位經濟不健康時，反饋閉環開出圖板處方，假設矩陣產出 MVP 實驗計畫。
 
+### 4. Pattern browse → recombine → one-key write-back 模式巡覽 → 重組 → 一鍵寫回
+
+> "Browse the What-dimension patterns, recombine two edge-linked ones, and write the result back to the canvas."
+> 「巡覽 What 維度的模式，挑兩個有圖譜關聯邊的重組，並把結果寫回圖板。」
+
+```jsonc
+// 1) 載入巡覽 prompt 取得 PAT 索引（可帶 dimension 篩選 Who/What/How/Why）
+{ "prompt": "bm_pattern_browse", "arguments": { "dimension": "What" } }
+
+// 2) 用 neighbors 挑有圖譜關聯邊（COMBINES_WELL_WITH / OPPOSITE_TO）的模式對，再重組
+{ "tool": "bm_pattern_neighbors", "args": { "pat_id": "PAT_01" } }
+{ "tool": "bm_pattern_recombine",
+  "args": { "session_handle": "…", "base_pattern_ids": ["PAT_01", "PAT_31"],
+            "innovation_goal": "把低價附加銷售翻轉為訂閱制" } }
+
+// 3) 將回傳的 proposed_canvas_diffs 逐項一鍵寫回（block_name 即 diff 的區塊鍵）
+{ "tool": "bm_canvas_update_block",
+  "args": { "session_handle": "…", "block_name": "VALUE_PROPOSITION",
+            "action": "ADD", "items": [{ "text": "…" }] } }
+```
+
+`bm_pattern_recombine` 的 `base_pattern_ids` 可混用 PAT id 與 21 清單模式名稱；回傳的
+`proposed_canvas_diffs` 每項已 shaped 為 `bm_canvas_update_block` 的輸入（`block_name` +
+`items`），代理可直接一鍵寫回，無須轉接。
+
 ## Development 開發
 
 ```bash
 npm install
 npm run build   # tsc → dist/
-npm test        # vitest, 216 tests
+npm test        # vitest, 305 tests
 npm start       # run the server over stdio
 ```
 

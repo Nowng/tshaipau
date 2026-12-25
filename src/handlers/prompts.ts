@@ -1,18 +1,56 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { loadGassmann55 } from "../engine/pattern_db.js";
+import { DIMENSIONS, type DIMENSION } from "../schema/bm_schemas.js";
 
 /**
  * src/handlers/prompts.ts — Task 9 of the BM orchestrator plan.
  *
- * Registers the 3 MCP prompts whose SOP text is adapted faithfully from the
+ * Registers the 4 MCP prompts whose SOP text is adapted faithfully from the
  * plan's Skills 1–4 references (ideas/MCP 專用 Agent Skill 1–4):
  *   - bm_workshop_facilitator: 描繪現狀 → 震央發想 → 壓力測試 → 故事驗證
  *     (Skill 1 → Skill 2 → Skill 3 → Skill 4 全流程主持人 SOP)
  *   - bm_disruption_audit: Skill 3 SOP (紅隊：CVC 拆解 / 漏損審查 / 情境壓力測試)
  *   - bm_pivot_strategy: Skill 2 + Skill 3 SOP (震央發想 + 對抗性重組 + 脫鉤壓力測試)
+ *   - bm_pattern_browse: Gassmann 55 模式索引巡覽 (Task 4) — 列出 PAT id /
+ *     中文名 / 英文名 / 4D 維度 / 一句概念，供對話以 PAT id 引用模式
  *
- * Prompts are static guidance text (no argsSchema): the server returns a
- * single user message per prompt.
+ * The 3 SOP prompts are static guidance text (no argsSchema): the server
+ * returns a single user message per prompt. bm_pattern_browse takes an
+ * optional `dimension` argSchema (Who/What/How/Why) and renders the index
+ * table dynamically from the gassmann55 knowledge base.
  */
+
+/** Numeric suffix of a PAT id, for sorting the browse table (PAT_01 … PAT_55). */
+function patIdNumber(patId: string): number {
+  return Number.parseInt(patId.slice(4), 10);
+}
+
+/**
+ * Renders the Gassmann 55 pattern index for the bm_pattern_browse prompt.
+ * Rows: `PAT_XX | 中文名 | 英文名 | 維度 | 一句概念`, sorted by PAT number;
+ * an optional dimension filter narrows the table to that 4D slice. The
+ * guidance line points the agent at the follow-up tools (search / neighbors
+ * / recombine) and the proposed_canvas_diffs one-key write-back flow.
+ */
+function renderPatternBrowse(dimension?: DIMENSION): string {
+  const cards = loadGassmann55()
+    .slice()
+    .sort((a, b) => patIdNumber(a.pat_id) - patIdNumber(b.pat_id));
+  const rows = dimension ? cards.filter((card) => card.dimension === dimension) : cards;
+  const header = dimension
+    ? `【Gassmann 55 商業模式索引】（維度篩選：${dimension}，共 ${rows.length} 個模式）`
+    : `【Gassmann 55 商業模式索引】（全部維度，共 ${rows.length} 個模式）`;
+  const guidance =
+    "請在對話中以 PAT id 引用模式；需要細節時用 bm_pattern_search（pat_id / dimension / source 過濾）或 bm_pattern_neighbors（查詢圖譜關聯邊），重組時用 bm_pattern_recombine（base_pattern_ids 可傳 PAT id 或模式名稱），其 proposed_canvas_diffs 可逐項以 bm_canvas_update_block（block_name + items）一鍵寫回圖板。";
+  const table = rows
+    .map(
+      (card) =>
+        `${card.pat_id} | ${card.name_zh} | ${card.name_en} | ${card.dimension} | ${card.core_concept}`
+    )
+    .join("\n");
+  return `${header}\n${guidance}\n${table}`;
+}
 
 const FACILITATOR_SOP = `你是 BMC Workshop Facilitator（商業模式圖板會話主持人）。依照四階段 SOP 引導使用者，不可跳階段：
 
@@ -68,6 +106,7 @@ const PIVOT_STRATEGY_SOP = `你是 Innovation Coach（策略 pivoting 教練）�
 【Step 2: 模式檢索與對抗性重組（Skill 2）】
 執行 Gassmann 90% 重組法則，調用 bm_pattern_search 與 bm_pattern_recombine：
 - 同業複製：檢索標竿模式作為基準。
+- 圖譜關聯優先：挑選重組組合時，優先考慮知識圖譜中已標註關聯邊的模式對——COMBINES_WELL_WITH（互補組合）利於綜效疊加、OPPOSITE_TO（相互對立）利於對抗翻轉；可先用 bm_pattern_neighbors 查詢候選 PAT id 的 neighbors，再交給 bm_pattern_recombine 組裝。
 - 對抗性重組：故意尋找與當前產業慣例相反的模式強迫結合（如：傳統軟體賣斷制 → Freemium + Platform Take Rate）。
 - 雙模式交叉融合（如：Subscription + Razor & Blade），並將重組結果寫回圖板。
 不得只提供一種方案：產出 3 套差異化原型（方案 A 保守優化型 / 方案 B 激進顛覆型 / 方案 C 極限輕量型）。
@@ -79,8 +118,8 @@ const PIVOT_STRATEGY_SOP = `你是 Innovation Coach（策略 pivoting 教練）�
 調用 bm_scenario_stress_test 對候選原型注入極端情境，確認轉型方向能承受衝擊後才提交團隊決策。`;
 
 /**
- * Register the three SOP prompts on the server (Task 9, plan §Task 9A).
- * Each prompt returns a single user message with its SOP text.
+ * Register the four prompts on the server (Task 9 SOP set + Task 4's
+ * bm_pattern_browse index). Each prompt returns a single user message.
  */
 export function registerPrompts(server: McpServer): void {
   server.registerPrompt(
@@ -116,6 +155,19 @@ export function registerPrompts(server: McpServer): void {
     },
     () => ({
       messages: [{ role: "user", content: { type: "text", text: PIVOT_STRATEGY_SOP } }]
+    })
+  );
+
+  server.registerPrompt(
+    "bm_pattern_browse",
+    {
+      title: "Gassmann Pattern Browse",
+      description:
+        "模式索引巡覽：列出 Gassmann 55 商業模式知識庫（PAT id / 中文名 / 英文名 / 4D 維度 / 一句概念），供對話以 PAT id 引用模式；可用 dimension（Who/What/How/Why）篩選。",
+      argsSchema: { dimension: z.enum(DIMENSIONS).optional() }
+    },
+    (args) => ({
+      messages: [{ role: "user", content: { type: "text", text: renderPatternBrowse(args.dimension) } }]
     })
   );
 }

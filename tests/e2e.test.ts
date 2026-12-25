@@ -5,7 +5,8 @@
  * InMemoryTransport) and asserts:
  *   1. tools/list exposes exactly the 14 tools of the plan (13 + Task 2's
  *      bm_pattern_neighbors);
- *   2. prompts/list exposes the 3 SOP prompts (Skills 1–4);
+ *   2. prompts/list exposes the 4 prompts (3 SOP prompts + Task 4's
+ *      bm_pattern_browse index);
  *   3. bm_canvas_create → bm_canvas_update_block round-trips;
  *   4. bad params surface JSON-RPC -32602; unknown sessions surface 4003
  *      with the unified "Session_Expired" message (Spec §五);
@@ -39,7 +40,8 @@ const EXPECTED_TOOLS = [
 const EXPECTED_PROMPTS = [
   "bm_workshop_facilitator",
   "bm_disruption_audit",
-  "bm_pivot_strategy"
+  "bm_pivot_strategy",
+  "bm_pattern_browse"
 ];
 
 const BOGUS_HANDLE = "bmsess_00000000-0000-4000-8000-000000000000";
@@ -91,7 +93,7 @@ describe("e2e: full server wiring (Task 9)", () => {
     await server.close();
   });
 
-  it("prompts/list contains the 3 SOP prompts", async () => {
+  it("prompts/list contains the 4 prompts (3 SOP + pattern browse)", async () => {
     const { server, client } = await connectE2eClient();
     const { prompts } = await client.listPrompts();
     expect(prompts.map((p) => p.name).sort()).toEqual([...EXPECTED_PROMPTS].sort());
