@@ -14,7 +14,7 @@ import { registerPrompts } from "./handlers/prompts.js";
  *
  * Task 9 wires every tool group and the prompt set:
  *   - registerCanvasTools        → bm_canvas_create, bm_canvas_update_block
- *   - registerPatternTools       → bm_pattern_search
+ *   - registerPatternTools       → bm_pattern_search, bm_pattern_neighbors
  *   - registerRecombinationTools → bm_pattern_recombine, bm_decoupling_analysis,
  *                                  bm_epicenter_ideation
  *   - registerSimulatorTools     → bm_scenario_stress_test, bm_financial_simulator
@@ -23,7 +23,7 @@ import { registerPrompts } from "./handlers/prompts.js";
  *   - registerHypothesisTools    → bm_hypothesis_matrix, bm_storyboard_narrative
  *   - registerPrompts            → bm_workshop_facilitator, bm_disruption_audit,
  *                                  bm_pivot_strategy
- * Total: 13 tools + 3 prompts.
+ * Total: 14 tools + 3 prompts.
  */
 export function createServer(): McpServer {
   const server = new McpServer({

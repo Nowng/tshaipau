@@ -27,6 +27,10 @@ export type CATEGORY = (typeof CATEGORIES)[number];
 export const CVC_STAGES = ["Evaluate", "Choose", "Pay", "Use", "Dispose"] as const;
 export type CVC_STAGE = (typeof CVC_STAGES)[number];
 
+/** Gassmann 55-Model KB dimensions (Task 2). */
+export const DIMENSIONS = ["Who", "What", "How", "Why"] as const;
+export type DIMENSION = (typeof DIMENSIONS)[number];
+
 /** 5 values incl. Multiple-epicenter-driven (store decision bm-dd-epicenter-5th). */
 export const EPICENTERS = [
   "Resource-driven",
@@ -98,13 +102,22 @@ export const updateBlockInput = z.object({
 });
 export type UpdateBlockInput = z.infer<typeof updateBlockInput>;
 
-/** bm_pattern_search — every field optional. */
+/** bm_pattern_search — every field optional; source defaults to "all". */
 export const patternSearchInput = z.object({
   query: z.string().optional(),
   category: z.enum(CATEGORIES).optional(),
-  decoupling_stage: z.enum(CVC_STAGES).optional()
+  decoupling_stage: z.enum(CVC_STAGES).optional(),
+  source: z.enum(["biglist21", "gassmann55", "all"]).default("all"),
+  dimension: z.enum(DIMENSIONS).optional(),
+  pat_id: z.string().optional()
 });
 export type PatternSearchInput = z.infer<typeof patternSearchInput>;
+
+/** bm_pattern_neighbors — exact Gassmann 55-Model card id (case-insensitive). */
+export const patternNeighborsInput = z.object({
+  pat_id: z.string()
+});
+export type PatternNeighborsInput = z.infer<typeof patternNeighborsInput>;
 
 /** bm_pattern_recombine — 2..3 base patterns. */
 export const patternRecombineInput = z.object({

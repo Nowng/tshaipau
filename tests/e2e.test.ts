@@ -3,7 +3,8 @@
  *
  * Drives createServer() through an in-process MCP client (SDK Client +
  * InMemoryTransport) and asserts:
- *   1. tools/list exposes exactly the 13 tools of the plan;
+ *   1. tools/list exposes exactly the 14 tools of the plan (13 + Task 2's
+ *      bm_pattern_neighbors);
  *   2. prompts/list exposes the 3 SOP prompts (Skills 1–4);
  *   3. bm_canvas_create → bm_canvas_update_block round-trips;
  *   4. bad params surface JSON-RPC -32602; unknown sessions surface 4003
@@ -22,6 +23,7 @@ const EXPECTED_TOOLS = [
   "bm_canvas_create",
   "bm_canvas_update_block",
   "bm_pattern_search",
+  "bm_pattern_neighbors",
   "bm_pattern_recombine",
   "bm_decoupling_analysis",
   "bm_epicenter_ideation",
@@ -75,7 +77,7 @@ async function connectE2eClient(): Promise<{ client: Client; server: ReturnType<
 }
 
 describe("e2e: full server wiring (Task 9)", () => {
-  it("tools/list contains exactly the 13 planned tools", async () => {
+  it("tools/list contains exactly the 14 planned tools", async () => {
     const { server, client } = await connectE2eClient();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([...EXPECTED_TOOLS].sort());

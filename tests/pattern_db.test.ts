@@ -97,9 +97,16 @@ describe("loadPatterns", () => {
 // ---------------------------------------------------------------------------
 
 describe("searchPatterns", () => {
-  it("with no filters returns all 21 patterns", () => {
-    expect(searchPatterns({})).toHaveLength(21);
-    expect(searchPatterns()).toHaveLength(21);
+  it("default source \"all\" merges both libraries: 21 biglist21 + 55 gassmann55", () => {
+    // Task 2: the default is cross-library (plan Global Constraint: source
+    // default "all"); the biglist21 side keeps its legacy semantics and order
+    // inside the merged result.
+    expect(searchPatterns({})).toHaveLength(76);
+    expect(searchPatterns()).toHaveLength(76);
+    const all = searchPatterns({});
+    expect(all.filter((p) => p.db_source === "biglist21")).toHaveLength(21);
+    expect(all.filter((p) => p.db_source === "gassmann55")).toHaveLength(55);
+    expect(all[0]).toMatchObject({ db_source: "biglist21", model_id_name: "免費增值 (Freemium)" });
   });
 
   it("category filter Revenue returns exactly the 8 revenue patterns", () => {
@@ -116,15 +123,21 @@ describe("searchPatterns", () => {
     expect(searchPatterns({ category: "Strategy" })).toHaveLength(4);
   });
 
-  it('category "ALL" acts as the no-filter wildcard', () => {
-    expect(searchPatterns({ category: "ALL" })).toHaveLength(21);
+  it('category "ALL" acts as the no-filter wildcard → full cross-library merge (76)', () => {
+    expect(searchPatterns({ category: "ALL" })).toHaveLength(76);
   });
 
-  it("decoupling_stage filter Use returns a non-empty subset, all at stage Use", () => {
+  it("decoupling_stage filter Use is unified across both libraries (ruling 2)", () => {
+    // biglist21: 5 patterns at stage Use; gassmann55: 10 with "Use" among
+    // their decoupling_stages → 15 merged hits, stage-inclusion on both sides.
     const results = searchPatterns({ decoupling_stage: "Use" });
-    expect(results.length).toBeGreaterThan(0);
+    expect(results).toHaveLength(15);
     for (const p of results) {
-      expect(p.decoupling_stage).toBe("Use");
+      if (p.db_source === "biglist21") {
+        expect(p.decoupling_stage).toBe("Use");
+      } else {
+        expect(p.decoupling_stages).toContain("Use");
+      }
     }
   });
 
@@ -150,9 +163,9 @@ describe("searchPatterns", () => {
     expect(searchPatterns({ query: "freemium" })).toEqual(searchPatterns({ query: "Freemium" }));
   });
 
-  it("an empty/whitespace query is treated as no filter", () => {
-    expect(searchPatterns({ query: "" })).toHaveLength(21);
-    expect(searchPatterns({ query: "   " })).toHaveLength(21);
+  it("an empty/whitespace query is treated as no filter (full cross-library merge)", () => {
+    expect(searchPatterns({ query: "" })).toHaveLength(76);
+    expect(searchPatterns({ query: "   " })).toHaveLength(76);
   });
 
   it("combines category + stage + query filters (AND semantics)", () => {
@@ -211,19 +224,23 @@ describe("bm_pattern_search tool (MCP round trips)", () => {
     await server.close();
   });
 
-  it("stateless happy path: no arguments returns all 21 patterns with status/count", async () => {
+  it("stateless happy path: no arguments merges both libraries (21 + 55) with db_source tags", async () => {
     const { server, client } = await connectTestClient();
     const result = await client.callTool({ name: "bm_pattern_search", arguments: {} });
     const sc = result.structuredContent as Record<string, unknown>;
     expect(sc.status).toBe("SUCCESS");
-    expect(sc.count).toBe(21);
+    expect(sc.count).toBe(76); // Task 2: default source "all" is cross-library
     expect(Array.isArray(sc.patterns)).toBe(true);
-    expect(sc.patterns).toHaveLength(21);
+    expect(sc.patterns).toHaveLength(76);
     expect(sc.query).toBeNull();
     expect(sc.category).toBeNull();
     expect(sc.decoupling_stage).toBeNull();
-    const patterns = sc.patterns as Pattern[];
-    expect(patterns[0].model_id_name).toBe("免費增值 (Freemium)");
+    expect(sc.source).toBe("all");
+    const patterns = sc.patterns as (Pattern & { db_source: string })[];
+    expect(patterns[0].model_id_name).toBe("免費增值 (Freemium)"); // biglist side first
+    for (const p of patterns) {
+      expect(["biglist21", "gassmann55"]).toContain(p.db_source);
+    }
     await client.close();
     await server.close();
   });

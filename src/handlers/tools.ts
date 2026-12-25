@@ -40,7 +40,7 @@ import type { AnySchema, SchemaOutput } from "@modelcontextprotocol/sdk/server/z
 import { createCanvas, updateBlock } from "../engine/canvas_manager.js";
 import { ToolError } from "../engine/errors.js";
 import { hypothesisMatrix, storyboard } from "../engine/hypothesis.js";
-import { searchPatterns } from "../engine/pattern_db.js";
+import { getPatternNeighbors, lookupGassmann55, searchPatterns } from "../engine/pattern_db.js";
 import {
   decouplingAnalysis,
   epicenterIdeation,
@@ -68,6 +68,7 @@ import {
   feedbackLoopInput,
   financialSimulatorInput,
   hypothesisMatrixInput,
+  patternNeighborsInput,
   patternRecombineInput,
   patternSearchInput,
   scenarioStressTestInput,
@@ -226,18 +227,19 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
 }
 
 /**
- * Register the pattern-KB tool (Task 4 of the BM orchestrator plan).
+ * Register the pattern-KB tools (Task 4 of the BM orchestrator plan; Task 2
+ * extends bm_pattern_search cross-library and adds bm_pattern_neighbors).
  *
- * bm_pattern_search is stateless (Spec 工具 3: no session_handle). An empty
- * result set surfaces as ToolError(4002, "Pattern_NotFound") from the engine
- * and is mapped to JSON-RPC 4002 by the shared override — per Review Focus #3
- * a miss is an error, never an empty pattern list.
+ * Both are stateless (Spec 工具 3: no session_handle). An empty result set
+ * surfaces as ToolError(4002, "Pattern_NotFound") from the engine and is
+ * mapped to JSON-RPC 4002 by the shared override — per Review Focus #3 a
+ * miss is an error, never an empty pattern list.
  */
 export function registerPatternTools(server: McpServer): void {
   registerToolWithJsonRpcErrors(
     server,
     "bm_pattern_search",
-    "檢索與比對經典商業模式知識庫（21 個模式）。支援關鍵字 query（比對模式名稱/核心邏輯/引導提示詞）、類別 category（Revenue/Platform/Operation/Strategy/ALL）與顧客價值鏈脫鉤階段 decoupling_stage 過濾；無符合結果時回傳 JSON-RPC 錯誤 4002 Pattern_NotFound。",
+    "檢索與比對商業模式知識庫（大清單 21 模式 + Gassmann 55 模型知識庫）。支援關鍵字 query（大清單比對模式名稱/核心邏輯/引導提示詞；Gassmann 卡比對中/英文名稱與核心概念；皆為不分大小寫的子字串比對）、來源 source（biglist21/gassmann55/all，預設 all 跨庫合併）、類別 category（Revenue/Platform/Operation/Strategy/ALL，僅適用大清單）、維度 dimension（Who/What/How/Why，僅適用 Gassmann 55）、精確卡號 pat_id（大小寫不拘，回傳單筆並附 neighbors）與顧客價值鏈脫鉤階段 decoupling_stage（跨庫統一過濾：大清單以單值比對，Gassmann 卡以 decoupling_stages 含該值）；無符合結果時回傳 JSON-RPC 錯誤 4002 Pattern_NotFound。",
     patternSearchInput,
     (input) => {
       const patterns = searchPatterns(input);
@@ -247,7 +249,29 @@ export function registerPatternTools(server: McpServer): void {
         query: input.query ?? null,
         category: input.category ?? null,
         decoupling_stage: input.decoupling_stage ?? null,
+        source: input.source ?? null,
+        dimension: input.dimension ?? null,
+        pat_id: input.pat_id ?? null,
         patterns
+      });
+    }
+  );
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_pattern_neighbors",
+    "查詢 Gassmann 55 模型知識庫中單一模式（pat_id，大小寫不拘）的完整資料，並解析其邊緣關係：combines_well_with（互補組合）與 opposite_to（相互對立），每筆含 pat_id、name_zh 與 concept（核心概念）。查無此 pat_id 時回傳 JSON-RPC 錯誤 4002 Pattern_NotFound；無邊緣關係時回傳空列表（非錯誤）。",
+    patternNeighborsInput,
+    (input) => {
+      const pattern = lookupGassmann55(input.pat_id);
+      if (!pattern) {
+        throw new ToolError(4002, "Pattern_NotFound");
+      }
+      return toolResult({
+        status: "SUCCESS",
+        pat_id: pattern.pat_id,
+        pattern: { ...pattern, db_source: "gassmann55" },
+        neighbors: getPatternNeighbors(pattern)
       });
     }
   );

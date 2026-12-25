@@ -106,8 +106,8 @@ Then register the server with your MCP client (see manual step 3 below).
    Replace `/absolute/path/to/tshaipau` with the real absolute path.
    請將路徑換成實際的絕對路徑。
 
-4. **Verify 驗證** — restart the client; the server should expose 13 tools and
-   3 prompts. 重啟用戶端後，伺服器應暴露 13 個工具與 3 個 prompts。
+4. **Verify 驗證** — restart the client; the server should expose 14 tools and
+   3 prompts. 重啟用戶端後，伺服器應暴露 14 個工具與 3 個 prompts。
 
    Optional smoke test (optional 煙霧測試):
 
