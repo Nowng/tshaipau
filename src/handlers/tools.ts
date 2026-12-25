@@ -39,6 +39,7 @@ import type { McpServer, ToolCallback } from "@modelcontextprotocol/sdk/server/m
 import type { AnySchema, SchemaOutput } from "@modelcontextprotocol/sdk/server/zod-compat.js";
 import { createCanvas, updateBlock } from "../engine/canvas_manager.js";
 import { ToolError } from "../engine/errors.js";
+import { hypothesisMatrix, storyboard } from "../engine/hypothesis.js";
 import { searchPatterns } from "../engine/pattern_db.js";
 import {
   decouplingAnalysis,
@@ -46,7 +47,13 @@ import {
   recombine,
   resolveBasePatterns
 } from "../engine/recombination.js";
-import { createSession, getSession, isExpired, touchSession } from "../engine/session.js";
+import {
+  createSession,
+  getSession,
+  isExpired,
+  touchSession,
+  type Canvas
+} from "../engine/session.js";
 import { financialSimulator } from "../engine/simulator.js";
 import { stressTest } from "../engine/stress.js";
 import {
@@ -60,11 +67,13 @@ import {
   epicenterIdeationInput,
   feedbackLoopInput,
   financialSimulatorInput,
+  hypothesisMatrixInput,
   patternRecombineInput,
   patternSearchInput,
   scenarioStressTestInput,
   sensitivityInput,
   simulationRunInput,
+  storyboardNarrativeInput,
   updateBlockInput
 } from "../schema/bm_schemas.js";
 
@@ -445,6 +454,74 @@ export function registerSimulationTools(
       return toolResult({
         status: "SUCCESS",
         session_handle: input.session_handle,
+        ...result
+      });
+    }
+  );
+}
+
+/** Minimal deps seam for the hypothesis pair (both read canvas state). */
+export interface HypothesisToolDeps {
+  getSession: typeof getSession;
+  touchSession: typeof touchSession;
+}
+
+/**
+ * Register the hypothesis pair (Task 8 of the BM orchestrator plan, Skill 5):
+ * bm_hypothesis_matrix, bm_storyboard_narrative.
+ *
+ * Both tools read the session's canvas, so they are session-gated like the
+ * Task 5/6/7 tools: unknown/expired session — or a session that has no canvas
+ * yet — raises 4003 "Session_Not_Found".
+ *
+ * Per the plan, wiring into src/server.ts is owned by Task 9 — this function
+ * is deliberately NOT called from the server entrypoint yet.
+ */
+export function registerHypothesisTools(
+  server: McpServer,
+  deps: HypothesisToolDeps = { getSession, touchSession }
+): void {
+  function requireCanvas(handle: string): Canvas {
+    const session = deps.getSession(handle);
+    if (!session || isExpired(session)) {
+      throw new ToolError(4003, "Session_Not_Found");
+    }
+    if (session.canvas === null) {
+      throw new ToolError(4003, "Session_Not_Found");
+    }
+    return session.canvas;
+  }
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_hypothesis_matrix",
+    "假說矩陣（Skill 5 第一步）：從圖板空白/過薄區塊推導最危險假設與 MVP 驗證實驗——價值主張空白 → Landing Page 預售測試點擊率（Desirability）；收益流支撐不足 → A/B 定價測試驗證 ARPU（Viability）；關鍵活動/關鍵伙伴/關鍵資源過薄 → 可行性實驗（Feasibility）。任何圖板（含全空白或全填滿）皆回傳 ≥ 3 條假設與對應實驗。未知 session 或 session 尚無圖板回傳 4003。",
+    hypothesisMatrixInput,
+    (input) => {
+      const canvas = requireCanvas(input.session_handle);
+      const result = hypothesisMatrix(canvas);
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        session_handle: input.session_handle,
+        ...result
+      });
+    }
+  );
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_storyboard_narrative",
+    "故事線腳本（Skill 5 第二步）：以 Customer_Journey（顧客旅程）/ Investor_Pitch（投資人簡報）/ Internal_Alignment（內部對齊）三種視角，將已填寫區塊按視角順序編排為敘事節點 beats 與 narrative 文本；尚未填寫的圖板會在敘文中註記缺口（beats 為空）。未知 perspective 回傳 -32602；未知 session 或 session 尚無圖板回傳 4003。",
+    storyboardNarrativeInput,
+    (input) => {
+      const canvas = requireCanvas(input.session_handle);
+      const result = storyboard(canvas, input.perspective);
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        session_handle: input.session_handle,
+        perspective: input.perspective,
         ...result
       });
     }
