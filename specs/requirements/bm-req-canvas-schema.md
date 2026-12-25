@@ -1,0 +1,25 @@
+---
+id: bm-req-canvas-schema
+type: requirement
+ears: ubiquitous
+status: under_review
+nature: technical
+origin: explicit
+confidence: 0.95
+title: BusinessModelCanvas 9 格資料模型 (JSON Schema draft-07)
+sources:
+  - path: ideas/商業模式 MCP 伺服器開發規格書 (v1.0.0 Spec).md
+    startLine: 28
+    endLine: 82
+    digest: sha256:640ac1c18c504c06389c59a556a57359763782597ae784ef1537cfa4be6f2a08
+    certainty: static
+edges:
+  - type: constrained-by
+    to: bm-con-pattern-kb-schema
+review:
+  - at: 2026-12-25
+    by: agent
+    action: create
+    note: init from ideas/ documents (alignment phase)
+---
+

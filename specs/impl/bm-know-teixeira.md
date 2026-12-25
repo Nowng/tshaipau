@@ -1,0 +1,29 @@
+---
+id: bm-know-teixeira
+type: impl-note
+ears: ubiquitous
+status: under_review
+nature: business
+origin: explicit
+confidence: 0.9
+title: 理論備註：Teixeira 脫鉤理論（CVC 5 階、3 類活動、漏損公式）
+sources:
+  - path: ideas/MCP 專用商業模式理論與核心框架庫 (Theoretical Frameworks & Models).md
+    startLine: 57
+    endLine: 87
+    digest: sha256:f9990b140165faa3d97053d55fb426328dab1040ce0ad031a5ac0145dbbdd569
+    certainty: static
+  - path: ideas/MCP 專用商業模式創新與動態演化引擎 (Innovation Mechanics, Recombination &
+      Stress-Testing).md
+    startLine: 33
+    endLine: 43
+    digest: sha256:92349385d214bdb02e49968c68289deed21bbf2725d25fc5f0bb3e8edc8a5897
+    certainty: static
+edges: []
+review:
+  - at: 2026-12-25
+    by: agent
+    action: create
+    note: init from ideas/ documents (alignment phase)
+---
+

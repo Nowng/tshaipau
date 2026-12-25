@@ -1,0 +1,31 @@
+---
+id: bm-skill-1-canvas-diagnosis
+type: requirement
+ears: event
+status: under_review
+nature: business
+origin: explicit
+confidence: 0.9
+title: Agent Skill 1：BMC 圖板繪製與現況診斷（階段一）
+sources:
+  - path: ideas/MCP 專用 Agent Skill 1：商業模式圖板繪製與現況診斷 (BMC Canvas & Diagnosis Skill).md
+    startLine: 1
+    endLine: 42
+    digest: sha256:0c4f578be8b8020b8361ac910c133548ba1c3190b1a833b6ff963175fe4e82c5
+    certainty: static
+edges:
+  - type: uses
+    to: bm-req-tool-canvas-create
+  - type: uses
+    to: bm-req-tool-canvas-update
+  - type: uses
+    to: bm-req-tool-pattern-search
+  - type: constrained-by
+    to: bm-con-integrity-rules
+review:
+  - at: 2026-12-25
+    by: agent
+    action: create
+    note: init from ideas/ documents (alignment phase)
+---
+
