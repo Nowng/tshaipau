@@ -100,7 +100,7 @@ export interface CanvasDiffItem {
 }
 
 export interface ProposedCanvasDiff {
-  block: BLOCK_KEY;
+  block_name: BLOCK_KEY;
   action: "ADD";
   items: CanvasDiffItem[];
 }
@@ -375,7 +375,7 @@ function diffItemText(ref: BasePatternRef, block: BLOCK_KEY): string {
 /** One ADD diff per CANVAS_DIFF_BLOCKS block, one item per base pattern. */
 function buildCanvasDiffs(refs: BasePatternRef[]): ProposedCanvasDiff[] {
   return CANVAS_DIFF_BLOCKS.map((block) => ({
-    block,
+    block_name: block,
     action: "ADD" as const,
     items: refs.map((ref) => ({
       text: diffItemText(ref, block),

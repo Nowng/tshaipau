@@ -38,7 +38,7 @@ import { loadGassmann55, loadPatterns } from "../src/engine/pattern_db.js";
 import { ToolError } from "../src/engine/errors.js";
 import { createSession } from "../src/engine/session.js";
 import { registerRecombinationTools } from "../src/handlers/tools.js";
-import { BLOCK_KEYS, canvasItemSchema, type BLOCK_KEY } from "../src/schema/bm_schemas.js";
+import { BLOCK_KEYS, canvasItemSchema, updateBlockInput, type BLOCK_KEY } from "../src/schema/bm_schemas.js";
 
 function expectToolError(code: 4001 | 4002 | 4003, fn: () => unknown): ToolError {
   let caught: unknown;
@@ -231,9 +231,9 @@ describe("recombineWithEdges — proposed_canvas_diffs", () => {
     const refs = resolveBasePatternRefs(OPPOSITE_PAIR);
     const result = recombineWithEdges(refs);
     const diffs = result.proposed_canvas_diffs;
-    expect(diffs.map((d) => d.block).sort()).toEqual([...DIFF_BLOCKS].sort());
+    expect(diffs.map((d) => d.block_name).sort()).toEqual([...DIFF_BLOCKS].sort());
     for (const diff of diffs) {
-      expect(DIFF_BLOCKS).toContain(diff.block);
+      expect(DIFF_BLOCKS).toContain(diff.block_name);
       expect(diff.action).toBe("ADD");
       expect(diff.items).toHaveLength(2); // one item per base pattern
       for (const item of diff.items) {
@@ -248,7 +248,7 @@ describe("recombineWithEdges — proposed_canvas_diffs", () => {
     const refs = resolveBasePatternRefs(SYNERGY_PAIR);
     const result = recombineWithEdges(refs);
     for (const diff of result.proposed_canvas_diffs) {
-      expect(BLOCK_KEYS).toContain(diff.block);
+      expect(BLOCK_KEYS).toContain(diff.block_name);
       expect(diff.action).toBe("ADD");
       for (const item of diff.items) {
         const parsed = canvasItemSchema.parse({ text: item.text, tags: item.tags });
@@ -257,10 +257,34 @@ describe("recombineWithEdges — proposed_canvas_diffs", () => {
     }
   });
 
+  it("wrapper key is block_name — diffs serialize without a legacy `block` key", () => {
+    const refs = resolveBasePatternRefs(OPPOSITE_PAIR);
+    const result = recombineWithEdges(refs);
+    for (const diff of result.proposed_canvas_diffs) {
+      expect(Object.keys(diff).sort()).toEqual(["action", "block_name", "items"]);
+      expect(JSON.parse(JSON.stringify(diff))).not.toHaveProperty("block");
+    }
+  });
+
+  it("each diff is a valid updateBlockInput payload once a session_handle is attached", () => {
+    const refs = resolveBasePatternRefs(SYNERGY_PAIR);
+    const result = recombineWithEdges(refs);
+    for (const diff of result.proposed_canvas_diffs) {
+      const parsed = updateBlockInput.parse({
+        session_handle: "pin-test-session",
+        block_name: diff.block_name,
+        action: diff.action,
+        items: diff.items
+      });
+      expect(parsed.block_name).toBe(diff.block_name);
+      expect(parsed.items).toHaveLength(diff.items.length);
+    }
+  });
+
   it("gassmann diffs derive from 核心概念 / representative companies / decoupling stages", () => {
     const refs = resolveBasePatternRefs(OPPOSITE_PAIR);
     const result = recombineWithEdges(refs);
-    const byBlock = new Map(result.proposed_canvas_diffs.map((d) => [d.block, d]));
+    const byBlock = new Map(result.proposed_canvas_diffs.map((d) => [d.block_name, d]));
 
     // VALUE_PROPOSITION carries the 核心概念 of PAT_53.
     const vp = byBlock.get("VALUE_PROPOSITION")!;
@@ -283,7 +307,7 @@ describe("recombineWithEdges — proposed_canvas_diffs", () => {
       { db_source: "biglist21", pattern: loadPatterns()[1] }
     ];
     const result = recombineWithEdges(refs);
-    const byBlock = new Map(result.proposed_canvas_diffs.map((d) => [d.block, d]));
+    const byBlock = new Map(result.proposed_canvas_diffs.map((d) => [d.block_name, d]));
     expect(byBlock.get("REVENUE_STREAMS")!.items[0].text).toContain(
       freemium.revenue_cost_structure
     );

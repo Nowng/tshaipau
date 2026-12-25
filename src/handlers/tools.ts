@@ -304,7 +304,7 @@ export function registerRecombinationTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_pattern_recombine",
-    "以 Gassmann 90% 重組法則融合 2-3 個商業模式：base_pattern_ids 可混用 21 清單模式名稱（支援不重複的子字串比對）與 gassmann55 的 PAT_XX 編號；偵測到 OPPOSITE_TO 對立邊採對抗路徑、COMBINES_WELL_WITH 互補邊採協同路徑，edge_type/edge_driven 報告驅動邊（涉及 21 清單時為 null/false），並產生 proposed_canvas_diffs（VALUE_PROPOSITION / REVENUE_STREAMS / KEY_RESOURCES / KEY_PARTNERS / COST_STRUCTURE 五區塊之 ADD 建議，可直傳 bm_canvas_update_block）。可傳 innovation_goal 讓假說聚焦創新目標。未知或模糊的模式 id、數量不在 [2,3] 回傳 4002。",
+    "以 Gassmann 90% 重組法則融合 2-3 個商業模式：base_pattern_ids 可混用 21 清單模式名稱（支援不重複的子字串比對）與 gassmann55 的 PAT_XX 編號；偵測到 OPPOSITE_TO 對立邊採對抗路徑、COMBINES_WELL_WITH 互補邊採協同路徑，edge_type/edge_driven 報告驅動邊（涉及 21 清單時為 null/false），並產生 proposed_canvas_diffs：VALUE_PROPOSITION / REVENUE_STREAMS / KEY_RESOURCES / KEY_PARTNERS / COST_STRUCTURE 五區塊之 ADD 建議（block_name/action/items 結構，供填入 bm_canvas_update_block 使用）。可傳 innovation_goal 讓假說聚焦創新目標。未知或模糊的模式 id、數量不在 [2,3] 回傳 4002。",
     patternRecombineInput,
     (input) => {
       requireSession(input.session_handle);
