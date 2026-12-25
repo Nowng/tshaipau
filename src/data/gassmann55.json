@@ -1,0 +1,1136 @@
+{
+  "patterns": [
+    {
+      "pat_id": "PAT_01",
+      "name_zh": "附加商業模式",
+      "name_en": "Add-on",
+      "dimension": "What",
+      "core_concept": "核心產品以極具競爭力的低價提供，但對各項附加功能、配件或增值服務單獨收取高額費用。",
+      "representative_companies": [
+        "Ryanair (廉價航空)",
+        "酷航",
+        "現代車商選配"
+      ],
+      "decoupling_stages": [
+        "Choose",
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [
+          "PAT_31"
+        ],
+        "opposite_to": [
+          "PAT_15"
+        ],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_14",
+      "name_zh": "體驗式銷售商業模式",
+      "name_en": "Experience Selling",
+      "dimension": "What",
+      "core_concept": "產品或服務的價值主要透過為顧客創造難忘、具情感吸引力的體驗來提升，從而獲得高溢價。",
+      "representative_companies": [
+        "Starbucks",
+        "Harley-Davidson",
+        "Disney"
+      ],
+      "decoupling_stages": [
+        "Evaluate",
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [
+          "PAT_53"
+        ],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_15",
+      "name_zh": "固定費用模式",
+      "name_en": "Flat Rate",
+      "dimension": "What",
+      "core_concept": "顧客支付單一固定費用後，可在特定時間內無限次使用產品或服務，利用輕度使用者補貼重度使用者。",
+      "representative_companies": [
+        "Netflix (早期)",
+        "電信無限上網",
+        "自助餐 (Buffet)"
+      ],
+      "decoupling_stages": [
+        "Pay",
+        "Use"
+      ],
+      "edges": {
+        "combines_well_with": [
+          "PAT_48"
+        ],
+        "opposite_to": [
+          "PAT_35",
+          "PAT_01"
+        ],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_16",
+      "name_zh": "分式產權商業模式",
+      "name_en": "Fractional Ownership",
+      "dimension": "What",
+      "core_concept": "將高單價昂貴資產的所有權或使用權拆分為無數小份額，供多人共同購買與分時共享。",
+      "representative_companies": [
+        "NetJets (私人飛機分時產權)",
+        "Timeshare 渡假村"
+      ],
+      "decoupling_stages": [
+        "Pay",
+        "Use"
+      ],
+      "edges": {
+        "combines_well_with": [
+          "PAT_40"
+        ],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_30",
+      "name_zh": "大規模定製模式",
+      "name_en": "Mass Customisation",
+      "dimension": "What",
+      "core_concept": "結合大批量生產的規模經濟效益與客製化產品的彈性，以相對合理的價格提供滿足個人偏好的產品。",
+      "representative_companies": [
+        "Dell",
+        "Nike By You",
+        "MiAmore"
+      ],
+      "decoupling_stages": [
+        "Choose"
+      ],
+      "edges": {
+        "combines_well_with": [
+          "PAT_54"
+        ],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_31",
+      "name_zh": "平價服務模式",
+      "name_en": "No Frills",
+      "dimension": "What",
+      "core_concept": "去掉所有非必要的附加服務與極致裝飾，專注於提供最基礎的核心功能，以最低價格吸引價格敏感型顧客。",
+      "representative_companies": [
+        "Aldi",
+        "Southwest Airlines",
+        "McFit"
+      ],
+      "decoupling_stages": [
+        "Choose",
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [
+          "PAT_01"
+        ],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_47",
+      "name_zh": "解決方案提供者模式",
+      "name_en": "Solution Provider",
+      "dimension": "What",
+      "core_concept": "從單純販售產品轉為整合產品與相關服務，提供一站式包辦的整體解決方案，鎖定顧客並提升營收。",
+      "representative_companies": [
+        "IBM (轉型後)",
+        "Hilti (工具租賃與管理)"
+      ],
+      "decoupling_stages": [
+        "Choose"
+      ],
+      "edges": {
+        "combines_well_with": [
+          "PAT_38"
+        ],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_53",
+      "name_zh": "極致奢侈模式",
+      "name_en": "Ultimate Luxury",
+      "dimension": "What",
+      "core_concept": "專注於極高收入階層，以極致品質、獨特性、手工藝與極高價格打造象徵身份與地位的奢華產品。",
+      "representative_companies": [
+        "Hermès",
+        "Rolls-Royce",
+        "Bugatti"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [
+          "PAT_14"
+        ],
+        "opposite_to": [
+          "PAT_50"
+        ],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_54",
+      "name_zh": "使用者設計模式",
+      "name_en": "User Design",
+      "dimension": "What",
+      "core_concept": "顧客本身成為創作者與設計者，企業提供平台與基建，將使用者設計的產品製造並進行商業化分潤。",
+      "representative_companies": [
+        "Threadless",
+        "LEGO Ideas"
+      ],
+      "decoupling_stages": [
+        "Choose"
+      ],
+      "edges": {
+        "combines_well_with": [
+          "PAT_09",
+          "PAT_30"
+        ],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_55",
+      "name_zh": "白標模式",
+      "name_en": "White Label",
+      "dimension": "What",
+      "core_concept": "企業專注於製造標準化高質量產品，不使用自家品牌，而是讓合作夥伴貼上其品牌標籤進行銷售。",
+      "representative_companies": [
+        "Foxconn",
+        "申洲國際",
+        "屈臣氏自有品牌代工廠"
+      ],
+      "decoupling_stages": [
+        "Choose"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [
+          "PAT_22"
+        ],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_29",
+      "name_zh": "附加值商業模式 / 大加利用",
+      "name_en": "Make More of It",
+      "dimension": "What",
+      "core_concept": "將內部產生的專用技術、數據或營運資產複製並包裝為獨立產品，銷售給外部第三方。",
+      "representative_companies": [
+        "Amazon AWS (將內部 IT 基建對外售予全球)"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_02",
+      "name_zh": "聯盟商業模式",
+      "name_en": "Affiliation",
+      "dimension": "How",
+      "core_concept": "企業利用第三方（部落客、網紅、聯盟網站）幫忙推廣與銷售產品，成功促成交易後按比例給予佣金獎勵。",
+      "representative_companies": [
+        "Amazon Associates",
+        "蝦皮分銷"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_03",
+      "name_zh": "合氣道模式",
+      "name_en": "Aikido",
+      "dimension": "How",
+      "core_concept": "將競爭對手引以為傲的核心優勢轉化為其負擔或缺點，向市場提供截然不同的價值主張與成本結構。",
+      "representative_companies": [
+        "Nintendo Wii",
+        "Swatch",
+        "Cirque du Soleil"
+      ],
+      "decoupling_stages": [
+        "Evaluate"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_05",
+      "name_zh": "物物交換商業模式",
+      "name_en": "Barter",
+      "dimension": "How",
+      "core_concept": "交易雙方不使用現金，而是直接透過互相提供產品、服務或資源進行等值交換。",
+      "representative_companies": [
+        "Pazkn",
+        "廣告版面換商品"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_09",
+      "name_zh": "眾包模式",
+      "name_en": "Crowdsourcing",
+      "dimension": "How",
+      "core_concept": "將傳統由員工執行的研發、內容創作或營運任務外包給廣大不特定的網際網路大眾。",
+      "representative_companies": [
+        "Wikipedia",
+        "Waze",
+        "InnoCentive"
+      ],
+      "decoupling_stages": [
+        "Use"
+      ],
+      "edges": {
+        "combines_well_with": [
+          "PAT_54"
+        ],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_22",
+      "name_zh": "成分品牌商業模式",
+      "name_en": "Ingredient Branding",
+      "dimension": "How",
+      "core_concept": "將產品中的關鍵零組件或成分進行獨立品牌化與推廣，進而拉動終端消費者指定購買含有該成分的成品。",
+      "representative_companies": [
+        "Intel (Intel Inside)",
+        "Gore-Tex",
+        "Shimano"
+      ],
+      "decoupling_stages": [
+        "Evaluate"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [
+          "PAT_55"
+        ],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_23",
+      "name_zh": "整合者商業模式",
+      "name_en": "Integrator",
+      "dimension": "How",
+      "core_concept": "企業掌控並營運價值鏈中的絕大部分環節（研發、生產、銷售、物流），以獲得高品質與全鏈路效益。",
+      "representative_companies": [
+        "Tesla",
+        "ExxonMobil"
+      ],
+      "decoupling_stages": [
+        "Use"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [
+          "PAT_34"
+        ],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_24",
+      "name_zh": "單一業務商業模式",
+      "name_en": "Layer Player",
+      "dimension": "How",
+      "core_concept": "專注並精通於跨多個產業或價值鏈中特定某一階層的單一專業服務，達成極高規模經濟與專業壁壘。",
+      "representative_companies": [
+        "TSMC (晶圓代工)",
+        "PayPal (支付層)"
+      ],
+      "decoupling_stages": [
+        "Choose"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_32",
+      "name_zh": "開放式創新模式",
+      "name_en": "Open Business",
+      "dimension": "How",
+      "core_concept": "主動整合外部合作夥伴、學術機構或競爭對手的研發資源與知識，同時將內部閒置技術對外授權。",
+      "representative_companies": [
+        "Procter & Gamble (Connect \\+ Develop)"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_33",
+      "name_zh": "開源創新模式",
+      "name_en": "Open Source",
+      "dimension": "How",
+      "core_concept": "核心產品/技術源碼免費開放給全球社群共同維護，圍繞生態提供企業級託管、安全與技術支援服務。",
+      "representative_companies": [
+        "Red Hat",
+        "MongoDB",
+        "Automattic (WordPress)"
+      ],
+      "decoupling_stages": [
+        "Evaluate",
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_34",
+      "name_zh": "指揮家模式",
+      "name_en": "Orchestrator",
+      "dimension": "How",
+      "core_concept": "企業將價值鏈中的非核心環節大幅外包，專注於協調與編排廣大合作夥伴與供應鏈網絡。",
+      "representative_companies": [
+        "Li & Fung (利豐)",
+        "Nike (製造完全外包)"
+      ],
+      "decoupling_stages": [
+        "Use"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [
+          "PAT_23"
+        ],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_42",
+      "name_zh": "逆向工程商業模式",
+      "name_en": "Reverse Engineering",
+      "dimension": "How",
+      "core_concept": "透過拆解與分析競爭對手的成功產品，提取其核心技術與設計原理，快速開發出同等性能但成本更低之產品。",
+      "representative_companies": [
+        "早期日本與韓國製造商",
+        "模仿者品牌"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_45",
+      "name_zh": "自助服務模式",
+      "name_en": "Self-Service",
+      "dimension": "How",
+      "core_concept": "將價值創造過程中的部分勞務轉移給顧客自行完成（如自己加油、結帳、組裝），企業得以大幅降低人力成本。",
+      "representative_companies": [
+        "IKEA",
+        "自助加油站",
+        "麥當勞點餐機"
+      ],
+      "decoupling_stages": [
+        "Use"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_46",
+      "name_zh": "店中店模式",
+      "name_en": "Shop in Shop",
+      "dimension": "How",
+      "core_concept": "在另一個成熟零售商的門市或場域內租用專屬區域開設獨立專櫃，共享搜尋人流與基礎設施。",
+      "representative_companies": [
+        "百貨公司內的 Sephora/Apple 專櫃"
+      ],
+      "decoupling_stages": [
+        "Evaluate"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_51",
+      "name_zh": "垃圾變現模式",
+      "name_en": "Trash to Cash",
+      "dimension": "How",
+      "core_concept": "收集工業廢棄物、副產品或舊貨，經過技術再造 (Upcycling) 轉換為高附加價值的新產品。",
+      "representative_companies": [
+        "Freitag (廢棄卡車帆布包)",
+        "Ecover"
+      ],
+      "decoupling_stages": [
+        "Dispose"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_04",
+      "name_zh": "拍賣商業模式",
+      "name_en": "Auction",
+      "dimension": "Why",
+      "core_concept": "產品或服務的最終價格不由賣方預先固定，而是透過買家出價競爭（或賣家競標）決定。",
+      "representative_companies": [
+        "eBay",
+        "Google AdWords (關鍵字競價)"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_06",
+      "name_zh": "取款機商業模式",
+      "name_en": "Cash Machine",
+      "dimension": "Why",
+      "core_concept": "透過極強的通路談判力，實現「先向顧客收取現金，後延後支付給供應商」，獲得龐大流動資金進行再投資。",
+      "representative_companies": [
+        "Amazon (早期)",
+        "Dell",
+        "戴爾電腦"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_07",
+      "name_zh": "交叉銷售商業模式",
+      "name_en": "Cross-Selling",
+      "dimension": "Why",
+      "core_concept": "利用已建立的顧客信任與銷售管道，向現有客戶推薦並銷售與原產品相關互補的其他產品或服務。",
+      "representative_companies": [
+        "銀行 (信用卡+保險+房貸)",
+        "IKEA (宜家餐廳+傢俱)"
+      ],
+      "decoupling_stages": [
+        "Choose"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_08",
+      "name_zh": "眾籌模式",
+      "name_en": "Crowdfunding",
+      "dimension": "Why",
+      "core_concept": "向廣大大眾預售尚未量產的產品概念，吸引資金挹注研發與生產，同時驗證市場需求。",
+      "representative_companies": [
+        "Kickstarter",
+        "Indiegogo",
+        "嘖嘖"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_10",
+      "name_zh": "客戶忠誠度商業模式",
+      "name_en": "Customer Loyalty",
+      "dimension": "Why",
+      "core_concept": "透過積點、會員等級與長期獎勵計畫，提高顧客轉移成本，鎖定顧客重複購買。",
+      "representative_companies": [
+        "飛行常客計畫 (Miles & More)",
+        "麥當勞會員積點"
+      ],
+      "decoupling_stages": [
+        "Choose"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_11",
+      "name_zh": "數字化商業模式",
+      "name_en": "Digitisation",
+      "dimension": "Why",
+      "core_concept": "將傳統實體產品或服務轉換為數位位元（Bits），實現零邊際邊際複製與發行成本。",
+      "representative_companies": [
+        "Adobe (實體光碟轉雲端 SaaS)",
+        "Kindle",
+        "Spotify"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_18",
+      "name_zh": "免費增值模式",
+      "name_en": "Freemium",
+      "dimension": "Why",
+      "core_concept": "基礎版本免費供廣大用戶使用，對高級功能、無廣告體驗或企業級安全收取付費訂閱。",
+      "representative_companies": [
+        "Spotify",
+        "Dropbox",
+        "LinkedIn",
+        "Slack"
+      ],
+      "decoupling_stages": [
+        "Evaluate",
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [
+          "PAT_48"
+        ],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_21",
+      "name_zh": "隱性收入商業模式",
+      "name_en": "Hidden Revenue",
+      "dimension": "Why",
+      "core_concept": "主要使用者免費使用服務，企業將使用者注意力或數據賣給第三方（如廣告主），由第三方支付營收。",
+      "representative_companies": [
+        "Google",
+        "Facebook",
+        "JCDecaux (免費公車亭換廣告位)"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_25",
+      "name_zh": "客戶資料槓桿化商業模式",
+      "name_en": "Leverage Customer Data",
+      "dimension": "Why",
+      "core_concept": "收集、分析並加工龐大的顧客行為數據，將其轉換為市場洞察銷售給第三方或進行精準行銷。",
+      "representative_companies": [
+        "Google",
+        "Credit Karma",
+        "信用卡巨頭"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_26",
+      "name_zh": "許可證經營模式",
+      "name_en": "Licensing",
+      "dimension": "Why",
+      "core_concept": "專注於研發與保護專利、品牌或智慧財產 (IP)，透過向第三方發放使用授權並收取權利金 (Royalties) 獲利。",
+      "representative_companies": [
+        "ARM (晶片架構授權)",
+        "Qualcomm",
+        "Disney IP 授權"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_27",
+      "name_zh": "鎖定模式",
+      "name_en": "Lock-in",
+      "dimension": "Why",
+      "core_concept": "透過專有標準、技術相容性或資料累積，大幅提高顧客換用競爭對手的轉移成本，確保長期重複收益。",
+      "representative_companies": [
+        "Microsoft Office (.docx 格式生態)",
+        "Apple iOS 生態"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_28",
+      "name_zh": "長尾模式",
+      "name_en": "Long Tail",
+      "dimension": "Why",
+      "core_concept": "打破 80/20 法則，依靠數位化零庫存成本，銷售成千上萬單一銷量低的小眾商品，累積成龐大總收益。",
+      "representative_companies": [
+        "Amazon (書籍庫存)",
+        "Steam",
+        "Netflix"
+      ],
+      "decoupling_stages": [
+        "Choose"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_35",
+      "name_zh": "計費購買模式",
+      "name_en": "Pay Per Use",
+      "dimension": "Why",
+      "core_concept": "不收取固定的買斷或固定月費，而是依據顧客實際的使用量（時間、流量、次數）精確扣款。",
+      "representative_companies": [
+        "AWS",
+        "Car2Go",
+        "計程車錶"
+      ],
+      "decoupling_stages": [
+        "Pay",
+        "Use"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [
+          "PAT_15"
+        ],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_36",
+      "name_zh": "按需付費模式 / 隨心付",
+      "name_en": "Pay What You Want",
+      "dimension": "Why",
+      "core_concept": "買方可以自由決定支付任意金額（甚至為零）來獲取產品或服務，依賴買方的誠實與情感認同。",
+      "representative_companies": [
+        "Radiohead (In Rainbows 專輯發行)",
+        "Humble Bundle"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_38",
+      "name_zh": "績效契約模式",
+      "name_en": "Performance-based Contracting",
+      "dimension": "Why",
+      "core_concept": "服務提供者不收取固定工時費，而是根據為客戶創造的實質量化成果（如節省的電費、增加的銷售額）按比例抽成。",
+      "representative_companies": [
+        "ESCO 節能服務公司",
+        "獵頭公司"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [
+          "PAT_47"
+        ],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_39",
+      "name_zh": "剃刀和刀片模式",
+      "name_en": "Razor and Blade",
+      "dimension": "Why",
+      "core_concept": "以低價甚至虧本出售基礎耐久硬體（剃刀），再以高毛利持續出售後續專用耗材（刀片）。",
+      "representative_companies": [
+        "Gillette",
+        "Nespresso",
+        "HP 印表機"
+      ],
+      "decoupling_stages": [
+        "Choose",
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_40",
+      "name_zh": "租賃模式",
+      "name_en": "Rent Instead of Buy",
+      "dimension": "Why",
+      "core_concept": "顧客不購買資產的所有權，而是租用其特定時間的使用權，降低初次資本投入門檻。",
+      "representative_companies": [
+        "Sixt 租車",
+        "機器設備租賃"
+      ],
+      "decoupling_stages": [
+        "Use",
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [
+          "PAT_16"
+        ],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_41",
+      "name_zh": "收入共享模式",
+      "name_en": "Revenue Sharing",
+      "dimension": "Why",
+      "core_concept": "與價值鏈中的合作夥伴拆分最終獲得的營業收入，共擔風險並分享成功。",
+      "representative_companies": [
+        "Apple App Store (30% 分潤)",
+        "電影發行商與影城"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_43",
+      "name_zh": "羅賓漢式商業模式",
+      "name_en": "Robin Hood",
+      "dimension": "Why",
+      "core_concept": "向富裕的客戶收取高額溢價，並利用該利潤交叉補貼向貧困或弱勢族群提供免費或低價服務。",
+      "representative_companies": [
+        "Aravind Eye Care (印度眼科醫院)",
+        "TOMS Shoes"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_48",
+      "name_zh": "訂購模式",
+      "name_en": "Subscription",
+      "dimension": "Why",
+      "core_concept": "顧客定期（按月/按年）支付固定費用，以獲得產品或服務的持續使用權或定期交付。",
+      "representative_companies": [
+        "Netflix",
+        "Salesforce",
+        "Dollar Shave Club"
+      ],
+      "decoupling_stages": [
+        "Pay",
+        "Use"
+      ],
+      "edges": {
+        "combines_well_with": [
+          "PAT_18",
+          "PAT_15"
+        ],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_12",
+      "name_zh": "直銷商業模式",
+      "name_en": "Direct Selling",
+      "dimension": "Who",
+      "core_concept": "繞過傳統批發商與代理商，直接向終端消費者展示與銷售產品。",
+      "representative_companies": [
+        "Amway",
+        "Tupperware",
+        "Tesla (直營門市)"
+      ],
+      "decoupling_stages": [
+        "Choose"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_13",
+      "name_zh": "電子商務商業模式",
+      "name_en": "E-commerce",
+      "dimension": "Who",
+      "core_concept": "傳統實體門市的交易流程完全透過網際網路進行，打破地域限制並降低營運成本。",
+      "representative_companies": [
+        "Amazon",
+        "eBay",
+        "淘寶"
+      ],
+      "decoupling_stages": [
+        "Choose"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_17",
+      "name_zh": "特許經營權模式",
+      "name_en": "Franchising",
+      "dimension": "Who",
+      "core_concept": "授權加盟商使用企業的品牌、營運專長與商業模式，換取加盟金與持續權利金。",
+      "representative_companies": [
+        "McDonald's",
+        "Subway",
+        "7-Eleven"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_19",
+      "name_zh": "從推動到拉動模式",
+      "name_en": "From Push to Pull",
+      "dimension": "Who",
+      "core_concept": "從傳統根據預測進行生產推動 (Push)，轉變為根據顧客實際即時訂單需求進行快速反應拉動 (Pull)。",
+      "representative_companies": [
+        "ZARA (快時尚 SPA)",
+        "SHEIN"
+      ],
+      "decoupling_stages": [
+        "Choose"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_20",
+      "name_zh": "保證可用性模式",
+      "name_en": "Guaranteed Availability",
+      "dimension": "Who",
+      "core_concept": "保證產品或服務的零停機時間與最高可用性，任何中斷由企業承擔賠償。",
+      "representative_companies": [
+        "Rolls-Royce (Power by the Hour 航空引擎)"
+      ],
+      "decoupling_stages": [
+        "Use",
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_37",
+      "name_zh": "P2P模式",
+      "name_en": "Peer to Peer",
+      "dimension": "Who",
+      "core_concept": "建構平台讓個人直接與個人交易閒置資產、資金或服務，去中心化中間機構。",
+      "representative_companies": [
+        "Airbnb",
+        "eBay",
+        "Etsy",
+        "LendingClub"
+      ],
+      "decoupling_stages": [
+        "Choose"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_49",
+      "name_zh": "超市模式",
+      "name_en": "Supermarket",
+      "dimension": "Who",
+      "core_concept": "在單一零售場域內提供極其豐富多樣的產品選擇，以低價與便利吸引大眾消費者一次購足。",
+      "representative_companies": [
+        "Walmart",
+        "家樂福"
+      ],
+      "decoupling_stages": [
+        "Choose",
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_50",
+      "name_zh": "以窮人為目標的商業模式",
+      "name_en": "Target the Poor",
+      "dimension": "Who",
+      "core_concept": "專注於全球收入金字塔底層 (Bottom of the Pyramid, BOP) 的幾十億人口，提供極低單價、單包裝的負擔得起產品。",
+      "representative_companies": [
+        "Grameen Bank (鄉村銀行微型貸款)",
+        "聯合利華單包裝洗髮精"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [
+          "PAT_53"
+        ],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_52",
+      "name_zh": "雙邊市場模式",
+      "name_en": "Two-Sided Market",
+      "dimension": "Who",
+      "core_concept": "連接兩個或多個獨立但相互依賴的顧客群體，透過跨邊網路效應 (Network Effects) 創造價值。",
+      "representative_companies": [
+        "Uber",
+        "Credit Cards (Visa)",
+        "Airbnb"
+      ],
+      "decoupling_stages": [
+        "Choose"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    },
+    {
+      "pat_id": "PAT_44",
+      "name_zh": "逆向創新模式",
+      "name_en": "Reverse Innovation",
+      "dimension": "Who",
+      "core_concept": "首先在新興市場或開發中國家開發低成本、簡易耐用的產品，隨後將該產品反向引入成熟已開發國家市場。",
+      "representative_companies": [
+        "GE (可攜式超音波儀器)"
+      ],
+      "decoupling_stages": [
+        "Pay"
+      ],
+      "edges": {
+        "combines_well_with": [],
+        "opposite_to": [],
+        "evolved_from": []
+      }
+    }
+  ]
+}
