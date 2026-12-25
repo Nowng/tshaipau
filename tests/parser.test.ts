@@ -27,9 +27,12 @@ type GassmannPattern = {
 };
 
 let data: { patterns: GassmannPattern[] };
+let jsonBeforeCli = "";
 
 beforeAll(() => {
-  // 產生器須可重入（idempotent）：先跑一次 CLI 產生 JSON，再斷言其內容。
+  // 漂移防護：CLI 執行前先擷取已提交 JSON 的位元組，供冪等測試比對。
+  jsonBeforeCli = readFileSync(dataPath, "utf8");
+  // 產生器須可重入（idempotent）：跑一次 CLI 產生 JSON，再斷言其內容。
   execFileSync(process.execPath, [scriptPath], { cwd: repoRoot, stdio: "pipe" });
   data = JSON.parse(readFileSync(dataPath, "utf8")) as { patterns: GassmannPattern[] };
 });
@@ -118,6 +121,10 @@ describe("parse-gassmann55 產生資料", () => {
     expect(byId.get("PAT_18")?.decoupling_stages).toContain("Evaluate");
     expect(byId.get("PAT_18")?.decoupling_stages).toContain("Pay");
   });
+
+  it("CLI 冪等且與已提交 JSON 無漂移：執行後位元組 equals 執行前擷取", () => {
+    expect(readFileSync(dataPath, "utf8")).toBe(jsonBeforeCli);
+  });
 });
 
 describe("parse-gassmann55 純函式 parse()", () => {
@@ -189,13 +196,4 @@ describe("parse-gassmann55 純函式 parse()", () => {
     expect(out.report.unresolved_edges[0].pat_id).toBe("PAT_29");
   });
 
-  it("冪等：同一輸入解析兩次產生相同 JSON", () => {
-    const md = readFileSync(
-      resolve(repoRoot, "ideas", "MCP 專用 55 種經典商業模式知識庫與知識圖譜 (55 Business Model Knowledge Base & Graph).md"),
-      "utf8",
-    );
-    const a = JSON.stringify(parse(md));
-    const b = JSON.stringify(parse(md));
-    expect(a).toBe(b);
-  });
 });

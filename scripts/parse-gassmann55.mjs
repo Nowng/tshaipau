@@ -8,7 +8,7 @@
  * 契約（controller rulings）：
  *  - 導出純函式 `parse(md)` 供測試使用；CLI（讀來源檔 → 寫 JSON → 列印報告）僅在
  *    被直接執行時啟用（import.meta.url vs process.argv[1] 比對）。
- *  - 冪等：相同輸入產生位元組相同的 JSON（确定性鍵序、2 空格縮排）。
+ *  - 冪等：相同輸入產生位元組相同的 JSON（確定性鍵序、2 空格縮排）。
  *  - CVC 價值鏈階段映射為顯式逐 PAT 表（CVC_MAP），非 regex 推測。
  *    階段 enum：Evaluate（試用/評估/比較/決策前）、Choose（選擇/組合/加購/客製）、
  *    Pay（付款/定價/金融/金流）、Use（使用/運行/消費）、Dispose（除役/回收/二手/租賃終端）。
@@ -40,7 +40,7 @@ const EDGE_KEY_BY_TYPE = {
 const SYMMETRIC_EDGE_KEYS = new Set(["combines_well_with", "opposite_to"]);
 
 /**
- * CVC 價值鏈階段映射（逐 PAT 顯式表，依据各卡「核心概念」判斷其拆解的價值鏈階段）。
+ * CVC 價值鏈階段映射（逐 PAT 顯式表，依據各卡「核心概念」判斷其拆解的價值鏈階段）。
  * 每張卡 1–2 個階段；值域限 CVC_STAGES。
  */
 export const CVC_MAP = {
@@ -52,7 +52,7 @@ export const CVC_MAP = {
   PAT_30: ["Choose"], // 大規模客製：使用者選擇組合（Choose）
   PAT_31: ["Choose", "Pay"], // 簡配移除加購選項（Choose）＋最低價格（Pay）
   PAT_47: ["Choose"], // 一站式解決方案組合（Choose）
-  PAT_53: ["Pay"], // 極高價格溢价定位（Pay）
+  PAT_53: ["Pay"], // 極高價格溢價定位（Pay）
   PAT_54: ["Choose"], // 使用者共創/客製設計（Choose）
   PAT_55: ["Choose"], // 合作夥伴選品貼牌（Choose）
   PAT_29: ["Pay"], // 內部資產包裝為獨立產品對外銷售（Pay）
@@ -96,8 +96,8 @@ export const CVC_MAP = {
   PAT_12: ["Choose"], // 直銷直達終端消費者選擇/成交（Choose）
   PAT_13: ["Choose"], // 電子商務線上選購成交（Choose）
   PAT_17: ["Pay"], // 加盟金與持續權利金（Pay）
-  PAT_19: ["Choose"], // 拉動模式：依顧客實際即時訂單选择（Choose）
-  PAT_20: ["Use", "Pay"], // 零停机運行保證（Use）＋中斷賠償風險承担（Pay）
+  PAT_19: ["Choose"], // 拉動模式：依顧客實際即時訂單選擇（Choose）
+  PAT_20: ["Use", "Pay"], // 零停機運行保證（Use）＋中斷賠償風險承擔（Pay）
   PAT_37: ["Choose"], // 平台讓個人之間直接選擇/交易（Choose）
   PAT_44: ["Pay"], // 低成本產品定價（Pay）
   PAT_49: ["Choose", "Pay"], // 一次購足豐富選擇（Choose）＋低價（Pay）
@@ -147,7 +147,7 @@ export function parse(md) {
       continue;
     }
     if (/^#{1,6}\s/.test(line)) {
-      current = null; // 任何標題終止当前卡片區塊
+      current = null; // 任何標題終止當前卡片區塊
       continue;
     }
     if (!current) continue;
@@ -242,7 +242,7 @@ export function parse(md) {
     }
   }
 
-  // —— 對稱修補：CWW/OPP 邊 A 列 B 則補 B 列 A（EVOLVED_FROM 维持方向性）——
+  // —— 對稱修補：CWW/OPP 邊 A 列 B 則補 B 列 A（EVOLVED_FROM 維持方向性）——
   const symmetryRepairs = [];
   const pending = [];
   for (const p of patterns) {
@@ -311,7 +311,7 @@ function main() {
   log(`CVC coverage: ${patterns.length}/${patterns.length} mapped; stages: ${CVC_STAGES.map((s) => `${s}=${stageDist[s] ?? 0}`).join(" ")}`);
   log(`symmetry repairs: ${report.symmetry_repairs.length}`);
   for (const r of report.symmetry_repairs) {
-    log(`  - ${r.pat_id}.${r.edge_key} += ${r.target}`);
+    log(`  - ${r.target}.${r.edge_key} += ${r.pat_id} (repaired from ${r.pat_id} declaration)`);
   }
   log(`unresolved edges (dropped from JSON): ${report.unresolved_edges.length}`);
   for (const u of report.unresolved_edges) {
