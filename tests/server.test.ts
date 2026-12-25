@@ -31,7 +31,7 @@ describe("bm-orchestrator-server skeleton", () => {
     );
 
     expect(result.serverInfo.name).toBe("bm-orchestrator-server");
-    expect(result.serverInfo.version).toBe("1.0.0");
+    expect(result.serverInfo.version).toBe("1.1.0");
 
     await client.close();
     await server.close();

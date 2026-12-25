@@ -33,7 +33,7 @@ import { registerPrompts } from "./handlers/prompts.js";
 export function createServer(): McpServer {
   const server = new McpServer({
     name: "bm-orchestrator-server",
-    version: "1.0.0"
+    version: "1.1.0"
   });
   registerCanvasTools(server);
   registerPatternTools(server);
