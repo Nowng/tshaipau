@@ -2,7 +2,7 @@
 id: bm-req-v11-batch-update
 type: requirement
 ears: event
-status: generated
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.9
@@ -16,7 +16,7 @@ sources:
   - path: docs/superpowers/plans/2026-12-25-v1.1-polish.md
     startLine: 1
     endLine: 172
-    digest: sha256:b903d87476bfd37e88d4ddd49807425d517ab4efe24501f4cadd2db3e7ebbd68
+    digest: sha256:e0b92daaa62f88f174d9ed63062f6b727d370ecfca17e7f2a02cd50d8966bdb2
     certainty: static
 edges:
   - type: related_to
@@ -26,5 +26,17 @@ review:
     by: agent
     action: create
     note: "v1.1 polish: Task 1 scope node (batch write-back)"
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 1 writeback: implemented applyBatchDiff in
+      src/engine/canvas_manager.ts + diffs param in bm_canvas_update_block,
+      commit ed5490b; review Approved 0C/0I/8M (all minors fixed/waived); plan
+      digest refreshed after plan:83 amendment."
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 1 writeback confirmed: applyBatchDiff + diffs param; commit ed5490b;
+      suite green; review Approved 0C/0I/8M."
 ---
 

@@ -2,7 +2,7 @@
 id: bm-req-v11-html-report
 type: requirement
 ears: event
-status: generated
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.9
@@ -16,7 +16,7 @@ sources:
   - path: docs/superpowers/plans/2026-12-25-v1.1-polish.md
     startLine: 1
     endLine: 172
-    digest: sha256:b903d87476bfd37e88d4ddd49807425d517ab4efe24501f4cadd2db3e7ebbd68
+    digest: sha256:e0b92daaa62f88f174d9ed63062f6b727d370ecfca17e7f2a02cd50d8966bdb2
     certainty: static
 edges:
   - type: related_to
@@ -26,5 +26,19 @@ review:
     by: agent
     action: create
     note: "v1.1 polish: Task 4 scope node (HTML report)"
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 4 writeback: src/engine/report_html.ts pure
+      generateReportHtml/finalizeReport + ReportState in session.ts +
+      registerReportTools (17 tools), commit 30de574; 343/343 green; review
+      Approved 0C/0I/3M; M1 (double-finalize re-stamps finalized_at) carried to
+      Task 6 docs note."
+  - at: 2026-12-25
+    by: agent
+    action: transition
+    note: "Task 4 writeback confirmed: bm_report_generate/finalize single-file HTML
+      with embedded SVG; commit 30de574; 343/343 green; review Approved
+      0C/0I/3M."
 ---
 
