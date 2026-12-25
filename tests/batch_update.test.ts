@@ -90,7 +90,7 @@ describe("applyBatchDiff (engine)", () => {
     canvas.metadata.updated_at = before;
     const result = applyBatchDiff(canvas, [
       { block_name: "CHANNELS", action: "REMOVE", items: [{ id: "c1", text: "" }] },
-      { block_name: "KEY_PARTNERS", action: "REPLACE_ALL", items: [{ text: "新伙伴" }] }
+      { block_name: "KEY_PARTNERS", action: "REPLACE_ALL", items: [{ text: "新夥伴" }] }
     ]);
     expect(result.CHANNELS.map((i) => i.id)).toEqual(["c2"]);
     expect(result.KEY_PARTNERS).toHaveLength(1);
