@@ -1,11 +1,29 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { registerCanvasTools } from "./handlers/tools.js";
+import {
+  registerCanvasTools,
+  registerPatternTools,
+  registerRecombinationTools,
+  registerSimulatorTools,
+  registerSimulationTools,
+  registerHypothesisTools
+} from "./handlers/tools.js";
+import { registerPrompts } from "./handlers/prompts.js";
 
 /**
  * Creates the bm-orchestrator MCP server.
  *
- * Later tasks register handlers (patterns, simulation, etc.)
- * on the returned instance. Canvas tools (Task 3) are registered here.
+ * Task 9 wires every tool group and the prompt set:
+ *   - registerCanvasTools        → bm_canvas_create, bm_canvas_update_block
+ *   - registerPatternTools       → bm_pattern_search
+ *   - registerRecombinationTools → bm_pattern_recombine, bm_decoupling_analysis,
+ *                                  bm_epicenter_ideation
+ *   - registerSimulatorTools     → bm_scenario_stress_test, bm_financial_simulator
+ *   - registerSimulationTools    → bm_simulation_run, bm_sensitivity_analysis,
+ *                                  bm_simulation_feedback_loop
+ *   - registerHypothesisTools    → bm_hypothesis_matrix, bm_storyboard_narrative
+ *   - registerPrompts            → bm_workshop_facilitator, bm_disruption_audit,
+ *                                  bm_pivot_strategy
+ * Total: 13 tools + 3 prompts.
  */
 export function createServer(): McpServer {
   const server = new McpServer({
@@ -13,5 +31,11 @@ export function createServer(): McpServer {
     version: "1.0.0"
   });
   registerCanvasTools(server);
+  registerPatternTools(server);
+  registerRecombinationTools(server);
+  registerSimulatorTools(server);
+  registerSimulationTools(server);
+  registerHypothesisTools(server);
+  registerPrompts(server);
   return server;
 }
