@@ -5,19 +5,13 @@ ears: optional
 status: confirmed
 nature: technical
 origin: inferred
-confidence: 0.6
-title: 對齊決策：壓力測試情境 enum 命名統一
+confidence: 0.9
+title: 對齊決策：壓力測試情境 enum 命名統一（終版：第三組 UPPER_SNAKE_CASE）
 sources:
   - path: ideas/商業模式 MCP 伺服器開發規格書 (v1.0.0 Spec).md
     startLine: 216
     endLine: 232
     digest: sha256:1ce82b508592176dbe545726b245ef20ca51688d436c79d33e076159c486c113
-    certainty: static
-  - path: ideas/MCP 專用商業模式創新與動態演化引擎 (Innovation Mechanics, Recombination &
-      Stress-Testing).md
-    startLine: 45
-    endLine: 61
-    digest: sha256:27d016730a3c7641a46f6895a4d2225485a50a7d1a265763ddea89fc7caafe55
     certainty: static
 edges: []
 review:
@@ -35,5 +29,24 @@ review:
     action: transition
     note: 決策 3＝加：情境命名以 Spec 為準，enum 加入第 6 值 Decoupling_Attack（共 6 值）。已更新至
       bm-req-tool-stress。
+  - at: 2026-12-25
+    by: agent
+    action: note
+    note: 2026-12-25 實作偏離記錄（Task 6 review O-1）：程式碼實際
+      enum（src/schema/bm_schemas.ts:41-47）為 Market_Collapse / Regulatory_Shock /
+      Tech_Disruption / Cost_Explosion / Competitor_Blitz /
+      Decoupling_Attack，與本決策「情境命名以 Spec 為準」（Competitor_Price_War /
+      Supply_Chain_Disruption / Customer_Churn_Spike / Regulatory_Ban /
+      Free_Substitute + Decoupling_Attack）不一致。此偏離源自 Task 2（commit 0ac0349）並經
+      task-2-review.md 接受、tests/schema.test.ts pin 住。待使用者裁决：改程式對齊
+      spec，或修訂本決策記錄現行命名。
+  - at: 2026-12-25
+    by: sensei
+    action: note
+    note: 採用上級 agent 最佳實踐建議第三組命名（UPPER_SNAKE_CASE 六值），取代 Spec 原命名與 Task 2 舊命名。O-1
+      closed。
+  - at: 2026-12-25
+    by: agent
+    action: edit
 ---
 
