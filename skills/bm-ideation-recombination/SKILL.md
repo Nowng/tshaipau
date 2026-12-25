@@ -6,7 +6,7 @@ description: Use when breaking industry orthodoxy and generating alternative bus
 # Ideation & Pattern Recombination Skill (震央發想與模式重組)
 
 **Stage 適用階段**: Stage 2 — Ideation & Prototyping (震央發想與原型構建)
-**Tools**: `bm_epicenter_ideation`, `bm_pattern_browse`, `bm_pattern_search`, `bm_pattern_neighbors`, `bm_pattern_recombine`, `bm_canvas_update_block`
+**Tools**: `bm_epicenter_ideation`, `bm_pattern_browse`, `bm_pattern_search`, `bm_pattern_neighbors`, `bm_pattern_recombine`, `bm_canvas_update_block`, `bm_report_generate`, `bm_report_finalize`
 
 ## Workflow SOP
 
@@ -50,7 +50,27 @@ You must present **3 distinct prototypes** for comparison:
 | Option C: Asset-light (極限輕量型) | Strip KR/KA | Operate entirely through KP and open source (開源) |
 
 Use `bm_canvas_update_block` to write the chosen prototype into the canvas (mind the 4001 coherence rules).
-Each `proposed_canvas_diffs` item returned by `bm_pattern_recombine` is already shaped as `bm_canvas_update_block` input (`block_name` + `items`) — write them back one by one, no conversion needed.
+Each `proposed_canvas_diffs` item returned by `bm_pattern_recombine` is already shaped as an element of the `diffs` array — pass the whole array straight through in **batch mode** (`diffs`, 1–5 items; each `{block_name, action, items}`), no conversion needed:
+
+```jsonc
+{ "tool": "bm_canvas_update_block",
+  "args": { "session_handle": "…",
+            "diffs": [
+              { "block_name": "VALUE_PROPOSITION", "action": "ADD", "items": [{ "text": "…" }] },
+              { "block_name": "REVENUE_STREAMS",  "action": "ADD", "items": [{ "text": "…" }] }
+            ] } }
+```
+
+Batch mode is **atomic** (原子性): if any item fails — including a 4001 coherence violation — the entire canvas rolls back to its pre-batch state. `diffs` and the single-block mode (`block_name`/`action`/`items`) are mutually exclusive; do not send both.
+
+### Step 5: Report output (報告出稿)
+
+When the prototype canvas is settled, produce a deliverable report:
+
+1. Call `bm_report_generate` (`session_handle`) → single-file HTML with embedded nine-block SVG, inline styles, 繁中 labels, A4 print-ready. Each generation bumps `version` by 1; returns `{ status, version, generated_at, html }`.
+2. Call `bm_report_finalize` (`session_handle`) to lock the report → `{ status, version, finalized_at }`. After finalize, `bm_report_generate` returns **4001**; finalizing without a prior generate also returns **4001**.
+
+**Caveat:** the finalize lock is not idempotent-guarded — calling `bm_report_finalize` twice **re-stamps `finalized_at`** with the second call's time. Call it once, when the report is truly final.
 
 ## Guardrails (守則)
 

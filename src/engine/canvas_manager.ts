@@ -203,3 +203,41 @@ export function updateBlock(
     throw new ToolError(4001, "Canvas_Logic_Conflict");
   }
 }
+
+/** One batch write-back entry (v1.1 Task 1) — mirrors canvasDiffSchema. */
+export interface CanvasDiff {
+  block_name: BLOCK_KEY;
+  action: CANVAS_ACTION;
+  items: CanvasItem[];
+}
+
+/**
+ * Atomically apply 1–5 diffs to the canvas in a single call (v1.1 Task 1).
+ *
+ * Each diff is delegated to updateBlock (which does its own per-diff
+ * rollback and integrity audit). If ANY diff fails — including a mid-batch
+ * integrity-rule violation (4001) or a REMOVE of a nonexistent id — the
+ * ENTIRE canvas is restored to its pre-batch snapshot (blocks AND
+ * metadata.updated_at), so partial writes never become observable. Returns
+ * the full post-batch blocks record as a defensive deep copy, so callers
+ * cannot mutate the canvas through the returned value.
+ */
+export function applyBatchDiff(canvas: Canvas, diffs: CanvasDiff[]): Record<BLOCK_KEY, CanvasItem[]> {
+  const snapshot = cloneBlocks(canvas.blocks);
+  const previousUpdatedAt = canvas.metadata.updated_at;
+
+  try {
+    for (const diff of diffs) {
+      updateBlock(canvas, diff.block_name, diff.action, diff.items);
+    }
+    return cloneBlocks(canvas.blocks);
+  } catch (err) {
+    // Whole-batch rollback: undo everything updateBlock already applied.
+    canvas.blocks = snapshot;
+    canvas.metadata.updated_at = previousUpdatedAt;
+    if (err instanceof ToolError) {
+      throw err;
+    }
+    throw new ToolError(4001, "Canvas_Logic_Conflict");
+  }
+}

@@ -10,10 +10,22 @@ export interface Canvas {
   blocks: Record<BLOCK_KEY, CanvasItem[]>;
 }
 
+/** v1.1 Task 4: state of the single-file HTML report for a session. */
+export interface ReportState {
+  version: number;
+  generated_at: string;
+  finalized: boolean;
+  finalized_at: string | null;
+  html: string;
+}
+
 export interface SessionState {
   handle: string;
   createdAt: number;
   canvas: Canvas | null;
+  /** Additive (v1.1 Task 4): the latest generated report, if any. Sessions
+   *  that never generated a report simply do not carry this field. */
+  report?: ReportState;
 }
 
 /** Spec §三: TTL 24h; "more than 24h without activity" is expired. */

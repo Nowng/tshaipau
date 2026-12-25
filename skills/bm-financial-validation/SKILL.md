@@ -27,6 +27,13 @@ Call `bm_simulation_run` (`cac`, `arpu`, `monthly_churn_rate`, `fixed_opex_month
 `starting_cash`; optional `months`, default 36, and `initial_customers`). Stateless tool — no session needed.
 Outputs monthly acquisition, churn, MRR and cash balance, a unit-economics verdict, and the **first negative-cash month** (首個轉負月份).
 
+**Fundraising milestone read-out (融資里程碑判讀, v1.1):** the waterline (融資水位) is 3 months of fixed opex (`FUNDRAISING_RESERVE_MONTHS` × monthly opex).
+
+- `recommended_fundraising_month` — the 1-based month where cash balance first falls **below** the waterline; `null` when never triggered. **The scan starts at the END of month 1** (post-flow check): a session already below the waterline at t=0 (after the launch-cohort acquisition deduction) but ≥ 0 does not trigger it — month 0 is outside the scan range; if cash later recovers above the waterline, the field may stay `null`.
+- `insolvent_at_launch` (期初即破產) — `true` when starting cash minus the launch-cohort acquisition cost is already negative at t=0.
+
+Coach the user to start fundraising **before** the recommended month, and treat `insolvent_at_launch: true` as an immediate redesign signal (re-price, cut opex, or re-scope the launch cohort).
+
 ### Step 3: Monte Carlo risk simulation & tornado analysis (蒙地卡羅風險模擬與龍捲風分析)
 
 Call `bm_sensitivity_analysis` (`variable_ranges` must include both `cac` and `churn` ranges,
