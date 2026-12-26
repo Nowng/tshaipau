@@ -91,9 +91,15 @@ export function listSnapshots(session: SessionState): SnapshotState[] {
   return Object.values(session.snapshots ?? {});
 }
 
-/** The snapshot stored under `label`, or undefined when absent. */
+/** The snapshot stored under `label`, or undefined when absent. The
+ *  Object.hasOwn guard keeps prototype-chain labels ("toString",
+ *  "constructor", "__proto__", …) from resolving to inherited members —
+ *  they are reported as absent, never silently "found". */
 export function getSnapshot(session: SessionState, label: string): SnapshotState | undefined {
-  return session.snapshots?.[label];
+  if (session.snapshots === undefined || !Object.hasOwn(session.snapshots, label)) {
+    return undefined;
+  }
+  return session.snapshots[label];
 }
 
 /** Store `snapshot` under its label, overwriting any snapshot with the same
@@ -102,5 +108,13 @@ export function setSnapshot(session: SessionState, snapshot: SnapshotState): voi
   if (session.snapshots === undefined) {
     session.snapshots = {};
   }
-  session.snapshots[snapshot.label] = snapshot;
+  // defineProperty instead of plain assignment: a label of "__proto__" would
+  // otherwise trigger Object.prototype's __proto__ setter and mutate the map's
+  // prototype instead of storing the snapshot as an own key.
+  Object.defineProperty(session.snapshots, snapshot.label, {
+    value: snapshot,
+    writable: true,
+    enumerable: true,
+    configurable: true
+  });
 }

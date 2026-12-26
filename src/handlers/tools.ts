@@ -53,6 +53,7 @@ import { finalizeReport, generateReportHtml } from "../engine/report_html.js";
 import {
   createSession,
   getSession,
+  getSnapshot,
   isExpired,
   setSnapshot,
   touchSession,
@@ -308,7 +309,11 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
         // Expired or never-canvas session: 4003 per plan error table.
         throw new ToolError(4003, "Session_Expired");
       }
-      const snapshot = session.snapshots?.[input.snapshot_label];
+      // getSnapshot guards with Object.hasOwn, so prototype-chain labels
+      // ("toString", "constructor", …) resolve to undefined instead of an
+      // inherited member — rollback of a label that was never successfully
+      // set fails cleanly with 4002 instead of corrupting the canvas.
+      const snapshot = getSnapshot(session, input.snapshot_label);
       if (!snapshot) {
         // Unknown label: 4002 with the Snapshot_NotFound message (no new
         // error codes — reuses the canvas tools' not-found shape).

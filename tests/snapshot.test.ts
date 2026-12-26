@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { InitializeResultSchema } from "@modelcontextprotocol/sdk/types.js";
-import { createSession, getSession } from "../src/engine/session.js";
+import { createSession, getSession, listSnapshots } from "../src/engine/session.js";
 import { createServer } from "../src/server.js";
 
 const BOGUS_HANDLE = "bmsess_00000000-0000-4000-8000-000000000000";
@@ -201,6 +201,21 @@ describe("bm_canvas_snapshot", () => {
     await client.close();
     await server.close();
   });
+
+  it("expired session handle surfaces JSON-RPC error 4003", async () => {
+    const { server, client } = await connectTestClient();
+    const handle = await newCanvasHandle(client);
+    // Same TTL rewind pattern as the simulation-cache expiry test below.
+    getSession(handle)!.createdAt -= DAY_MS + 1000;
+    await expect(
+      client.callTool({
+        name: "bm_canvas_snapshot",
+        arguments: { session_handle: handle, snapshot_label: "v1" }
+      })
+    ).rejects.toMatchObject({ code: 4003 });
+    await client.close();
+    await server.close();
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -352,6 +367,113 @@ describe("bm_canvas_rollback", () => {
         arguments: { session_handle: BOGUS_HANDLE, snapshot_label: "v1" }
       })
     ).rejects.toMatchObject({ code: 4003 });
+    await client.close();
+    await server.close();
+  });
+
+  it("expired session handle surfaces JSON-RPC error 4003 even with a stored snapshot", async () => {
+    const { server, client } = await connectTestClient();
+    const handle = await newCanvasHandle(client);
+    await client.callTool({
+      name: "bm_canvas_snapshot",
+      arguments: { session_handle: handle, snapshot_label: "v1" }
+    });
+    getSession(handle)!.createdAt -= DAY_MS + 1000;
+    await expect(
+      client.callTool({
+        name: "bm_canvas_rollback",
+        arguments: { session_handle: handle, snapshot_label: "v1" }
+      })
+    ).rejects.toMatchObject({ code: 4003 });
+    await client.close();
+    await server.close();
+  });
+
+  it("rejects prototype-chain labels (toString/constructor/__proto__) with 4002 and leaves the canvas intact", async () => {
+    const { server, client } = await connectTestClient();
+    const handle = await newCanvasHandle(client);
+    await client.callTool({
+      name: "bm_canvas_update_block",
+      arguments: {
+        session_handle: handle,
+        block_name: "CHANNELS",
+        action: "ADD",
+        items: [{ text: "官網" }]
+      }
+    });
+    await client.callTool({
+      name: "bm_canvas_snapshot",
+      arguments: { session_handle: handle, snapshot_label: "v1" }
+    });
+    // Drift the canvas so a bogus "restore" would be observable.
+    await client.callTool({
+      name: "bm_canvas_update_block",
+      arguments: {
+        session_handle: handle,
+        block_name: "CHANNELS",
+        action: "REPLACE_ALL",
+        items: [{ text: "偏離內容" }]
+      }
+    });
+    // These labels resolve to inherited Object.prototype members, never to a
+    // real snapshot — every one must be rejected with 4002, not "restored".
+    for (const label of ["toString", "constructor", "__proto__"]) {
+      await expect(
+        client.callTool({
+          name: "bm_canvas_rollback",
+          arguments: { session_handle: handle, snapshot_label: label }
+        })
+      ).rejects.toMatchObject({ code: 4002 });
+    }
+    const session = getSession(handle)!;
+    // No structuredClone(undefined) corruption: the drifted canvas stands.
+    expect(session.canvas!.blocks.CHANNELS).toHaveLength(1);
+    expect(session.canvas!.blocks.CHANNELS[0].text).toBe("偏離內容");
+    // The real snapshot is untouched and still the only stored one.
+    expect(listSnapshots(session).map((s) => s.label)).toEqual(["v1"]);
+    await client.close();
+    await server.close();
+  });
+
+  it("stores a '__proto__' label as an own key and round-trips through rollback", async () => {
+    const { server, client } = await connectTestClient();
+    const handle = await newCanvasHandle(client);
+    await client.callTool({
+      name: "bm_canvas_update_block",
+      arguments: {
+        session_handle: handle,
+        block_name: "CHANNELS",
+        action: "ADD",
+        items: [{ text: "官網" }]
+      }
+    });
+    const created = await client.callTool({
+      name: "bm_canvas_snapshot",
+      arguments: { session_handle: handle, snapshot_label: "__proto__" }
+    });
+    expect(structured(created).status).toBe("SNAPSHOT_CREATED");
+    const session = getSession(handle)!;
+    // The snapshot must be an OWN key of the map — a plain assignment would
+    // hit Object.prototype's __proto__ setter and pollute the prototype.
+    expect(Object.hasOwn(session.snapshots!, "__proto__")).toBe(true);
+    expect(Object.getPrototypeOf(session.snapshots!)).toBe(Object.prototype);
+    expect(listSnapshots(session).map((s) => s.label)).toEqual(["__proto__"]);
+    // Drift, then roll back from the "__proto__"-labelled snapshot.
+    await client.callTool({
+      name: "bm_canvas_update_block",
+      arguments: {
+        session_handle: handle,
+        block_name: "CHANNELS",
+        action: "REPLACE_ALL",
+        items: [{ text: "偏離內容" }]
+      }
+    });
+    const result = await client.callTool({
+      name: "bm_canvas_rollback",
+      arguments: { session_handle: handle, snapshot_label: "__proto__" }
+    });
+    expect(structured(result).status).toBe("CANVAS_RESTORED");
+    expect(getSession(handle)!.canvas!.blocks.CHANNELS[0].text).toBe("官網");
     await client.close();
     await server.close();
   });
