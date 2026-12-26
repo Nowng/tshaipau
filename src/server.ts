@@ -14,7 +14,8 @@ import {
   registerHypothesisTools,
   registerCanvasRenderTools,
   registerReportTools,
-  registerCompositeStressTools
+  registerCompositeStressTools,
+  registerMultiRevenueTools
 } from "./handlers/tools.js";
 import { registerPrompts } from "./handlers/prompts.js";
 import { getSession, listSessions } from "./engine/session.js";
@@ -40,9 +41,10 @@ import {
  *   - registerReportTools        → bm_report_generate, bm_report_finalize
  *   - registerCompositeStressTools → bm_composite_stress_test (v1.2 Task 4)
  *                                  (v1.1 Task 4)
+ *   - registerMultiRevenueTools  → bm_multi_revenue_simulation (v1.2 Task 5)
  *   - registerPrompts            → bm_workshop_facilitator, bm_disruption_audit,
  *                                  bm_pivot_strategy, bm_pattern_browse
- * Total: 17 tools + 4 prompts.
+ * Total: 21 tools + 4 prompts.
  *
  * v1.2 Task 3 adds native MCP resources (not counted as tools): per live
  * session, canvas svg/json snapshots and — only when one exists — the latest
@@ -64,6 +66,7 @@ export function createServer(): McpServer {
   registerCanvasRenderTools(server);
   registerReportTools(server);
   registerCompositeStressTools(server);
+  registerMultiRevenueTools(server);
   registerPrompts(server);
 
   // v1.2 Task 3: native MCP resources. Declare the capability so clients see

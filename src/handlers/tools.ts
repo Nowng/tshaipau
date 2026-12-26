@@ -73,6 +73,7 @@ import {
   runSimulation,
   sensitivityAnalysis
 } from "../engine/monte_carlo.js";
+import { multiRevenueSimulation } from "../engine/revenue_streams.js";
 import {
   BLOCK_KEYS,
   canvasCreateInput,
@@ -85,6 +86,7 @@ import {
   feedbackLoopInput,
   financialSimulatorInput,
   hypothesisMatrixInput,
+  multiRevenueInput,
   patternNeighborsInput,
   patternRecombineInput,
   patternSearchInput,
@@ -860,7 +862,9 @@ export function registerCompositeStressTools(
       // on top; the engine decides quantitative vs degraded by completeness.
       const merged: Partial<Record<(typeof COMPOSITE_BASELINE_KEYS)[number], number>> = {};
       const cached = session.last_simulation_params;
-      if (cached !== undefined) {
+      // v1.2 Task 5: the cache fields hold a union (single-stream |
+      // composite); only the single-stream shape carries the baseline keys.
+      if (cached !== undefined && "cac" in cached) {
         for (const key of COMPOSITE_BASELINE_KEYS) {
           merged[key] = cached[key];
         }
@@ -923,6 +927,47 @@ export function registerCompositeStressTools(
 
       deps.touchSession(input.session_handle);
       return toolResult(payload);
+    }
+  );
+}
+
+/** Minimal deps seam so tests could inject a different session store. */
+export interface MultiRevenueToolDeps {
+  getSession: typeof getSession;
+  touchSession: typeof touchSession;
+}
+
+/**
+ * Register the composite revenue tool (v1.2 Task 5):
+ * bm_multi_revenue_simulation — a shared user pool billed by multiple
+ * simultaneous revenue streams, each with independent churn (Boss Review §3).
+ */
+export function registerMultiRevenueTools(
+  server: McpServer,
+  deps: MultiRevenueToolDeps = { getSession, touchSession }
+): void {
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_multi_revenue_simulation",
+    "複合收益流模擬（v1.2）：以統一用戶池同時執行多條收益流。Launch cohort＝floor(starting_cash × 30% ÷ shared_cac)，期初真實扣除獲客支出；未提供 shared_cac 時為免費成長模式（無付費 cohort，收益皆為 0）。每月新客＝floor(共享池規模 ÷ 12)；共享池以各收益流 monthly_churn_rate 的平均值流失，每條收益流另按自身流失率（未填視為 0）獨立流失其付費基數。SUBSCRIPTION／ADD_ON／PAY_PER_USE 以 arpu × 付費基數計費；PLATFORM_TAKE_RATE 以 gmv_per_user_monthly × take_rate × 付費基數計費，此形態必須同時提供 gmv_per_user_monthly 與 take_rate（缺 → -32602）。收益流至少一條且名稱需唯一；months 預設 36（1–1200）。輸出：blended_metrics（blended_arpu＝末月總收益 ÷ 末月池規模、blended_ltv、overall_ltv_cac_ratio、monthly_gmv_at_month_N；LTV/CAC 無法判定時為 null）、revenue_breakdown_month_N（動態 key，N＝實際月數；與固定別名 revenue_breakdown_final_month 同指末月逐流收益）、first_negative_month、recommended_fundraising_month（水位沿用預設：3 × fixed_opex_monthly；無風險時為 null）。session_handle 必填；未知或過期 session 回傳 4003；成功後將本次參數與結果寫入 session 快取並刷新活躍時間（快取寫入失敗不影響回傳）。",
+    multiRevenueInput,
+    (input) => {
+      const { session_handle, ...params } = input;
+      const session = deps.getSession(session_handle);
+      if (!session || isExpired(session)) {
+        throw new ToolError(4003, "Session_Expired");
+      }
+      const result = multiRevenueSimulation(params);
+      // Cache write is best-effort (brief Step 4): a throwing session store
+      // must never break the tool response.
+      try {
+        session.last_simulation_params = params;
+        session.last_simulation_result = result;
+      } catch {
+        // Swallow: the response below is authoritative.
+      }
+      deps.touchSession(session_handle);
+      return toolResult({ status: "SUCCESS", session_handle, ...result });
     }
   );
 }

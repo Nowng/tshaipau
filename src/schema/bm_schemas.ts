@@ -340,3 +340,39 @@ export const reportFinalizeInput = z.object({
   session_handle: z.string()
 });
 export type ReportFinalizeInput = z.infer<typeof reportFinalizeInput>;
+
+/** v1.2 Task 5 (brief Step 2): one composite revenue stream definition.
+ *  PLATFORM_TAKE_RATE streams must carry both gmv_per_user_monthly and
+ *  take_rate (brief: missing fields ⇒ -32602) — enforced by the refine. */
+export const revenueStreamSchema = z.object({
+  name: z.string().min(1),
+  stream_type: z.enum(["SUBSCRIPTION", "PLATFORM_TAKE_RATE", "ADD_ON", "PAY_PER_USE"]),
+  arpu: z.number().min(0).optional(),
+  gmv_per_user_monthly: z.number().min(0).optional(),
+  take_rate: z.number().min(0).max(1).optional(),
+  monthly_churn_rate: z.number().min(0).max(1).optional()
+}).refine(
+  (stream) =>
+    stream.stream_type !== "PLATFORM_TAKE_RATE" ||
+    (stream.gmv_per_user_monthly !== undefined && stream.take_rate !== undefined),
+  "PLATFORM_TAKE_RATE stream requires gmv_per_user_monthly and take_rate"
+);
+
+/** v1.2 Task 5 (brief Step 2): bm_multi_revenue_simulation input. */
+export const multiRevenueInput = z.object({
+  session_handle: z.string(),
+  starting_cash: z.number().positive(),
+  fixed_opex_monthly: z.number().min(0),
+  months: z.number().int().min(1).max(1200).default(36),
+  shared_cac: z.number().positive().optional(),
+  revenue_streams: z
+    .array(revenueStreamSchema)
+    .min(1)
+    .refine(
+      (streams) => new Set(streams.map((s) => s.name)).size === streams.length,
+      "revenue stream names must be unique"
+    )
+});
+
+export type RevenueStreamInput = z.infer<typeof revenueStreamSchema>;
+export type MultiRevenueInput = z.infer<typeof multiRevenueInput>;

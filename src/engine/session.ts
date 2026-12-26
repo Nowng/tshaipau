@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { BLOCK_KEY, CanvasItem } from "../schema/bm_schemas.js";
 import type { SimulationRunParams, SimulationRunResult } from "./monte_carlo.js";
+import type { MultiRevenueInput, MultiRevenueResult } from "./revenue_streams.js";
 
 /** Canvas shape owned here so the session store can type its state without
  *  importing canvas_manager (which depends on session); Task 3 refines as needed. */
@@ -42,11 +43,13 @@ export interface SessionState {
   report?: ReportState;
   /** Additive (v1.2 Task 2): named canvas snapshots, keyed by label. */
   snapshots?: Record<string, SnapshotState>;
-  /** Additive (v1.2 Task 2): the last successful bm_simulation_run params
+  /** Additive (v1.2 Task 2): the last successful cached-simulation params
    *  and result for this session. Written only when the call carries a
-   *  session_handle; absent on sessions that never ran a cached simulation. */
-  last_simulation_params?: SimulationRunParams;
-  last_simulation_result?: SimulationRunResult;
+   *  session_handle; absent on sessions that never ran a cached simulation.
+   *  v1.2 Task 5 (brief Step 4): widened to a union — bm_multi_revenue_simulation
+   *  writes its composite shapes into the same fields. */
+  last_simulation_params?: SimulationRunParams | MultiRevenueInput;
+  last_simulation_result?: SimulationRunResult | MultiRevenueResult;
 }
 
 /** Spec §三: TTL 24h; "more than 24h without activity" is expired. */
