@@ -3,12 +3,13 @@
  *
  * Drives createServer() through an in-process MCP client (SDK Client +
  * InMemoryTransport) and asserts:
- *   1. tools/list exposes exactly the 21 tools of the plan (13 + Task 2's
+ *   1. tools/list exposes exactly the 22 tools of the plan (13 + Task 2's
  *      bm_pattern_neighbors + v1.1 Task 3's bm_canvas_render + v1.1 Task 4's
  *      bm_report_generate / bm_report_finalize + v1.2 Task 2's
  *      bm_canvas_snapshot / bm_canvas_rollback + v1.2 Task 4's
  *      bm_composite_stress_test + v1.2 Task 5's
- *      bm_multi_revenue_simulation);
+ *      bm_multi_revenue_simulation + v1.2 Task 6's
+ *      bm_pitch_deck_generate);
  *   2. prompts/list exposes the 4 prompts (3 SOP prompts + Task 4's
  *      bm_pattern_browse index);
  *   3. bm_canvas_create → bm_canvas_update_block round-trips;
@@ -45,7 +46,8 @@ const EXPECTED_TOOLS = [
   "bm_report_generate",
   "bm_report_finalize",
   "bm_composite_stress_test",
-  "bm_multi_revenue_simulation"
+  "bm_multi_revenue_simulation",
+  "bm_pitch_deck_generate"
 ];
 
 const EXPECTED_PROMPTS = [
@@ -90,11 +92,11 @@ async function connectE2eClient(): Promise<{ client: Client; server: ReturnType<
 }
 
 describe("e2e: full server wiring (Task 9)", () => {
-  it("tools/list contains exactly the 21 planned tools", async () => {
+  it("tools/list contains exactly the 22 planned tools", async () => {
     const { server, client } = await connectE2eClient();
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name);
-    expect(names).toHaveLength(21);
+    expect(names).toHaveLength(22);
     // Unsorted comparison pins the exact set AND the registration order.
     expect(names).toEqual(EXPECTED_TOOLS);
     // Explicit adjacency (M2): bm_pattern_neighbors is declared right after

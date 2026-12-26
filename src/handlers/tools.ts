@@ -74,6 +74,7 @@ import {
   sensitivityAnalysis
 } from "../engine/monte_carlo.js";
 import { multiRevenueSimulation } from "../engine/revenue_streams.js";
+import { generatePitchDeck } from "../engine/pitch_deck.js";
 import {
   BLOCK_KEYS,
   canvasCreateInput,
@@ -90,6 +91,7 @@ import {
   patternNeighborsInput,
   patternRecombineInput,
   patternSearchInput,
+  pitchDeckInput,
   reportGenerateInput,
   reportFinalizeInput,
   scenarioStressTestInput,
@@ -968,6 +970,47 @@ export function registerMultiRevenueTools(
       }
       deps.touchSession(session_handle);
       return toolResult({ status: "SUCCESS", session_handle, ...result });
+    }
+  );
+}
+
+/** Minimal deps seam so tests could inject a different session store. */
+export interface PitchDeckToolDeps {
+  getSession: typeof getSession;
+  touchSession: typeof touchSession;
+}
+
+/**
+ * Register the pitch deck tool (v1.2 Task 6):
+ * bm_pitch_deck_generate — 10-slide zh-TW pitch outline sourced from the
+ * session canvas blocks, with financial params taken from the explicit
+ * call params → session simulation cache → percentage-only degradation
+ * template priority (Q1 ratification). The server never emits binary
+ * files; pptx_export_ready_data hands off to the agent-side pptx skill.
+ */
+export function registerPitchDeckTools(
+  server: McpServer,
+  deps: PitchDeckToolDeps = { getSession, touchSession }
+): void {
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_pitch_deck_generate",
+    "簡報產生（v1.2 Task 6）：以 session 圖板（9 宮格框架）內容產生 10 頁繁體中文募資簡報大綱（問題與機會、解決方案、市場機會、商業模式、單位經濟、財務預測、市場證據、競爭格局、團隊、資金需求）。財務參數優先序（Q1 核定）：呼叫參數（ask_amount、use_of_funds_breakdown）→ session 模擬快取（bm_simulation_run／bm_multi_revenue_simulation 寫入的 last_simulation_params／last_simulation_result）→ 僅百分比降級模板（附提示：建議先呼叫 bm_simulation_run 執行財務模擬以取得精確數值）。輸出：presentation_title、target_audience（VC_SEED／VC_SERIES_A／ANGEL_INVESTOR／CORPORATE_BOARD，非法值 → -32602）、slides（slide_number、title、key_bullets、source_canvas_blocks、speaker_notes，第 4 頁商業模式附 financial_evidence）、pptx_export_ready_data（recommended_template＝zh-tw-pitch-standard、total_slides）；伺服器端不輸出二進位檔，pptx 由 agent 端 skill 依 export-ready 資料生成。session_handle 必填；未知、過期或尚無圖板的 session 回傳 4003。",
+    pitchDeckInput,
+    (input) => {
+      const { session_handle, ...opts } = input;
+      const session = deps.getSession(session_handle);
+      if (!session || isExpired(session) || session.canvas === null) {
+        // Expired, unknown, or canvas-less session: 4003 per plan error table.
+        throw new ToolError(4003, "Session_Expired");
+      }
+      const deck = generatePitchDeck(session, opts);
+      deps.touchSession(session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        session_handle,
+        ...deck
+      });
     }
   );
 }

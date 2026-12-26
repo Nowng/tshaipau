@@ -228,6 +228,6 @@ describe("e2e: resources over InMemoryTransport", () => {
   it("does not change the tool count (resources are not tools)", async () => {
     const { client } = await connectTestClient();
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(21);
+    expect(tools).toHaveLength(22);
   });
 });

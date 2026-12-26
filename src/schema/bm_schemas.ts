@@ -376,3 +376,21 @@ export const multiRevenueInput = z.object({
 
 export type RevenueStreamInput = z.infer<typeof revenueStreamSchema>;
 export type MultiRevenueInput = z.infer<typeof multiRevenueInput>;
+
+/** v1.2 Task 6 (brief Step 2): pitch deck target audience enum. */
+export const PITCH_DECK_AUDIENCES = [
+  "VC_SEED",
+  "VC_SERIES_A",
+  "ANGEL_INVESTOR",
+  "CORPORATE_BOARD"
+] as const;
+export type PitchDeckAudience = (typeof PITCH_DECK_AUDIENCES)[number];
+
+/** v1.2 Task 6 (brief Step 2): bm_pitch_deck_generate input. */
+export const pitchDeckInput = z.object({
+  session_handle: z.string(),
+  target_audience: z.enum(PITCH_DECK_AUDIENCES),
+  ask_amount: z.number().positive().optional(),
+  use_of_funds_breakdown: z.record(z.string(), z.number()).optional()
+});
+export type PitchDeckInput = z.infer<typeof pitchDeckInput>;
