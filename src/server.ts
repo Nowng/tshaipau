@@ -41,7 +41,6 @@ import {
  *   - registerCanvasRenderTools  → bm_canvas_render (v1.1 Task 3)
  *   - registerReportTools        → bm_report_generate, bm_report_finalize
  *   - registerCompositeStressTools → bm_composite_stress_test (v1.2 Task 4)
- *                                  (v1.1 Task 4)
  *   - registerMultiRevenueTools  → bm_multi_revenue_simulation (v1.2 Task 5)
  *   - registerPitchDeckTools     → bm_pitch_deck_generate (v1.2 Task 6)
  *   - registerPrompts            → bm_workshop_facilitator, bm_disruption_audit,

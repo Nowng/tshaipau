@@ -251,6 +251,27 @@ describe("bm_composite_stress_test tool", () => {
     await server.close();
   });
 
+  it("financial:{} does not masquerade as explicit params (v1.2 hygiene)", async () => {
+    const { client, server } = await connectTestClient();
+    const handle = await newCanvasHandle(client);
+    await client.callTool({
+      name: "bm_simulation_run",
+      arguments: { ...BASE_SIM, session_handle: handle }
+    });
+    const result = await client.callTool({
+      name: "bm_composite_stress_test",
+      arguments: {
+        session_handle: handle,
+        scenarios: [PRICE_WAR_S3, CHURN_S3],
+        financial: {}
+      }
+    });
+    const payload = structured(result);
+    expect(payload.financial_param_source).toBe("session_cache");
+    await client.close();
+    await server.close();
+  });
+
   it("degraded tier without cache or explicit params returns % statements", async () => {
     const { client, server } = await connectTestClient();
     const handle = await newCanvasHandle(client);

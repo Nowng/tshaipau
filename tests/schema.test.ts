@@ -15,6 +15,7 @@ import {
   decouplingAnalysisInput,
   epicenterIdeationInput,
   scenarioStressTestInput,
+  compositeStressInput,
   financialSimulatorInput,
   simulationRunInput,
   sensitivityInput,
@@ -367,6 +368,29 @@ describe("financialSimulatorInput", () => {
   });
 });
 
+describe("compositeStressInput (v1.2 hygiene: finite correlation_multiplier)", () => {
+  const base = {
+    session_handle: "h",
+    scenarios: [
+      { scenario_type: "COMPETITOR_PRICE_WAR", severity: 3 },
+      { scenario_type: "CUSTOMER_CHURN_SPIKE", severity: 3 }
+    ]
+  };
+
+  it("accepts a finite positive correlation_multiplier", () => {
+    expect(
+      compositeStressInput.parse({ ...base, correlation_multiplier: 1.2 })
+        .correlation_multiplier
+    ).toBe(1.2);
+  });
+
+  it("rejects non-finite correlation_multiplier", () => {
+    expect(() =>
+      compositeStressInput.parse({ ...base, correlation_multiplier: Infinity })
+    ).toThrow();
+  });
+});
+
 describe("simulationRunInput", () => {
   const valid = {
     cac: 100,
@@ -432,6 +456,16 @@ describe("simulationRunInput", () => {
     ).toThrow();
     expect(() =>
       simulationRunInput.parse({ ...valid, initial_customers: 1.5 })
+    ).toThrow();
+  });
+
+  it("caps fundraising_warning_months at 1200 (v1.2 final-review hygiene)", () => {
+    expect(
+      simulationRunInput.parse({ ...valid, fundraising_warning_months: 1200 })
+        .fundraising_warning_months
+    ).toBe(1200);
+    expect(() =>
+      simulationRunInput.parse({ ...valid, fundraising_warning_months: 1201 })
     ).toThrow();
   });
 });

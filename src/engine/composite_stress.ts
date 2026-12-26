@@ -290,7 +290,7 @@ function quantitativeRecommendations(
   }
   if (summary.arpu_reduction_pct > 0) {
     recommendations.push(
-      `【收益流 REVENUE_STREAMS】ARPU 受壓約 ${summary.arpu_reduction_pct}%，建議避免跟進價格戰、強化差異化並攪截價格敏感客群轉換。`
+      `【收益流 REVENUE_STREAMS】ARPU 受壓約 ${summary.arpu_reduction_pct}%，建議避免跟進價格戰、強化差異化並攔截價格敏感客群轉換。`
     );
   }
   if (summary.churn_multiplier > 1) {

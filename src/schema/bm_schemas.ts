@@ -211,7 +211,7 @@ export const compositeStressInput = z.object({
     )
     .min(2)
     .max(4),
-  correlation_multiplier: z.number().positive().optional(),
+  correlation_multiplier: z.number().positive().finite().optional(),
   financial: z
     .object({
       starting_cash: z.number().positive().optional(),
@@ -262,7 +262,7 @@ export const simulationRunInput = z.object({
   fundraising_threshold_mode: z
     .literal(["fixed_opex", "total_outflow"])
     .optional(),
-  fundraising_warning_months: z.number().int().min(1).optional()
+  fundraising_warning_months: z.number().int().min(1).max(1200).optional()
 });
 export type SimulationRunInput = z.infer<typeof simulationRunInput>;
 

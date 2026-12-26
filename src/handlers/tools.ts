@@ -871,11 +871,16 @@ export function registerCompositeStressTools(
           merged[key] = cached[key];
         }
       }
+      // An explicit `financial` object only counts as "explicit" when it
+      // actually contributes a baseline value; `financial: {}` must not mask
+      // a cached baseline (final-review hygiene fix).
+      let explicitProvided = false;
       if (input.financial !== undefined) {
         for (const key of COMPOSITE_BASELINE_KEYS) {
           const value = input.financial[key];
           if (value !== undefined) {
             merged[key] = value;
+            explicitProvided = true;
           }
         }
       }
@@ -902,7 +907,7 @@ export function registerCompositeStressTools(
         status: "SUCCESS",
         session_handle: input.session_handle,
         financial_param_source: hasCompleteBaseline
-          ? input.financial !== undefined
+          ? explicitProvided
             ? "explicit"
             : "session_cache"
           : "none",
