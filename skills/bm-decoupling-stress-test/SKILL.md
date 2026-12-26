@@ -6,7 +6,7 @@ description: Use when auditing a business model for vulnerabilities — mapping 
 # Decoupling & Stress-Test Skill (脫鉤破口與極限壓力測試)
 
 **Stage 適用階段**: Stage 3 — Scenarios & Reflect (情境壓力測試與脫鉤審查)
-**Tools**: `bm_decoupling_analysis`, `bm_scenario_stress_test`
+**Tools**: `bm_decoupling_analysis`, `bm_scenario_stress_test`, `bm_composite_stress_test`
 **Role 角色**: Red Team (紅隊) / Decoupling Auditor (脫鉤審查者)
 
 ## Workflow SOP
@@ -42,8 +42,33 @@ Act as the red team: call `bm_scenario_stress_test` (`severity` 1–5, default 3
 
 The tool returns the scenario name, per-block `shocks` scaled by severity, and survival advice. Require the team to revise the canvas (via `bm_canvas_update_block`) against every shock; raise severity and re-run if needed.
 
+### Step 4: Compound stress test (複合壓力測試, v1.2)
+
+Single scenarios test one shock at a time; real crises stack. Call `bm_composite_stress_test`
+(`session_handle` required; `scenarios` 2–4 entries, each `{scenario_type, severity}` with severity a
+required 1–5 integer drawn from the same six types as Step 3; optional `correlation_multiplier`,
+default 1.2) to model a **compound strike**:
+
+- When ≥ 2 scenarios impact the same financial metric, the correlation multiplier compounds their
+  effects (`combined_impact_summary` explains which metrics were hit and by how much).
+- `composite_vulnerability_score` (0–100) plus a graded `vulnerability_level`
+  (LOW / ELEVATED / HIGH / CRITICAL) give the team one number to react to; `impacted_blocks` and
+  `recommendations` list where the canvas breaks and what to change.
+- **Financial parameters follow the ratified priority order**: explicit `financial` params in the call
+  (`starting_cash`, `fixed_opex_monthly`, `cac`, `arpu`, `monthly_churn_rate` — all optional)
+  → the session simulation cache written by `bm_simulation_run` / `bm_multi_revenue_simulation`
+  (`financial_param_source` reports which tier was used) → degraded mode: without any financial basis
+  the tool still returns the % impact narrative and advises running a simulation first.
+- When a complete financial baseline exists, the output additionally carries `stressed_projection`:
+  the post-shock cash trajectory, `first_negative_month` and `recommended_fundraising_month` — feed
+  these back into the fundraising coaching of the `bm-financial-validation` skill.
+
+Coach the user to re-run single scenarios at raised severity against the repaired canvas, and to
+re-composite after major canvas revisions.
+
 ## Guardrails (守則)
 
 - Red-team stance: the goal is to find breaches, not to comfort the team. Every scenario must produce concrete adaptation actions.
 - An unknown session returns **4003 Session_Expired**; rebuild the session and re-run the analysis.
+- `bm_composite_stress_test` needs at least 2 scenarios; a single-scenario stack returns **-32602** — use `bm_scenario_stress_test` for one-off shocks instead.
 - After passing the stress test, hand off to the `bm-financial-validation` skill for financial grounding (財務落地驗證).

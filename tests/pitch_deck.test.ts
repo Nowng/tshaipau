@@ -93,18 +93,18 @@ describe("generatePitchDeck 引擎", () => {
       expect(slide.key_bullets.length).toBeGreaterThanOrEqual(1);
     }
 
-    // slide 4 = Business Model 頁，帶入快取財務證據
+    // slide 4 = Business Model: carries the cached financial evidence
     const s4 = deck.slides[3];
     expect(s4.financial_evidence).toBeDefined();
     expect(s4.financial_evidence!.ltv_cac).toBeCloseTo(2.3, 5);
     expect(s4.financial_evidence!.payback_months).toBeCloseTo(5.3, 5);
 
-    // slide 10 = The Ask 頁，ask_amount 敘事 + speaker_notes
+    // slide 10 = The Ask: ask_amount narrative + speaker_notes
     const s10 = deck.slides[9];
     expect(s10.key_bullets.some((b) => b.includes("1,500 萬"))).toBe(true);
     expect(s10.key_bullets.some((b) => b.includes("40%"))).toBe(true);
     expect(s10.speaker_notes).toBeTruthy();
-    // 快取 runway 敘事（recommended_fundraising_month = 9）
+    // cached runway narrative (recommended_fundraising_month = 9)
     expect(s10.key_bullets.some((b) => b.includes("9"))).toBe(true);
 
     expect(deck.pptx_export_ready_data).toEqual({ recommended_template: "zh-tw-pitch-standard", total_slides: 10 });

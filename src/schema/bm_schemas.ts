@@ -386,11 +386,14 @@ export const PITCH_DECK_AUDIENCES = [
 ] as const;
 export type PitchDeckAudience = (typeof PITCH_DECK_AUDIENCES)[number];
 
-/** v1.2 Task 6 (brief Step 2): bm_pitch_deck_generate input. */
+/** v1.2 Task 6 (brief Step 2): bm_pitch_deck_generate input.
+ *  use_of_funds_breakdown values are non-negative; the engine renders a
+ *  value ≤ 1 as a percentage share and > 1 as an absolute NT$ amount
+ *  (see useOfFundsBullets in src/engine/pitch_deck.ts). */
 export const pitchDeckInput = z.object({
   session_handle: z.string(),
   target_audience: z.enum(PITCH_DECK_AUDIENCES),
   ask_amount: z.number().positive().optional(),
-  use_of_funds_breakdown: z.record(z.string(), z.number()).optional()
+  use_of_funds_breakdown: z.record(z.string(), z.number().nonnegative()).optional()
 });
 export type PitchDeckInput = z.infer<typeof pitchDeckInput>;

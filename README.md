@@ -132,7 +132,7 @@ docker build -t tshaipau .
 
    請將路徑換成實際的絕對路徑。
 
-4. **驗證** — 重啟用戶端後，伺服器應暴露 17 個工具與 4 個 prompts。
+4. **驗證** — 重啟用戶端後，伺服器應暴露 22 個工具、4 個 prompts 與 MCP resources（圖板 SVG／JSON 快照、最新報告）。
 
    可選的煙霧測試：
 
@@ -154,24 +154,29 @@ docker build -t tshaipau .
 
 ## MCP 工具與技能簡介
 
-### 工具（17）
+### 工具（22）
 
 | 工具 | 分組 | 用途 |
 |---|---|---|
 | `bm_canvas_create` | Canvas | 建立圖板會話（9 個空區塊），回傳 `session_handle` 與 `canvas_id`。 |
 | `bm_canvas_update_block` | Canvas | 區塊內新增／全數取代／移除項目（ADD / REPLACE_ALL / REMOVE），強制執行完整性規則（違規回 4001）。v1.1 起支援批次寫回：傳 `diffs`（1–5 筆）一次寫入多個區塊，具原子性——任一筆失敗即整體回滾。 |
+| `bm_canvas_snapshot` | Canvas | v1.2：以命名快照深拷貝整個圖板（同 label 再次快照會覆寫舊快照）；快照存於伺服器記憶體層，**程序重啟即消失**（與 session 同生命週期）。回傳 `snapshot_id` 與各區塊項目數。 |
+| `bm_canvas_rollback` | Canvas | v1.2：以命名快照原子還原圖板；快照保留、可重複回滾，還原後再修改圖板不會汙染快照。未知 `snapshot_label` 回 4002；未知 session 回 4003。 |
 | `bm_pattern_search` | Patterns | 跨庫檢索 21 大清單（biglist21）+ Gassmann 55（gassmann55）雙知識庫，可依 query／category／dimension／CVC 階段／pat_id 過濾（source：biglist21 / gassmann55 / all）；無符合結果回 4002。 |
 | `bm_pattern_neighbors` | Patterns | 查詢某個 Gassmann PAT id 的圖譜關聯鄰居（COMBINES_WELL_WITH 互補 / OPPOSITE_TO 對立），每筆含 {pat_id, name_zh, concept}；未知 id 回 4002。 |
 | `bm_pattern_recombine` | Patterns | 以 Gassmann 90% 重組法則融合 2–3 個基礎模式 → 新混合模型與交叉假說。 |
 | `bm_decoupling_analysis` | Patterns | 顧客價值鏈脫鉤分析（Evaluate→Choose→Pay→Use→Dispose 五階段）、成本聚合、摩擦點建議、最大破口階段。 |
 | `bm_epicenter_ideation` | Ideation | 從五種震央發想，附知識庫模式引用與全部 9 個區塊的提示。 |
 | `bm_scenario_stress_test` | Stress-test | 注入 6 種極端情境之一（severity 1–5）→ 各區塊衝擊與生存建議。 |
+| `bm_composite_stress_test` | Stress-test | v1.2：將 2–4 個情境疊加為複合打擊 → 0–100 綜合脆弱度分數與分級（LOW／ELEVATED／HIGH／CRITICAL）；≥2 個情境影響同一財務指標時套用連鎖反應乘數（預設 1.2）。財務基線優先序：顯式 `financial` 參數 → session 模擬快取 → 降級純百分比敘事；基線完整時輸出壓力後現金投影。 |
 | `bm_financial_simulator` | Financial | 單位經濟：LTV、LTV/CAC、回本期；判定 HEALTHY / UNHEALTHY / INSUFFICIENT_DATA。 |
-| `bm_simulation_run` | Financial | 無狀態 36 個月滾動推演：客群、流失、MRR、現金餘額、首個轉負月份；v1.1 另輸出融資里程碑判讀（`recommended_fundraising_month`、`insolvent_at_launch`，水位＝3 個月固定 OPEX）。 |
+| `bm_simulation_run` | Financial | 36 個月滾動推演：客群、流失、MRR、現金餘額、首個轉負月份；輸出融資里程碑判讀（`recommended_fundraising_month`、`insolvent_at_launch`）。v1.2 起水位可調：`fundraising_threshold_mode`（預設 `fixed_opex`，與 v1.1 行為一致；`total_outflow` 為當月固定 OPEX＋當月獲客支出）與 `fundraising_warning_months`（預設 3，整數 ≥ 1）；可選 `session_handle` 提供時將參數與結果寫入 session 模擬快取。 |
+| `bm_multi_revenue_simulation` | Financial | v1.2：統一用戶池 × 多條收益流同時模擬（SUBSCRIPTION／ADD_ON／PAY_PER_USE／PLATFORM_TAKE_RATE）；各收益流獨立流失、共享池以平均流失率流失。輸出混合指標（`blended_metrics`）、逐月收益分解（動態 key `revenue_breakdown_month_N`）、首個轉負月份與融資里程碑。成功後將參數與結果寫入 session 模擬快取。 |
 | `bm_sensitivity_analysis` | Financial | 無狀態含種子蒙地卡羅模擬：破產風險百分比、P10/P50/P90 現金曲線、龍捲風排序。 |
 | `bm_simulation_feedback_loop` | Financial | 診斷 A/B/C → 圖板區塊的具體調整處方（PLG、鎖入機制、外包、前置費用）。 |
 | `bm_hypothesis_matrix` | Validation | 從稀薄／空白的區塊提煉最脆弱假設 → MVP 實驗矩陣（Desirability / Viability / Feasibility）。 |
 | `bm_storyboard_narrative` | Validation | 圖板 → 故事腳本，支援 Customer_Journey / Investor_Pitch / Internal_Alignment 三種視角。 |
+| `bm_pitch_deck_generate` | Validation | v1.2：以 session 圖板產生 10 頁繁體中文募資簡報大綱（問題與機會 → 資金需求）；財務參數優先序：呼叫參數 → session 模擬快取 → 僅百分比降級模板。輸出 `pptx_export_ready_data` 供 agent 端組裝簡報（伺服器端不輸出二進位檔）。 |
 | `bm_canvas_render` | Canvas | v1.1：將 session 圖板輸出為九宮格 SVG 字串（依區塊完整度著色、每區塊最多顯示前 6 項、文字均經 XML 跳脫），附各區塊項目數 `block_counts`；未知 session 或尚無圖板回 4003。 |
 | `bm_report_generate` | Report | v1.1：將 session 圖板輸出為單一檔案 HTML 報告（內嵌九宮格 SVG、內聯樣式、繁中標籤、A4 友善列印），每次產生版本號加 1；報告完稿後不再生成（回 4001）。 |
 | `bm_report_finalize` | Report | v1.1：鎖定已產生的 HTML 報告（記錄 `finalized_at`）；完稿後不可再生成新版本（回 4001），尚未產生報告時完稿亦回 4001。 |
@@ -193,6 +198,21 @@ docker build -t tshaipau .
 | `bm-ideation-recombination` | 階段二 — 震央發想與模式重組 |
 | `bm-decoupling-stress-test` | 階段三 — 脫鉤審查與壓力測試 |
 | `bm-financial-validation` | 階段四 — 財務模擬與驗證 |
+
+### MCP Resources（v1.2）
+
+除工具外，伺服器原生暴露 MCP resources（`resources/list` + `resources/read`），讓用戶端
+直接讀取圖板與報告快照，無須經過工具呼叫：
+
+| URI | 內容 | 讀取回傳 |
+|---|---|---|
+| `tshaipau://canvas/<handle>/svg` | 會話圖板的九宮格 SVG 快照 | `image/svg+xml` 字串 |
+| `tshaipau://canvas/<handle>/json` | 會話圖板的 JSON 快照 | `application/json` 字串 |
+| `tshaipau://report/<handle>/latest.html` | 會話最新單頁 HTML 報告（僅在已產生報告時列出） | `text/html` 字串 |
+
+清單只列活動（未過期）session：圖板 SVG／JSON 一定出現；報告 URI 僅在該 session 已有
+報告時才出現（不列死連結）。未知 URI、未知 handle、尚無圖板或尚無報告時，伺服器映射
+到 MCP 標準錯誤路徑（InvalidParams）——沿用 SDK 既有的「資源不存在」慣例，不引入新錯誤碼。
 
 ## 使用範例
 
@@ -231,11 +251,17 @@ docker build -t tshaipau .
 
 單位經濟不健康時，反饋閉環會開出圖板處方；假設矩陣則將最脆弱假設轉成 MVP 實驗計畫。
 
-`bm_simulation_run` 的融資里程碑判讀：融資水位＝3 個月固定 OPEX；`recommended_fundraising_month`
+`bm_simulation_run` 的融資里程碑判讀（v1.2 起水位可調）：預警水位＝`fundraising_warning_months`（預設 3）
+× 水位基準；水位基準由 `fundraising_threshold_mode` 決定——`fixed_opex`（預設，＝當月固定 OPEX，
+與 v1.1 行為一致）或 `total_outflow`（＝當月固定 OPEX＋當月獲客支出 `new_customers × cac`；
+launch cohort 期初扣款不進基準）。`recommended_fundraising_month`
 為現金餘額首次低於水位的月份（1-based，未觸發則為 `null`）；`insolvent_at_launch` 標示期初現金
 扣除 launch cohort 獲客投入後是否已為負。注意：**掃描自第 1 個月末起算**——t=0（期初扣除獲客
 投入後）已低於水位但 ≥ 0 的會話不算觸發（t=0 當月不在掃描範圍內）；若其後現金回升至
-水位之上，`recommended_fundraising_month` 可能為 `null`。
+水位之上，`recommended_fundraising_month` 可能為 `null`。v1.2 起可選傳 `session_handle`：
+提供時成功執行後將本次參數與結果快取至該 session（供 `bm_composite_stress_test`、
+`bm_multi_revenue_simulation`、`bm_pitch_deck_generate` 讀取）並刷新活躍時間；未提供時
+完全無狀態、不觸碰任何 session。
 
 ### 4. 圖板視覺化與報告出稿
 
@@ -288,17 +314,125 @@ docker build -t tshaipau .
 `action` + `items`），可整個陣列直傳批次寫回，無須轉接。`diffs`（1–5 筆）與單筆模式的
 `block_name`/`action`/`items` 二選一，不可同時提供。
 
+### 6. 命名快照與回滾（v1.2）
+
+> 「大改圖板前先留一個存檔，改壞了再還原。」
+
+```jsonc
+// 1) 命名快照（深拷貝整個圖板；同 label 再次快照會覆寫舊快照）
+{ "tool": "bm_canvas_snapshot",
+  "args": { "session_handle": "…", "snapshot_label": "pre-pivot",
+            "description": "轉型前的最後版本" } }
+// → { status: "SNAPSHOT_CREATED", snapshot_id, snapshot_label, created_at, block_item_counts }
+
+// 2) 大改圖板後反悔——以命名快照原子還原（快照保留，可重複回滾）
+{ "tool": "bm_canvas_rollback",
+  "args": { "session_handle": "…", "snapshot_label": "pre-pivot" } }
+// → { status: "CANVAS_RESTORED", restored_snapshot_label, restored_at }
+```
+
+注意：快照與 session 同存於伺服器記憶體層（TTL 24 小時），**程序重啟即消失**；需要長期
+留存請改用 `bm_report_generate` 產出 HTML 報告。未知 `snapshot_label` 回 4002；未知 session
+回 4003。
+
+### 7. 複合壓力測試（v1.2）
+
+> 「同時發生價格戰與監管限制，這張圖板撐得住嗎？」
+
+```jsonc
+{
+  "tool": "bm_composite_stress_test",
+  "args": {
+    "session_handle": "…",
+    "scenarios": [
+      { "scenario_type": "COMPETITOR_PRICE_WAR", "severity": 4 },
+      { "scenario_type": "REGULATORY_RESTRICTION", "severity": 3 }
+    ],
+    "financial": { "starting_cash": 500000, "fixed_opex_monthly": 80000,
+                   "cac": 120, "arpu": 30 }
+  }
+}
+```
+
+回傳 `composite_vulnerability_score`（0–100）與分級（LOW／ELEVATED／HIGH／CRITICAL）、
+`combined_impact_summary`（≥2 個情境影響同一財務指標時套用連鎖反應乘數，預設 1.2）、
+`impacted_blocks` 與 `recommendations`。未傳 `financial` 時先讀 session 的模擬快取（由
+`bm_simulation_run` 或 `bm_multi_revenue_simulation` 寫入）；兩者皆無時降級為純百分比影響
+敘事並提示先執行模擬。基線完整時額外輸出 `stressed_projection`（壓力後現金軌跡、
+`first_negative_month`、`recommended_fundraising_month`）。未知 session 回 4003。
+
+### 8. 多收益流模擬（v1.2）
+
+> 「訂閱制之外我們也想試成交抽成與加購銷售，一條用戶池養多條收益流會怎麼樣？」
+
+```jsonc
+{
+  "tool": "bm_multi_revenue_simulation",
+  "args": {
+    "session_handle": "…",
+    "starting_cash": 1000000,
+    "fixed_opex_monthly": 250000,
+    "shared_cac": 150,
+    "months": 24,
+    "revenue_streams": [
+      { "name": "訂閱", "stream_type": "SUBSCRIPTION", "arpu": 30, "monthly_churn_rate": 0.05 },
+      { "name": "成交抽成", "stream_type": "PLATFORM_TAKE_RATE",
+        "gmv_per_user_monthly": 200, "take_rate": 0.1, "monthly_churn_rate": 0.06 },
+      { "name": "加購", "stream_type": "ADD_ON", "arpu": 12 }
+    ]
+  }
+}
+```
+
+統一用戶池：launch cohort＝`floor(starting_cash × 30% ÷ shared_cac)`（未傳 `shared_cac` 則為
+免費成長模式）；每月新客＝`floor(共享池規模 ÷ 12)`。SUBSCRIPTION／ADD_ON／PAY_PER_USE 以
+`arpu × 付費基數`計費，PLATFORM_TAKE_RATE 以 `gmv_per_user_monthly × take_rate × 付費基數`
+計費（此形態必須同時提供 `gmv_per_user_monthly` 與 `take_rate`，缺 → -32602）；各收益流
+按自身流失率獨立流失其付費基數，共享池以各流平均流失率流失。輸出 `blended_metrics`
+（混合 ARPU／LTV／LTV-CAC 比、逐月 GMV）、`revenue_breakdown_month_N`（動態 key，N＝實際
+月數；另附固定別名 `revenue_breakdown_final_month`）、`first_negative_month` 與
+`recommended_fundraising_month`（水位沿用預設 3 × `fixed_opex_monthly`）。成功後參數與結果
+寫入 session 模擬快取；未知或過期 session 回 4003。
+
+### 9. 募資簡報大綱（v1.2）
+
+> 「把這張圖板變成 10 頁 Seed 輪募資簡報大綱。」
+
+```jsonc
+{
+  "tool": "bm_pitch_deck_generate",
+  "args": {
+    "session_handle": "…",
+    "target_audience": "VC_SEED",
+    "ask_amount": 15000000,
+    "use_of_funds_breakdown": { "product": 0.4, "marketing": 0.35, "operations": 0.25 }
+  }
+}
+```
+
+回傳 `presentation_title`、10 頁 `slides`（問題與機會、解決方案、市場機會、商業模式、
+單位經濟、財務預測、市場證據、競爭格局、團隊、資金需求；每頁含 `key_bullets`、
+`source_canvas_blocks`、`speaker_notes`，第 4 頁商業模式附 `financial_evidence`）與
+`pptx_export_ready_data`（`recommended_template: zh-tw-pitch-standard`、`total_slides`）；
+伺服器端不輸出二進位檔，pptx 由 agent 端技能（如 `bm-financial-validation`）依
+export-ready 資料生成。財務參數優先序（Q1 核定）：呼叫參數（`ask_amount`、
+`use_of_funds_breakdown`，數值 ≤ 1 視為百分比佔比、> 1 視為 NT$ 金額）→ session 模擬快取
+→ 僅百分比降級模板（附提示：建議先呼叫 `bm_simulation_run`）。`target_audience` 支援
+VC_SEED／VC_SERIES_A／ANGEL_INVESTOR／CORPORATE_BOARD，非法值回 -32602。未知、過期
+或尚無圖板的 session 回 4003。
+
 ## 開發
 
 ```bash
 npm install
 npm run build   # tsc → dist/
-npm test        # vitest，共 350 支測試
+npm test        # vitest，共 430 支測試
 npm start       # 以 stdio 執行伺服器
 ```
 
-架構：`src/server.ts`（MCP 接線）· `src/handlers/`（工具與 prompts）·
-`src/engine/`（圖板、SVG 渲染、模式庫、重組、壓力測試、模擬器、蒙地卡羅、HTML 報告、假設、會話）·
+架構：`src/server.ts`（MCP 接線）· `src/handlers/`（工具、prompts 與 MCP resources）·
+`src/engine/`（圖板、快照、SVG 渲染、模式庫、重組、壓力測試、複合壓力測試、模擬器、
+多收益流、蒙地卡羅、簡報、HTML 報告、假設、會話）·
 `src/schema/`（zod schemas）· `tests/`（vitest）。
 
 ## 授權

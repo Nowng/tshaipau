@@ -120,6 +120,19 @@ export function multiRevenueSimulation(
   const { starting_cash, fixed_opex_monthly, revenue_streams: streams } = input;
   const cac = input.shared_cac ?? 0;
 
+  // Defensive guards for direct (non-MCP) callers: the tool path is already
+  // schema-guarded (months 1–1200, streams .min(1)), so these never fire via
+  // the MCP surface. months < 1 would skip the scan loop entirely, and an
+  // empty stream list would divide by zero in the pooled-churn average.
+  if (months < 1) {
+    throw new Error("multiRevenueSimulation: months must be >= 1");
+  }
+  if (streams.length === 0) {
+    throw new Error(
+      "multiRevenueSimulation: revenue_streams must not be empty"
+    );
+  }
+
   // 統一用戶池: launch cohort bought with the v1.1 rule; the acquisition
   // spend is deducted from starting cash immediately. No shared_cac ⇒ no
   // paid cohort (free growth).

@@ -6,7 +6,7 @@ description: Use when starting a Business Model Canvas workshop or mapping a bus
 # BMC Canvas & Diagnosis Skill (商業模式圖板繪製與現況診斷)
 
 **Stage 適用階段**: Stage 1 — Mobilize & Draw (動員與現狀描繪)
-**Tools**: `bm_canvas_create`, `bm_canvas_update_block`, `bm_pattern_search`, `bm_canvas_render`
+**Tools**: `bm_canvas_create`, `bm_canvas_update_block`, `bm_pattern_search`, `bm_canvas_render`, `bm_canvas_snapshot`, `bm_canvas_rollback`
 
 ## Workflow SOP
 
@@ -44,8 +44,29 @@ Use `bm_pattern_search` to benchmark against existing industry patterns and poin
 
 When the canvas is filled enough to review, call `bm_canvas_render` (`session_handle`) to get a nine-block SVG of the canvas. The render shades blocks by completeness (空白區塊 #eeeeee / 有內容區塊 #d4edda / 標題列 #f5f5f5), shows at most the first 6 items per block (overflow marked 「⋯ 共 N 項」), and returns `block_counts` (各區塊項目數). Use it as a visual checkpoint before handing the canvas to ideation or report tooling; an unknown session or a session without a canvas returns **4003 Session_Expired**.
 
+### Step 6: Named snapshots & rollback (命名快照與回滾, v1.2)
+
+Before a risky batch rewrite (multiple `diffs` at once, an ideation pass, or a handoff), protect the
+current state with a named snapshot: `bm_canvas_snapshot` (`session_handle`, `snapshot_label`;
+optional `description`) deep-copies all nine blocks into the session and returns
+`{ status: SNAPSHOT_CREATED, snapshot_id (snap_＋8 位十六進位), snapshot_label, created_at, block_item_counts }`.
+Snapshotting the same label again **overwrites** the old snapshot (latest content wins).
+
+If a rewrite goes wrong, `bm_canvas_rollback` (`session_handle`, `snapshot_label`) atomically
+replaces `session.canvas.blocks` with a deep copy of the snapshot and updates `metadata.updated_at`
+→ `{ status: CANVAS_RESTORED, restored_snapshot_label, restored_at }`. The snapshot is kept, so you
+can roll back repeatedly; further canvas edits never pollute the stored snapshot. An unknown label
+returns **4002 Snapshot_NotFound**; an unknown or expired session, or a session without a canvas,
+returns **4003 Session_Expired**.
+
+**Memory-layer semantics (記憶體層語意)**: snapshots live in the server's in-memory session store
+(same 24-hour TTL as the session) — **程序重啟即消失** (gone on server restart). They are a
+workshop safety net, not an archive: for a durable record, generate the HTML report
+(`bm_report_generate`) instead.
+
 ## Guardrails (守則)
 
 - Don't conclude for the user; use questions to force out a concrete pain point and benefit.
+- Take a named snapshot before large batch rewrites; remember snapshots vanish on server restart.
 - When `session_handle` expires (4003 Session_Expired), call `bm_canvas_create` again and restore the canvas content.
 - When done, hand off to the next stage: load the `bm-ideation-recombination` skill for epicenter ideation (震央發想).

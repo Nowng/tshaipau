@@ -253,6 +253,29 @@ describe("multiRevenueSimulation engine — shared user pool", () => {
       result.revenue_breakdown_final_month
     );
   });
+
+  it("throws on months < 1 for direct callers (schema-guarded via MCP)", () => {
+    expect(() =>
+      multiRevenueSimulation({
+        starting_cash: 10_000,
+        fixed_opex_monthly: 100,
+        shared_cac: 500,
+        months: 0,
+        revenue_streams: [{ name: "訂閱", stream_type: "SUBSCRIPTION" }]
+      })
+    ).toThrow(/months/);
+  });
+
+  it("throws on an empty revenue_streams for direct callers (schema-guarded via MCP)", () => {
+    expect(() =>
+      multiRevenueSimulation({
+        starting_cash: 10_000,
+        fixed_opex_monthly: 100,
+        shared_cac: 500,
+        revenue_streams: []
+      })
+    ).toThrow(/revenue_streams/);
+  });
 });
 
 // ---------------------------------------------------------------------------

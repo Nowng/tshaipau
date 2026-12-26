@@ -2,11 +2,11 @@
  * packaging.test.ts — v1.1 Task 5: npm/Docker packaging as `tshaipau`.
  *
  * Pinned behaviours:
- *   - package.json: name "tshaipau", version "1.1.0", bin.tshaipau points
+ *   - package.json: name "tshaipau", version "1.2.0", bin.tshaipau points
  *     at dist/index.js, files includes dist, scripts.prepublishOnly exists.
  *   - src/index.ts first line is the node shebang, so the built
  *     dist/index.js is directly executable as the bin entry.
- *   - src/server.ts reports version "1.1.0" (grep-style source assertion).
+ *   - src/server.ts reports version "1.2.0" (grep-style source assertion).
  *
  * All sources are read from disk at test time; dist/ is NOT required.
  */
@@ -22,8 +22,8 @@ describe("package.json packaging metadata", () => {
     expect(pkg.name).toBe("tshaipau");
   });
 
-  it("is at version 1.1.0", () => {
-    expect(pkg.version).toBe("1.1.0");
+  it("is at version 1.2.0", () => {
+    expect(pkg.version).toBe("1.2.0");
   });
 
   it("exposes bin entry tshaipau → dist/index.js", () => {
@@ -48,8 +48,8 @@ describe("src/index.ts shebang", () => {
 });
 
 describe("src/server.ts version", () => {
-  it("reports 1.1.0", () => {
+  it("reports 1.2.0", () => {
     const src = readFileSync(new URL("src/server.ts", root), "utf8");
-    expect(src).toMatch(/version:\s*"1\.1\.0"/);
+    expect(src).toMatch(/version:\s*"1\.2\.0"/);
   });
 });

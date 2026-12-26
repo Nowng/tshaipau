@@ -47,6 +47,10 @@ const DEGRADE_HINT = "提示：建議先呼叫 bm_simulation_run 執行財務模
 const PPTX_TEMPLATE = "zh-tw-pitch-standard";
 const FALLBACK_TITLE = "未命名圖板";
 
+// LTV/CAC health line for the slide-5 verdict; mirrors monte_carlo's
+// engine-private LTV_CAC_HEALTHY (3.0), which is not exported.
+const LTV_CAC_HEALTHY_THRESHOLD = 3;
+
 const BLOCK_LABELS: Record<BLOCK_KEY, string> = {
   CUSTOMER_SEGMENTS: "目標客群",
   VALUE_PROPOSITION: "價值主張",
@@ -247,7 +251,9 @@ export function generatePitchDeck(
         if (evidence?.ltv_cac !== undefined) {
           bullets.push(
             `快取模擬 LTV/CAC ＝ ${evidence.ltv_cac}，${
-              evidence.ltv_cac >= 3 ? "達規模化健康線" : "尚待優化"
+              evidence.ltv_cac >= LTV_CAC_HEALTHY_THRESHOLD
+                ? "達規模化健康線"
+                : "尚待優化"
             }。`
           );
         }

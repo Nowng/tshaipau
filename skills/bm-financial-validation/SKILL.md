@@ -6,7 +6,7 @@ description: Use when grounding the canvas in financial reality — 36-month sim
 # Financial Simulation & Validation Skill (動態財務模擬與風險驗證)
 
 **Stage 適用階段**: Stage 4 — Simulation & Act (動態財務模擬與驗證行動)
-**Tools**: `bm_financial_simulator`, `bm_simulation_run`, `bm_sensitivity_analysis`, `bm_simulation_feedback_loop`, `bm_hypothesis_matrix`, `bm_storyboard_narrative`
+**Tools**: `bm_financial_simulator`, `bm_simulation_run`, `bm_multi_revenue_simulation`, `bm_sensitivity_analysis`, `bm_simulation_feedback_loop`, `bm_hypothesis_matrix`, `bm_storyboard_narrative`
 **Role 角色**: Quant Coach / Lean Experimentation Coach (精實驗證教練)
 
 ## Workflow SOP
@@ -24,15 +24,46 @@ optional `estimated_cac`, `estimated_arpu`, `monthly_churn_rate`, `fixed_costs_m
 ### Step 2: 36-month rolling projection (36 個月滾動財務預測)
 
 Call `bm_simulation_run` (`cac`, `arpu`, `monthly_churn_rate`, `fixed_opex_monthly`,
-`starting_cash`; optional `months`, default 36, and `initial_customers`). Stateless tool — no session needed.
-Outputs monthly acquisition, churn, MRR and cash balance, a unit-economics verdict, and the **first negative-cash month** (首個轉負月份).
+`starting_cash`; optional `months`, default 36, and `initial_customers`). Outputs monthly acquisition, churn, MRR and cash balance, a unit-economics verdict, and the **first negative-cash month** (首個轉負月份).
 
-**Fundraising milestone read-out (融資里程碑判讀, v1.1):** the waterline (融資水位) is 3 months of fixed opex (`FUNDRAISING_RESERVE_MONTHS` × monthly opex).
+**Session cache (v1.2):** `session_handle` is now optional. When provided, a successful run caches
+`last_simulation_params` + `last_simulation_result` onto the session and refreshes its activity clock
+(unknown or expired session → **4003**); without it the tool is fully stateless as before. Downstream
+v1.2 tools (`bm_composite_stress_test`, `bm_pitch_deck_generate`) read that cache with the ratified
+priority order: **explicit call parameters → session simulation cache → degraded template/statements**.
 
-- `recommended_fundraising_month` — the 1-based month where cash balance first falls **below** the waterline; `null` when never triggered. **The scan starts at the END of month 1** (post-flow check): a session already below the waterline at t=0 (after the launch-cohort acquisition deduction) but ≥ 0 does not trigger it — month 0 is outside the scan range; if cash later recovers above the waterline, the field may stay `null`.
+**Fundraising milestone read-out (融資里程碑判讀, v1.1; dynamic waterline v1.2):** the waterline
+(融資水位) baseline is configurable via `fundraising_threshold_mode`:
+
+- `fixed_opex` (default — identical to v1.1 behaviour): the waterline is the current month's fixed opex.
+- `total_outflow`: the waterline is the current month's fixed opex **plus** that month's acquisition
+  spend (`new_customers × cac`); the launch-cohort deduction at t=0 never enters the baseline.
+
+Warning horizon is set by `fundraising_warning_months` (default 3, integer ≥ 1):
+
+- `recommended_fundraising_month` — the 1-based month where cash balance first falls **below**
+  `fundraising_warning_months` × waterline baseline; `null` when never triggered. **The scan starts at
+  the END of month 1** (post-flow check): a session already below the waterline at t=0 (after the
+  launch-cohort acquisition deduction) but ≥ 0 does not trigger it — month 0 is outside the scan range;
+  if cash later recovers above the waterline, the field may stay `null`.
 - `insolvent_at_launch` (期初即破產) — `true` when starting cash minus the launch-cohort acquisition cost is already negative at t=0.
 
 Coach the user to start fundraising **before** the recommended month, and treat `insolvent_at_launch: true` as an immediate redesign signal (re-price, cut opex, or re-scope the launch cohort).
+
+**Multi-revenue variant (多收益流模擬, v1.2):** when the model charges through several streams that
+share one user pool, call `bm_multi_revenue_simulation` instead of the single-stream run
+(`session_handle` **required**; `starting_cash`, `fixed_opex_monthly`, `revenue_streams` 1+ entries with
+unique names; optional `months` default 36 and `shared_cac`):
+
+- Stream types: `SUBSCRIPTION` / `ADD_ON` / `PAY_PER_USE` bill via `arpu × paying base`; `PLATFORM_TAKE_RATE`
+  bills via `gmv_per_user_monthly × take_rate × paying base` and **must carry both fields** (missing → **-32602**).
+- One shared pool: the launch cohort is bought with `starting_cash × 30% ÷ shared_cac` (no `shared_cac` ⇒
+  free-growth mode, zero revenue); each month `floor(pool ÷ 12)` new users join; the pool churns at the
+  average of the streams' churn rates while each stream churns its own paying base independently.
+- Outputs `blended_metrics` (blended ARPU / LTV / LTV-CAC ratio, monthly GMV), `revenue_breakdown_month_N`
+  per simulated month (plus the fixed alias `revenue_breakdown_final_month`), `first_negative_month` and
+  `recommended_fundraising_month` (waterline defaults to 3 × `fixed_opex_monthly`). A successful run also
+  writes the session cache described above — pass that same `session_handle` to the downstream tools.
 
 ### Step 3: Monte Carlo risk simulation & tornado analysis (蒙地卡羅風險模擬與龍捲風分析)
 
