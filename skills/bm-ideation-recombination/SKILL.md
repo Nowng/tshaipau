@@ -6,7 +6,7 @@ description: Use when breaking industry orthodoxy and generating alternative bus
 # Ideation & Pattern Recombination Skill (震央發想與模式重組)
 
 **Stage 適用階段**: Stage 2 — Ideation & Prototyping (震央發想與原型構建)
-**Tools**: `bm_epicenter_ideation`, `bm_pattern_browse`, `bm_pattern_search`, `bm_pattern_neighbors`, `bm_pattern_recombine`, `bm_canvas_update_block`, `bm_report_generate`, `bm_report_finalize`
+**Tools**: `bm_epicenter_ideation`, `bm_pattern_browse`, `bm_pattern_search`, `bm_pattern_neighbors`, `bm_pattern_recombine`, `bm_canvas_update_block`, `bm_report_generate`, `bm_report_finalize`, `bm_pitch_deck_generate`
 
 ## Workflow SOP
 
@@ -72,8 +72,29 @@ When the prototype canvas is settled, produce a deliverable report:
 
 **Caveat:** the finalize lock is not idempotent-guarded — calling `bm_report_finalize` twice **re-stamps `finalized_at`** with the second call's time. Call it once, when the report is truly final.
 
+### Step 6: Pitch deck outline (募資簡報大綱, v1.2)
+
+When the settled prototype needs an investor-facing deliverable, call `bm_pitch_deck_generate`
+(`session_handle` required; `target_audience`: VC_SEED / VC_SERIES_A / ANGEL_INVESTOR / CORPORATE_BOARD —
+an invalid value returns **-32602**; optional `ask_amount` (positive) and `use_of_funds_breakdown`
+(values ≤ 1 are read as percentage shares, > 1 as absolute NT$ amounts)). Financial parameters
+follow the ratified priority order: **explicit call parameters → session simulation cache**
+(`last_simulation_params` / `last_simulation_result`, written by `bm_simulation_run` /
+`bm_multi_revenue_simulation`) **→ percentage-only degraded template** (with a hint to run
+`bm_simulation_run` first for precise figures).
+
+The output is a 10-slide zh-TW outline — 問題與機會, 解決方案, 市場機會, 商業模式, 單位經濟,
+財務預測, 市場證據, 競爭格局, 團隊, 資金需求 — each slide carrying `slide_number`, `title`,
+`key_bullets`, `source_canvas_blocks` and `speaker_notes`; slide 4 (商業模式) attaches
+`financial_evidence` when a simulation basis exists. The result also includes
+`pptx_export_ready_data` (`recommended_template`: zh-tw-pitch-standard, `total_slides`): the server
+never emits binaries — the agent side builds the .pptx from that export-ready data.
+An unknown, expired, or canvas-less session returns **4003 Session_Expired**.
+
 ## Guardrails (守則)
 
 - Reference patterns by PAT id in conversation and on the canvas; avoid vague references.
 - Every prototype must survive the Stage 3 stress test; hand off to the `bm-decoupling-stress-test` skill.
+- Generate the pitch deck from the settled canvas; run a financial simulation first when the deck
+  needs precise figures (otherwise it falls back to the percentage-only template).
 - When `session_handle` expires (4003), rebuild the session and restore the content.

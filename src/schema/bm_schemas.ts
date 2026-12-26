@@ -196,6 +196,34 @@ export const scenarioStressTestInput = z.object({
 });
 export type ScenarioStressTestInput = z.infer<typeof scenarioStressTestInput>;
 
+/** bm_composite_stress_test (v1.2 Task 4): 2–4 scenarios stacked as a
+ *  compound strike. Severity is a required 1–5 integer per boss review §1;
+ *  financial params are optional (Q1 three-tier priority — the handler falls
+ *  back to the session simulation cache, then to degraded % statements). */
+export const compositeStressInput = z.object({
+  session_handle: z.string(),
+  scenarios: z
+    .array(
+      z.object({
+        scenario_type: z.enum(SCENARIO_TYPES),
+        severity: z.number().int().min(1).max(5)
+      })
+    )
+    .min(2)
+    .max(4),
+  correlation_multiplier: z.number().positive().finite().optional(),
+  financial: z
+    .object({
+      starting_cash: z.number().positive().optional(),
+      fixed_opex_monthly: z.number().min(0).optional(),
+      cac: z.number().positive().optional(),
+      arpu: z.number().positive().optional(),
+      monthly_churn_rate: z.number().min(0).max(1).optional()
+    })
+    .optional()
+});
+export type CompositeStressInput = z.infer<typeof compositeStressInput>;
+
 /** bm_financial_simulator */
 export const financialSimulatorInput = z.object({
   session_handle: z.string(),
@@ -215,15 +243,26 @@ export type FinancialSimulatorInput = z.infer<typeof financialSimulatorInput>;
  *  Task 9 carry-over M-4: months capped at 1200 (100 years) so a hostile
  *  caller cannot request an unbounded simulation loop.
  *  Task 9b: optional initial_customers (non-negative integer) overrides the
- *  30%-of-cash launch-cohort seed; 0 is a valid degenerate seed. */
+ *  30%-of-cash launch-cohort seed; 0 is a valid degenerate seed.
+ *  v1.2 Task 1: optional fundraising_threshold_mode (fixed_opex | total_outflow)
+ *  and fundraising_warning_months (integer ≥ 1); invalid values surface as
+ *  -32602 via the zod path — the engine adds no new error codes.
+ *  v1.2 Task 2: optional session_handle — when provided, a successful run
+ *  caches params/result into the session and touches it; absent, the tool
+ *  stays fully stateless (v1.1 behavior). */
 export const simulationRunInput = z.object({
+  session_handle: z.string().optional(),
   cac: z.number().positive(),
   arpu: z.number().positive(),
   monthly_churn_rate: z.number().min(0).max(1),
   fixed_opex_monthly: z.number().min(0),
   starting_cash: z.number().positive(),
   months: z.number().int().min(1).max(1200).default(36),
-  initial_customers: z.number().int().min(0).optional()
+  initial_customers: z.number().int().min(0).optional(),
+  fundraising_threshold_mode: z
+    .literal(["fixed_opex", "total_outflow"])
+    .optional(),
+  fundraising_warning_months: z.number().int().min(1).max(1200).optional()
 });
 export type SimulationRunInput = z.infer<typeof simulationRunInput>;
 
@@ -272,6 +311,23 @@ export const canvasRenderInput = z.object({
 });
 export type CanvasRenderInput = z.infer<typeof canvasRenderInput>;
 
+/** bm_canvas_snapshot (v1.2 Task 2): take a named deep-copy snapshot of the
+ *  session canvas. Same label overwrites the previous snapshot. */
+export const canvasSnapshotInput = z.object({
+  session_handle: z.string(),
+  snapshot_label: z.string(),
+  description: z.string().optional()
+});
+export type CanvasSnapshotInput = z.infer<typeof canvasSnapshotInput>;
+
+/** bm_canvas_rollback (v1.2 Task 2): restore the session canvas from a named
+ *  snapshot. Unknown label surfaces 4002 Snapshot_NotFound from the handler. */
+export const canvasRollbackInput = z.object({
+  session_handle: z.string(),
+  snapshot_label: z.string()
+});
+export type CanvasRollbackInput = z.infer<typeof canvasRollbackInput>;
+
 /** bm_report_generate (v1.1 Task 4): generate the single-file HTML report
  *  (embedded SVG canvas, inline CSS, A4 print-ready) for the session. */
 export const reportGenerateInput = z.object({
@@ -284,3 +340,60 @@ export const reportFinalizeInput = z.object({
   session_handle: z.string()
 });
 export type ReportFinalizeInput = z.infer<typeof reportFinalizeInput>;
+
+/** v1.2 Task 5 (brief Step 2): one composite revenue stream definition.
+ *  PLATFORM_TAKE_RATE streams must carry both gmv_per_user_monthly and
+ *  take_rate (brief: missing fields ⇒ -32602) — enforced by the refine. */
+export const revenueStreamSchema = z.object({
+  name: z.string().min(1),
+  stream_type: z.enum(["SUBSCRIPTION", "PLATFORM_TAKE_RATE", "ADD_ON", "PAY_PER_USE"]),
+  arpu: z.number().min(0).optional(),
+  gmv_per_user_monthly: z.number().min(0).optional(),
+  take_rate: z.number().min(0).max(1).optional(),
+  monthly_churn_rate: z.number().min(0).max(1).optional()
+}).refine(
+  (stream) =>
+    stream.stream_type !== "PLATFORM_TAKE_RATE" ||
+    (stream.gmv_per_user_monthly !== undefined && stream.take_rate !== undefined),
+  "PLATFORM_TAKE_RATE stream requires gmv_per_user_monthly and take_rate"
+);
+
+/** v1.2 Task 5 (brief Step 2): bm_multi_revenue_simulation input. */
+export const multiRevenueInput = z.object({
+  session_handle: z.string(),
+  starting_cash: z.number().positive(),
+  fixed_opex_monthly: z.number().min(0),
+  months: z.number().int().min(1).max(1200).default(36),
+  shared_cac: z.number().positive().optional(),
+  revenue_streams: z
+    .array(revenueStreamSchema)
+    .min(1)
+    .refine(
+      (streams) => new Set(streams.map((s) => s.name)).size === streams.length,
+      "revenue stream names must be unique"
+    )
+});
+
+export type RevenueStreamInput = z.infer<typeof revenueStreamSchema>;
+export type MultiRevenueInput = z.infer<typeof multiRevenueInput>;
+
+/** v1.2 Task 6 (brief Step 2): pitch deck target audience enum. */
+export const PITCH_DECK_AUDIENCES = [
+  "VC_SEED",
+  "VC_SERIES_A",
+  "ANGEL_INVESTOR",
+  "CORPORATE_BOARD"
+] as const;
+export type PitchDeckAudience = (typeof PITCH_DECK_AUDIENCES)[number];
+
+/** v1.2 Task 6 (brief Step 2): bm_pitch_deck_generate input.
+ *  use_of_funds_breakdown values are non-negative; the engine renders a
+ *  value ≤ 1 as a percentage share and > 1 as an absolute NT$ amount
+ *  (see useOfFundsBullets in src/engine/pitch_deck.ts). */
+export const pitchDeckInput = z.object({
+  session_handle: z.string(),
+  target_audience: z.enum(PITCH_DECK_AUDIENCES),
+  ask_amount: z.number().positive().optional(),
+  use_of_funds_breakdown: z.record(z.string(), z.number().nonnegative()).optional()
+});
+export type PitchDeckInput = z.infer<typeof pitchDeckInput>;

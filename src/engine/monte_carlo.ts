@@ -30,8 +30,14 @@ const DEFAULT_MONTHS = 36;
 // launch acquisition; the remaining 70% is runway until MRR ramps.
 export const LAUNCH_CASH_RATIO = 0.3;
 // v1.1 Task 2 — fundraising milestone waterline: a startup should start
-// fundraising once its cash falls below 3 months of fixed opex.
+// fundraising once its cash falls below 3 months of fixed opex. Kept as the
+// default value source for fundraising_warning_months (v1.2 Task 1).
 export const FUNDRAISING_RESERVE_MONTHS = 3;
+
+/** v1.2 Task 1 — waterline base mode. "fixed_opex" uses the month's fixed
+ *  opex (v1.1 behavior); "total_outflow" adds the month's acquisition spend
+ *  (new_customers × cac) to the base. */
+export type FundraisingThresholdMode = "fixed_opex" | "total_outflow";
 const LTV_CAC_HEALTHY = 3.0;
 const PAYBACK_HEALTHY_MONTHS = 12;
 const CHURN_HEALTHY_THRESHOLD = 0.08;
@@ -55,6 +61,12 @@ export interface SimulationRunParams {
    *  cash. Schema-enforced non-negative integer; 0 is a documented
    *  degenerate-but-valid seed (no acquisition, zero MRR base). */
   initial_customers?: number;
+  /** v1.2 Task 1: waterline base mode; defaults to "fixed_opex" (v1.1
+   *  behavior). Schema-enforced to the two ratified values. */
+  fundraising_threshold_mode?: FundraisingThresholdMode;
+  /** v1.2 Task 1: months of base spend forming the waterline; defaults to
+   *  FUNDRAISING_RESERVE_MONTHS (3). Schema-enforced integer ≥ 1. */
+  fundraising_warning_months?: number;
 }
 
 export interface MonthlyRow {
@@ -85,8 +97,10 @@ export interface SimulationRunResult {
   /** 1-based month index of the first cash_balance < 0, or null if solvent. */
   first_negative_month: number | null;
   /** 1-based month index of the first cash_balance below the fundraising
-   *  waterline (FUNDRAISING_RESERVE_MONTHS × fixed opex), or null when the
-   *  projection never crosses it. */
+   *  waterline (fundraising_warning_months × per-month base, where the base
+   *  is fixed opex or opex + acquisition spend depending on
+   *  fundraising_threshold_mode), or null when the projection never crosses
+   *  it. */
   recommended_fundraising_month: number | null;
   /** True when starting cash cannot cover the launch-cohort acquisition
    *  spend (cash after t=0 deduction is < 0). */
@@ -150,7 +164,11 @@ export function runSimulation(input: SimulationRunParams): SimulationRunResult {
   const insolventAtLaunch = cash < 0;
   let firstNegativeMonth: number | null = null;
   let recommendedFundraisingMonth: number | null = null;
-  const fundraisingWaterline = FUNDRAISING_RESERVE_MONTHS * opex;
+  // v1.2 Task 1: parameterized waterline. Defaults reproduce v1.1 exactly
+  // (fixed_opex × FUNDRAISING_RESERVE_MONTHS).
+  const thresholdMode = input.fundraising_threshold_mode ?? "fixed_opex";
+  const warningMonths =
+    input.fundraising_warning_months ?? FUNDRAISING_RESERVE_MONTHS;
 
   for (let t = 1; t <= months; t++) {
     const newCustomers = Math.floor(active / 12); // acquisition = active/12
@@ -162,7 +180,16 @@ export function runSimulation(input: SimulationRunParams): SimulationRunResult {
     if (cash < 0 && firstNegativeMonth === null) {
       firstNegativeMonth = t;
     }
-    if (cash < fundraisingWaterline && recommendedFundraisingMonth === null) {
+    // v1.2 Task 1: the waterline base is computed per month — fixed_opex
+    // uses that month's fixed opex (v1.1 behavior); total_outflow adds the
+    // month's acquisition spend. The t=0 launch-cohort deduction never
+    // enters the base.
+    const waterlineBase =
+      thresholdMode === "total_outflow" ? opex + acquisitionCost : opex;
+    if (
+      cash < warningMonths * waterlineBase &&
+      recommendedFundraisingMonth === null
+    ) {
       recommendedFundraisingMonth = t;
     }
     monthly.push({
