@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { BLOCK_KEY, CanvasItem } from "../schema/bm_schemas.js";
+import type { SimulationRunParams, SimulationRunResult } from "./monte_carlo.js";
+import type { MultiRevenueInput, MultiRevenueResult } from "./revenue_streams.js";
 
 /** Canvas shape owned here so the session store can type its state without
  *  importing canvas_manager (which depends on session); Task 3 refines as needed. */
@@ -19,6 +21,19 @@ export interface ReportState {
   html: string;
 }
 
+/** v1.2 Task 2: a named snapshot of one session's canvas blocks. Stored per
+ *  session under SessionState.snapshots (keyed by label); `blocks` is a deep
+ *  copy taken at snapshot time so later canvas mutations never alias it.
+ *  The snapshot map is intentionally unbounded — a session expires after 24h
+ *  of inactivity and leaves its snapshots behind with it. */
+export interface SnapshotState {
+  snapshot_id: string;
+  label: string;
+  description?: string;
+  created_at: string;
+  blocks: Record<BLOCK_KEY, CanvasItem[]>;
+}
+
 export interface SessionState {
   handle: string;
   createdAt: number;
@@ -26,6 +41,15 @@ export interface SessionState {
   /** Additive (v1.1 Task 4): the latest generated report, if any. Sessions
    *  that never generated a report simply do not carry this field. */
   report?: ReportState;
+  /** Additive (v1.2 Task 2): named canvas snapshots, keyed by label. */
+  snapshots?: Record<string, SnapshotState>;
+  /** Additive (v1.2 Task 2): the last successful cached-simulation params
+   *  and result for this session. Written only when the call carries a
+   *  session_handle; absent on sessions that never ran a cached simulation.
+   *  v1.2 Task 5 (brief Step 4): widened to a union — bm_multi_revenue_simulation
+   *  writes its composite shapes into the same fields. */
+  last_simulation_params?: SimulationRunParams | MultiRevenueInput;
+  last_simulation_result?: SimulationRunResult | MultiRevenueResult;
 }
 
 /** Spec §三: TTL 24h; "more than 24h without activity" is expired. */
@@ -50,4 +74,50 @@ export function touchSession(handle: string): void {
 
 export function isExpired(s: SessionState, now: number = Date.now()): boolean {
   return now - s.createdAt > SESSION_TTL_MS;
+}
+
+/** v1.2 Task 3: snapshot of every session currently in the store. The
+ *  resources/list handler enumerates canvas/report URIs from this; purely
+ *  additive, existing call sites are untouched. */
+export function listSessions(): SessionState[] {
+  return [...sessions.values()];
+}
+
+// ---------------------------------------------------------------------------
+// v1.2 Task 2: snapshot helpers — plain map access over the session's
+// snapshot store. Snapshot creation/rollback logic lives in the handler layer
+// (handlers/tools.ts) so session.ts stays free of canvas semantics.
+// ---------------------------------------------------------------------------
+
+/** All snapshots of a session, in insertion order (empty when none). */
+export function listSnapshots(session: SessionState): SnapshotState[] {
+  return Object.values(session.snapshots ?? {});
+}
+
+/** The snapshot stored under `label`, or undefined when absent. The
+ *  Object.hasOwn guard keeps prototype-chain labels ("toString",
+ *  "constructor", "__proto__", …) from resolving to inherited members —
+ *  they are reported as absent, never silently "found". */
+export function getSnapshot(session: SessionState, label: string): SnapshotState | undefined {
+  if (session.snapshots === undefined || !Object.hasOwn(session.snapshots, label)) {
+    return undefined;
+  }
+  return session.snapshots[label];
+}
+
+/** Store `snapshot` under its label, overwriting any snapshot with the same
+ *  label (v1.2 Task 2: same-label re-snapshot overwrites). */
+export function setSnapshot(session: SessionState, snapshot: SnapshotState): void {
+  if (session.snapshots === undefined) {
+    session.snapshots = {};
+  }
+  // defineProperty instead of plain assignment: a label of "__proto__" would
+  // otherwise trigger Object.prototype's __proto__ setter and mutate the map's
+  // prototype instead of storing the snapshot as an own key.
+  Object.defineProperty(session.snapshots, snapshot.label, {
+    value: snapshot,
+    writable: true,
+    enumerable: true,
+    configurable: true
+  });
 }

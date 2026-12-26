@@ -63,7 +63,7 @@ const SCENARIOS: Record<SCENARIO_TYPE, ScenarioTemplate> = {
     survival_advice: [
       "避免跟進價格戰，強化差異化與轉換成本",
       "以 LTV/CAC 重算獲客經濟，優先保留高價值客群",
-      "推出守門型免費層（freemium）攪截價格敏感客群的轉換"
+      "推出守門型免費層（freemium）攔截價格敏感客群的轉換"
     ]
   },
   SUPPLY_CHAIN_SHOCK: {

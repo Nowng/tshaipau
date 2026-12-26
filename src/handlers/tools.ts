@@ -29,6 +29,7 @@
  *   callable. (It is NOT merely an error-swallowing concern.)
  */
 
+import { randomBytes } from "node:crypto";
 import {
   ErrorCode,
   McpError,
@@ -52,30 +53,45 @@ import { finalizeReport, generateReportHtml } from "../engine/report_html.js";
 import {
   createSession,
   getSession,
+  getSnapshot,
   isExpired,
+  setSnapshot,
   touchSession,
   type Canvas,
-  type SessionState
+  type SessionState,
+  type SnapshotState
 } from "../engine/session.js";
 import { financialSimulator } from "../engine/simulator.js";
 import { stressTest } from "../engine/stress.js";
+import {
+  compositeStress,
+  stressedFinancialParams,
+  type CompositeFinancialBaseline
+} from "../engine/composite_stress.js";
 import {
   feedbackLoop,
   runSimulation,
   sensitivityAnalysis
 } from "../engine/monte_carlo.js";
+import { multiRevenueSimulation } from "../engine/revenue_streams.js";
+import { generatePitchDeck } from "../engine/pitch_deck.js";
 import {
   BLOCK_KEYS,
   canvasCreateInput,
   canvasRenderInput,
+  canvasRollbackInput,
+  canvasSnapshotInput,
+  compositeStressInput,
   decouplingAnalysisInput,
   epicenterIdeationInput,
   feedbackLoopInput,
   financialSimulatorInput,
   hypothesisMatrixInput,
+  multiRevenueInput,
   patternNeighborsInput,
   patternRecombineInput,
   patternSearchInput,
+  pitchDeckInput,
   reportGenerateInput,
   reportFinalizeInput,
   scenarioStressTestInput,
@@ -181,8 +197,9 @@ export function registerToolWithJsonRpcErrors<Args extends AnySchema>(
 }
 
 /**
- * Register the two canvas tools (Task 3 of the BM orchestrator plan) on the
- * given server, wired to the real in-memory session store.
+ * Register the canvas tools (Task 3 of the BM orchestrator plan) on the
+ * given server, wired to the real in-memory session store. v1.2 Task 2
+ * extends the group with bm_canvas_snapshot / bm_canvas_rollback.
  */
 export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { getSession, touchSession }): void {
   registerToolWithJsonRpcErrors(
@@ -242,6 +259,81 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
         action: input.action,
         status: "UPDATED",
         items
+      });
+    }
+  );
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_canvas_snapshot",
+    "為目前圖板建立命名快照（v1.2）：深拷貝目前 9 個區塊內容存入 session，相同 label 再次快照會覆寫舊快照（最新內容蓋過舊的）。輸出 { snapshot_id, snapshot_label, created_at, block_item_counts, status: 'SNAPSHOT_CREATED' }，snapshot_id 形如 snap_＋8 位十六進位。未知 session 或 session 尚無圖板回傳 4003。",
+    canvasSnapshotInput,
+    (input) => {
+      const session = deps.getSession(input.session_handle);
+      if (!session || isExpired(session) || session.canvas === null) {
+        // Expired or never-canvas session: 4003 per plan error table.
+        throw new ToolError(4003, "Session_Expired");
+      }
+      // Deep copy so later canvas mutations never alias the snapshot.
+      // structuredClone is used directly instead of canvas_manager's
+      // cloneBlocks to avoid an import cycle (canvas_manager → session).
+      const snapshot: SnapshotState = {
+        snapshot_id: `snap_${randomBytes(4).toString("hex")}`,
+        label: input.snapshot_label,
+        created_at: new Date().toISOString(),
+        blocks: structuredClone(session.canvas.blocks)
+      };
+      if (input.description !== undefined) {
+        snapshot.description = input.description;
+      }
+      setSnapshot(session, snapshot); // same label overwrites
+      deps.touchSession(input.session_handle);
+      const blockItemCounts = {} as Record<BLOCK_KEY, number>;
+      for (const key of BLOCK_KEYS) {
+        blockItemCounts[key] = snapshot.blocks[key].length;
+      }
+      return toolResult({
+        status: "SNAPSHOT_CREATED",
+        snapshot_id: snapshot.snapshot_id,
+        snapshot_label: snapshot.label,
+        created_at: snapshot.created_at,
+        block_item_counts: blockItemCounts
+      });
+    }
+  );
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_canvas_rollback",
+    "以命名快照還原圖板（v1.2）：原子替換 session.canvas.blocks 為快照內容的深拷貝副本並更新 metadata.updated_at；快照保留，可重複回滾。還原後再修改圖板不會汙染快照。未知 snapshot_label 回傳 JSON-RPC 錯誤 4002 Snapshot_NotFound；未知 session 或 session 尚無圖板回傳 4003。輸出 { session_handle, restored_snapshot_label, restored_at, status: 'CANVAS_RESTORED' }。",
+    canvasRollbackInput,
+    (input) => {
+      const session = deps.getSession(input.session_handle);
+      if (!session || isExpired(session) || session.canvas === null) {
+        // Expired or never-canvas session: 4003 per plan error table.
+        throw new ToolError(4003, "Session_Expired");
+      }
+      // getSnapshot guards with Object.hasOwn, so prototype-chain labels
+      // ("toString", "constructor", …) resolve to undefined instead of an
+      // inherited member — rollback of a label that was never successfully
+      // set fails cleanly with 4002 instead of corrupting the canvas.
+      const snapshot = getSnapshot(session, input.snapshot_label);
+      if (!snapshot) {
+        // Unknown label: 4002 with the Snapshot_NotFound message (no new
+        // error codes — reuses the canvas tools' not-found shape).
+        throw new ToolError(4002, "Snapshot_NotFound");
+      }
+      // Atomic replace with a fresh deep copy so the stored snapshot stays
+      // pristine for repeated rollbacks.
+      const restoredAt = new Date().toISOString();
+      session.canvas.blocks = structuredClone(snapshot.blocks);
+      session.canvas.metadata.updated_at = restoredAt;
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "CANVAS_RESTORED",
+        session_handle: input.session_handle,
+        restored_snapshot_label: input.snapshot_label,
+        restored_at: restoredAt
       });
     }
   );
@@ -443,8 +535,9 @@ export function registerSimulatorTools(
   );
 }
 
-/** Minimal deps seam for the simulation trio (only the feedback-loop tool
- *  touches session state; the other two are stateless per their schemas). */
+/** Minimal deps seam for the simulation trio. v1.2 Task 2: bm_simulation_run
+ *  touches session state only when an optional session_handle is provided
+ *  (simulation cache); bm_sensitivity_analysis stays stateless. */
 export interface SimulationToolDeps {
   getSession: typeof getSession;
   touchSession: typeof touchSession;
@@ -463,10 +556,26 @@ export function registerSimulationTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_simulation_run",
-    "36 個月滾動財務模擬（Skill 4 第一步）：以 cac/arpu/churn/opex/starting_cash（及可選 initial_customers，非負整數，缺省時按 starting_cash 的 30% 投入 launch cohort）推算逐月獲客（active/12 假設）、流失、MRR 與現金餘額（期初現金扣除獲客投入後逐月滾動，每月再扣除新客獲客支出 new_customers × cac），並輸出複用單位經濟規則（LTV/CAC ≥ 3.0、CAC 回本 < 12 個月）的基準判定與首個轉負月份。另輸出融資里程碑判讀：融資里程碑水位＝3 個月固定 OPEX（FUNDRAISING_RESERVE_MONTHS × monthly opex），recommended_fundraising_month 為現金餘額首次低於此水位的月份（1-based，未觸發則為 null）；insolvent_at_launch 標示期初現金扣除 launch cohort 獲客投入後是否已為負。arpu/cac ≤ 0 等無效輸入回傳 -32602。本工具無狀態，不需 session。",
+    "36 個月滾動財務模擬（Skill 4 第一步）：以 cac/arpu/churn/opex/starting_cash（及可選 initial_customers，非負整數，缺省時按 starting_cash 的 30% 投入 launch cohort）推算逐月獲客（active/12 假設）、流失、MRR 與現金餘額（期初現金扣除獲客投入後逐月滾動，每月再扣除新客獲客支出 new_customers × cac），並輸出複用單位經濟規則（LTV/CAC ≥ 3.0、CAC 回本 < 12 個月）的基準判定與首個轉負月份。另輸出融資里程碑判讀（可調水位）：水位基準由可選 fundraising_threshold_mode 決定（預設 fixed_opex，即當月固定 OPEX，與 v1.1 行為一致；total_outflow 為當月固定 OPEX＋當月獲客支出 new_customers × cac，launch cohort 期初扣款不進基準），預警月數由可選 fundraising_warning_months 決定（預設 3，整數 ≥ 1）；recommended_fundraising_month 為現金餘額首次低於預警月數 × 水位基準的月份（1-based，自第 1 個月起算，未觸發則為 null）；insolvent_at_launch 標示期初現金扣除 launch cohort 獲客投入後是否已為負。arpu/cac ≤ 0 等無效輸入回傳 -32602。可選 session_handle（v1.2）：提供時於成功執行後將本次參數與結果快取至該 session 並刷新其活躍時間（未知或過期 session 回傳 4003）；未提供時完全無狀態、不觸碰任何 session。",
     simulationRunInput,
     (input) => {
-      const result = runSimulation(input);
+      // v1.2 Task 2: optional session_handle enables the session cache.
+      // Destructuring keeps the cached params free of the transport field.
+      const { session_handle, ...params } = input;
+      if (session_handle !== undefined) {
+        const session = deps.getSession(session_handle);
+        if (!session || isExpired(session)) {
+          throw new ToolError(4003, "Session_Expired");
+        }
+        const result = runSimulation(params);
+        session.last_simulation_params = params;
+        session.last_simulation_result = result;
+        deps.touchSession(session_handle);
+        return toolResult({ status: "SUCCESS", ...result });
+      }
+      // Stateless path: no session_handle — no session state is read or
+      // written (v1.1 behavior, pinned by regression tests).
+      const result = runSimulation(params);
       return toolResult({ status: "SUCCESS", ...result });
     }
   );
@@ -699,6 +808,213 @@ export function registerReportTools(
         status: "SUCCESS",
         version: session.report.version,
         finalized_at: session.report.finalized_at
+      });
+    }
+  );
+}
+
+/** The five financial baseline fields (Q1 ratified priority); the quantitative
+ *  tier requires all five to be finite numbers. */
+const COMPOSITE_BASELINE_KEYS = [
+  "starting_cash",
+  "fixed_opex_monthly",
+  "cac",
+  "arpu",
+  "monthly_churn_rate"
+] as const;
+
+/**
+ * registerCompositeStressTools — v1.2 Task 4: bm_composite_stress_test.
+ *
+ * Financial-param resolution follows the Q1 ratified three-tier priority:
+ *   1. explicit `financial` params in the tool call (merged over the cache);
+ *   2. the session's last_simulation_params cache (written by
+ *      bm_simulation_run, Task 2);
+ *   3. otherwise the engine degrades to qualitative % impact statements plus
+ *      a hint to run bm_simulation_run first.
+ * The session gate is session-only (no canvas requirement): the tool is a
+ * pure what-if over the stress baseline.
+ *
+ * Wired into src/server.ts alongside the other register functions.
+ */
+export function registerCompositeStressTools(
+  server: McpServer,
+  deps: { getSession: typeof getSession; touchSession: typeof touchSession } = {
+    getSession,
+    touchSession
+  }
+): void {
+  function requireSession(handle: string): SessionState {
+    const session = deps.getSession(handle);
+    if (!session || isExpired(session)) {
+      throw new ToolError(4003, "Session_Expired");
+    }
+    return session;
+  }
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_composite_stress_test",
+    "複合壓力測試（v1.2）：將 2–4 個外部情境（同業價格戰、供應鏈衝擊、流失激增、監管限制、免費替代品啟動、脫鉤攻擊）疊加為『複合打擊』，計算 0–100 綜合脆弱度分數與分級（LOW／ELEVATED／HIGH／CRITICAL）；≥2 個情境影響同一財務指標時套用連鎖反應乘數（預設 1.2），係數表與 bm_scenario_stress_test 一致。財務基線優先順序：呼叫端顯式 financial 參數 → session 的 bm_simulation_run 快取 → 降級為純百分比影響敘事（附執行模擬提示）。基線完整時額外輸出壓力後現金投影（first_negative_month、recommended_fundraising_month、逐月軌跡）。輸出 { status, financial_param_source, composite_vulnerability_score, vulnerability_level, combined_impact_summary, impacted_blocks, recommendations, stressed_projection? }。未知 session 回傳 4003。",
+    compositeStressInput,
+    (input) => {
+      const session = requireSession(input.session_handle);
+
+      // Tier 2 (session cache) first, then tier 1 (explicit params) layered
+      // on top; the engine decides quantitative vs degraded by completeness.
+      const merged: Partial<Record<(typeof COMPOSITE_BASELINE_KEYS)[number], number>> = {};
+      const cached = session.last_simulation_params;
+      // v1.2 Task 5: the cache fields hold a union (single-stream |
+      // composite); only the single-stream shape carries the baseline keys.
+      if (cached !== undefined && "cac" in cached) {
+        for (const key of COMPOSITE_BASELINE_KEYS) {
+          merged[key] = cached[key];
+        }
+      }
+      // An explicit `financial` object only counts as "explicit" when it
+      // actually contributes a baseline value; `financial: {}` must not mask
+      // a cached baseline (final-review hygiene fix).
+      let explicitProvided = false;
+      if (input.financial !== undefined) {
+        for (const key of COMPOSITE_BASELINE_KEYS) {
+          const value = input.financial[key];
+          if (value !== undefined) {
+            merged[key] = value;
+            explicitProvided = true;
+          }
+        }
+      }
+      const hasCompleteBaseline = COMPOSITE_BASELINE_KEYS.every(
+        (key) => typeof merged[key] === "number" && Number.isFinite(merged[key])
+      );
+      const baseline: CompositeFinancialBaseline | undefined = hasCompleteBaseline
+        ? {
+            starting_cash: merged.starting_cash as number,
+            fixed_opex_monthly: merged.fixed_opex_monthly as number,
+            cac: merged.cac as number,
+            arpu: merged.arpu as number,
+            monthly_churn_rate: merged.monthly_churn_rate as number
+          }
+        : undefined;
+
+      const result = compositeStress({
+        scenarios: input.scenarios,
+        correlation_multiplier: input.correlation_multiplier,
+        financial: baseline
+      });
+
+      const payload: Record<string, unknown> = {
+        status: "SUCCESS",
+        session_handle: input.session_handle,
+        financial_param_source: hasCompleteBaseline
+          ? explicitProvided
+            ? "explicit"
+            : "session_cache"
+          : "none",
+        composite_vulnerability_score: result.composite_vulnerability_score,
+        vulnerability_level: result.vulnerability_level,
+        combined_impact_summary: result.combined_impact_summary,
+        impacted_blocks: result.impacted_blocks,
+        recommendations: result.recommendations
+      };
+
+      // Quantitative tier only: project the stressed cash trajectory through
+      // runSimulation (Task 1 waterline semantics apply by default).
+      if (baseline !== undefined) {
+        const stressed = runSimulation(
+          stressedFinancialParams(baseline, result.combined_impact_summary)
+        );
+        payload.stressed_projection = {
+          first_negative_month: stressed.first_negative_month,
+          recommended_fundraising_month: stressed.recommended_fundraising_month,
+          insolvent_at_launch: stressed.insolvent_at_launch,
+          monthly: stressed.monthly
+        };
+      }
+
+      deps.touchSession(input.session_handle);
+      return toolResult(payload);
+    }
+  );
+}
+
+/** Minimal deps seam so tests could inject a different session store. */
+export interface MultiRevenueToolDeps {
+  getSession: typeof getSession;
+  touchSession: typeof touchSession;
+}
+
+/**
+ * Register the composite revenue tool (v1.2 Task 5):
+ * bm_multi_revenue_simulation — a shared user pool billed by multiple
+ * simultaneous revenue streams, each with independent churn (Boss Review §3).
+ */
+export function registerMultiRevenueTools(
+  server: McpServer,
+  deps: MultiRevenueToolDeps = { getSession, touchSession }
+): void {
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_multi_revenue_simulation",
+    "複合收益流模擬（v1.2）：以統一用戶池同時執行多條收益流。Launch cohort＝floor(starting_cash × 30% ÷ shared_cac)，期初真實扣除獲客支出；未提供 shared_cac 時為免費成長模式（無付費 cohort，收益皆為 0）。每月新客＝floor(共享池規模 ÷ 12)；共享池以各收益流 monthly_churn_rate 的平均值流失，每條收益流另按自身流失率（未填視為 0）獨立流失其付費基數。SUBSCRIPTION／ADD_ON／PAY_PER_USE 以 arpu × 付費基數計費；PLATFORM_TAKE_RATE 以 gmv_per_user_monthly × take_rate × 付費基數計費，此形態必須同時提供 gmv_per_user_monthly 與 take_rate（缺 → -32602）。收益流至少一條且名稱需唯一；months 預設 36（1–1200）。輸出：blended_metrics（blended_arpu＝末月總收益 ÷ 末月池規模、blended_ltv、overall_ltv_cac_ratio、monthly_gmv_at_month_N；LTV/CAC 無法判定時為 null）、revenue_breakdown_month_N（動態 key，N＝實際月數；與固定別名 revenue_breakdown_final_month 同指末月逐流收益）、first_negative_month、recommended_fundraising_month（水位沿用預設：3 × fixed_opex_monthly；無風險時為 null）。session_handle 必填；未知或過期 session 回傳 4003；成功後將本次參數與結果寫入 session 快取並刷新活躍時間（快取寫入失敗不影響回傳）。",
+    multiRevenueInput,
+    (input) => {
+      const { session_handle, ...params } = input;
+      const session = deps.getSession(session_handle);
+      if (!session || isExpired(session)) {
+        throw new ToolError(4003, "Session_Expired");
+      }
+      const result = multiRevenueSimulation(params);
+      // Cache write is best-effort (brief Step 4): a throwing session store
+      // must never break the tool response.
+      try {
+        session.last_simulation_params = params;
+        session.last_simulation_result = result;
+      } catch {
+        // Swallow: the response below is authoritative.
+      }
+      deps.touchSession(session_handle);
+      return toolResult({ status: "SUCCESS", session_handle, ...result });
+    }
+  );
+}
+
+/** Minimal deps seam so tests could inject a different session store. */
+export interface PitchDeckToolDeps {
+  getSession: typeof getSession;
+  touchSession: typeof touchSession;
+}
+
+/**
+ * Register the pitch deck tool (v1.2 Task 6):
+ * bm_pitch_deck_generate — 10-slide zh-TW pitch outline sourced from the
+ * session canvas blocks, with financial params taken from the explicit
+ * call params → session simulation cache → percentage-only degradation
+ * template priority (Q1 ratification). The server never emits binary
+ * files; pptx_export_ready_data hands off to the agent-side pptx skill.
+ */
+export function registerPitchDeckTools(
+  server: McpServer,
+  deps: PitchDeckToolDeps = { getSession, touchSession }
+): void {
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_pitch_deck_generate",
+    "簡報產生（v1.2 Task 6）：以 session 圖板（9 宮格框架）內容產生 10 頁繁體中文募資簡報大綱（問題與機會、解決方案、市場機會、商業模式、單位經濟、財務預測、市場證據、競爭格局、團隊、資金需求）。財務參數優先序（Q1 核定）：呼叫參數（ask_amount、use_of_funds_breakdown）→ session 模擬快取（bm_simulation_run／bm_multi_revenue_simulation 寫入的 last_simulation_params／last_simulation_result）→ 僅百分比降級模板（附提示：建議先呼叫 bm_simulation_run 執行財務模擬以取得精確數值）。輸出：presentation_title、target_audience（VC_SEED／VC_SERIES_A／ANGEL_INVESTOR／CORPORATE_BOARD，非法值 → -32602）、slides（slide_number、title、key_bullets、source_canvas_blocks、speaker_notes，第 4 頁商業模式附 financial_evidence）、pptx_export_ready_data（recommended_template＝zh-tw-pitch-standard、total_slides）；伺服器端不輸出二進位檔，pptx 由 agent 端 skill 依 export-ready 資料生成。session_handle 必填；未知、過期或尚無圖板的 session 回傳 4003。",
+    pitchDeckInput,
+    (input) => {
+      const { session_handle, ...opts } = input;
+      const session = deps.getSession(session_handle);
+      if (!session || isExpired(session) || session.canvas === null) {
+        // Expired, unknown, or canvas-less session: 4003 per plan error table.
+        throw new ToolError(4003, "Session_Expired");
+      }
+      const deck = generatePitchDeck(session, opts);
+      deps.touchSession(session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        session_handle,
+        ...deck
       });
     }
   );
