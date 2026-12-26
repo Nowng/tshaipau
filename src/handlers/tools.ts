@@ -63,6 +63,11 @@ import {
 import { financialSimulator } from "../engine/simulator.js";
 import { stressTest } from "../engine/stress.js";
 import {
+  compositeStress,
+  stressedFinancialParams,
+  type CompositeFinancialBaseline
+} from "../engine/composite_stress.js";
+import {
   feedbackLoop,
   runSimulation,
   sensitivityAnalysis
@@ -73,6 +78,7 @@ import {
   canvasRenderInput,
   canvasRollbackInput,
   canvasSnapshotInput,
+  compositeStressInput,
   decouplingAnalysisInput,
   epicenterIdeationInput,
   feedbackLoopInput,
@@ -794,6 +800,124 @@ export function registerReportTools(
         version: session.report.version,
         finalized_at: session.report.finalized_at
       });
+    }
+  );
+}
+
+/** The five financial baseline fields (Q1 ratified priority); the quantitative
+ *  tier requires all five to be finite numbers. */
+const COMPOSITE_BASELINE_KEYS = [
+  "starting_cash",
+  "fixed_opex_monthly",
+  "cac",
+  "arpu",
+  "monthly_churn_rate"
+] as const;
+
+/**
+ * registerCompositeStressTools — v1.2 Task 4: bm_composite_stress_test.
+ *
+ * Financial-param resolution follows the Q1 ratified three-tier priority:
+ *   1. explicit `financial` params in the tool call (merged over the cache);
+ *   2. the session's last_simulation_params cache (written by
+ *      bm_simulation_run, Task 2);
+ *   3. otherwise the engine degrades to qualitative % impact statements plus
+ *      a hint to run bm_simulation_run first.
+ * The session gate is session-only (no canvas requirement): the tool is a
+ * pure what-if over the stress baseline.
+ *
+ * Wired into src/server.ts alongside the other register functions.
+ */
+export function registerCompositeStressTools(
+  server: McpServer,
+  deps: { getSession: typeof getSession; touchSession: typeof touchSession } = {
+    getSession,
+    touchSession
+  }
+): void {
+  function requireSession(handle: string): SessionState {
+    const session = deps.getSession(handle);
+    if (!session || isExpired(session)) {
+      throw new ToolError(4003, "Session_Expired");
+    }
+    return session;
+  }
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_composite_stress_test",
+    "複合壓力測試（v1.2）：將 2–4 個外部情境（同業價格戰、供應鏈衝擊、流失激增、監管限制、免費替代品啟動、脫鉤攻擊）疊加為『複合打擊』，計算 0–100 綜合脆弱度分數與分級（LOW／ELEVATED／HIGH／CRITICAL）；≥2 個情境影響同一財務指標時套用連鎖反應乘數（預設 1.2），係數表與 bm_scenario_stress_test 一致。財務基線優先順序：呼叫端顯式 financial 參數 → session 的 bm_simulation_run 快取 → 降級為純百分比影響敘事（附執行模擬提示）。基線完整時額外輸出壓力後現金投影（first_negative_month、recommended_fundraising_month、逐月軌跡）。輸出 { status, financial_param_source, composite_vulnerability_score, vulnerability_level, combined_impact_summary, impacted_blocks, recommendations, stressed_projection? }。未知 session 回傳 4003。",
+    compositeStressInput,
+    (input) => {
+      const session = requireSession(input.session_handle);
+
+      // Tier 2 (session cache) first, then tier 1 (explicit params) layered
+      // on top; the engine decides quantitative vs degraded by completeness.
+      const merged: Partial<Record<(typeof COMPOSITE_BASELINE_KEYS)[number], number>> = {};
+      const cached = session.last_simulation_params;
+      if (cached !== undefined) {
+        for (const key of COMPOSITE_BASELINE_KEYS) {
+          merged[key] = cached[key];
+        }
+      }
+      if (input.financial !== undefined) {
+        for (const key of COMPOSITE_BASELINE_KEYS) {
+          const value = input.financial[key];
+          if (value !== undefined) {
+            merged[key] = value;
+          }
+        }
+      }
+      const hasCompleteBaseline = COMPOSITE_BASELINE_KEYS.every(
+        (key) => typeof merged[key] === "number" && Number.isFinite(merged[key])
+      );
+      const baseline: CompositeFinancialBaseline | undefined = hasCompleteBaseline
+        ? {
+            starting_cash: merged.starting_cash as number,
+            fixed_opex_monthly: merged.fixed_opex_monthly as number,
+            cac: merged.cac as number,
+            arpu: merged.arpu as number,
+            monthly_churn_rate: merged.monthly_churn_rate as number
+          }
+        : undefined;
+
+      const result = compositeStress({
+        scenarios: input.scenarios,
+        correlation_multiplier: input.correlation_multiplier,
+        financial: baseline
+      });
+
+      const payload: Record<string, unknown> = {
+        status: "SUCCESS",
+        session_handle: input.session_handle,
+        financial_param_source: hasCompleteBaseline
+          ? input.financial !== undefined
+            ? "explicit"
+            : "session_cache"
+          : "none",
+        composite_vulnerability_score: result.composite_vulnerability_score,
+        vulnerability_level: result.vulnerability_level,
+        combined_impact_summary: result.combined_impact_summary,
+        impacted_blocks: result.impacted_blocks,
+        recommendations: result.recommendations
+      };
+
+      // Quantitative tier only: project the stressed cash trajectory through
+      // runSimulation (Task 1 waterline semantics apply by default).
+      if (baseline !== undefined) {
+        const stressed = runSimulation(
+          stressedFinancialParams(baseline, result.combined_impact_summary)
+        );
+        payload.stressed_projection = {
+          first_negative_month: stressed.first_negative_month,
+          recommended_fundraising_month: stressed.recommended_fundraising_month,
+          insolvent_at_launch: stressed.insolvent_at_launch,
+          monthly: stressed.monthly
+        };
+      }
+
+      deps.touchSession(input.session_handle);
+      return toolResult(payload);
     }
   );
 }

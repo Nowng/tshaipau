@@ -13,7 +13,8 @@ import {
   registerSimulationTools,
   registerHypothesisTools,
   registerCanvasRenderTools,
-  registerReportTools
+  registerReportTools,
+  registerCompositeStressTools
 } from "./handlers/tools.js";
 import { registerPrompts } from "./handlers/prompts.js";
 import { getSession, listSessions } from "./engine/session.js";
@@ -37,6 +38,7 @@ import {
  *   - registerHypothesisTools    → bm_hypothesis_matrix, bm_storyboard_narrative
  *   - registerCanvasRenderTools  → bm_canvas_render (v1.1 Task 3)
  *   - registerReportTools        → bm_report_generate, bm_report_finalize
+ *   - registerCompositeStressTools → bm_composite_stress_test (v1.2 Task 4)
  *                                  (v1.1 Task 4)
  *   - registerPrompts            → bm_workshop_facilitator, bm_disruption_audit,
  *                                  bm_pivot_strategy, bm_pattern_browse
@@ -61,6 +63,7 @@ export function createServer(): McpServer {
   registerHypothesisTools(server);
   registerCanvasRenderTools(server);
   registerReportTools(server);
+  registerCompositeStressTools(server);
   registerPrompts(server);
 
   // v1.2 Task 3: native MCP resources. Declare the capability so clients see

@@ -196,6 +196,34 @@ export const scenarioStressTestInput = z.object({
 });
 export type ScenarioStressTestInput = z.infer<typeof scenarioStressTestInput>;
 
+/** bm_composite_stress_test (v1.2 Task 4): 2–4 scenarios stacked as a
+ *  compound strike. Severity is a required 1–5 integer per boss review §1;
+ *  financial params are optional (Q1 three-tier priority — the handler falls
+ *  back to the session simulation cache, then to degraded % statements). */
+export const compositeStressInput = z.object({
+  session_handle: z.string(),
+  scenarios: z
+    .array(
+      z.object({
+        scenario_type: z.enum(SCENARIO_TYPES),
+        severity: z.number().int().min(1).max(5)
+      })
+    )
+    .min(2)
+    .max(4),
+  correlation_multiplier: z.number().positive().optional(),
+  financial: z
+    .object({
+      starting_cash: z.number().positive().optional(),
+      fixed_opex_monthly: z.number().min(0).optional(),
+      cac: z.number().positive().optional(),
+      arpu: z.number().positive().optional(),
+      monthly_churn_rate: z.number().min(0).max(1).optional()
+    })
+    .optional()
+});
+export type CompositeStressInput = z.infer<typeof compositeStressInput>;
+
 /** bm_financial_simulator */
 export const financialSimulatorInput = z.object({
   session_handle: z.string(),
