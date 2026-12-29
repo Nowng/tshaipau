@@ -7360,8 +7360,9 @@ var require_content_type = __commonJS({
 });
 
 // src/index.ts
+import { realpathSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 // node_modules/.pnpm/@modelcontextprotocol+sdk@1.32.3_zod@4.6.7/node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js
 import process2 from "node:process";
@@ -42233,7 +42234,15 @@ async function main(argv = process.argv.slice(2), env = process.env) {
   const server = createServer2();
   await server.connect(new StdioServerTransport());
 }
-var invokedDirectly = typeof process.argv[1] === "string" && process.argv[1].length > 0 && import.meta.url === pathToFileURL(process.argv[1]).href;
+var invokedDirectly = (() => {
+  const argv1 = process.argv[1];
+  if (typeof argv1 !== "string" || argv1.length === 0) return false;
+  try {
+    return realpathSync(argv1) === fileURLToPath(import.meta.url);
+  } catch {
+    return pathToFileURL(argv1).href === import.meta.url;
+  }
+})();
 if (invokedDirectly) {
   main().catch((err) => {
     console.error(err);

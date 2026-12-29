@@ -14,8 +14,9 @@
  * main() is guarded: importing this module (e.g. from tests) does not start
  * the server.
  */
+import { realpathSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { createServer, startHttpServer } from "./server.js";
 
@@ -103,10 +104,20 @@ export async function main(
   await server.connect(new StdioServerTransport());
 }
 
-const invokedDirectly =
-  typeof process.argv[1] === "string" &&
-  process.argv[1].length > 0 &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
+// Symlink-resilient direct-execution guard (review 2026-12-29 #2): import.meta.url
+// is the module's realpath, while process.argv[1] is the path as invoked — they
+// diverge when launched through a symlink (e.g. bin/ linked into ~/.local/bin),
+// which would silently skip main(). Compare realpaths; fall back to the href
+// comparison if argv[1] cannot be realpath'd.
+const invokedDirectly = (() => {
+  const argv1 = process.argv[1];
+  if (typeof argv1 !== "string" || argv1.length === 0) return false;
+  try {
+    return realpathSync(argv1) === fileURLToPath(import.meta.url);
+  } catch {
+    return pathToFileURL(argv1).href === import.meta.url;
+  }
+})();
 
 if (invokedDirectly) {
   main().catch((err: unknown) => {

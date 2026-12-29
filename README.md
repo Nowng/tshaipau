@@ -168,9 +168,12 @@ node dist/index.js --transport http --host 127.0.0.1 --port 3000
 
 # 或環境變數（flags 未給時生效）
 TSHAIPAU_TRANSPORT=http TSHAIPAU_HOST=0.0.0.0 TSHAIPAU_PORT=8080 node dist/index.js
+
+# 或 committed pi bundle（相同 flags／env，不需 node_modules）
+node bin/tshaipau-mcp.mjs --transport http
 ```
 
-- 每個 `Mcp-Session-Id` 一個獨立 `McpServer` instance（session 生命週期由 SDK 管理，DELETE 終止）。
+- 每個 `Mcp-Session-Id` 一個獨立 `McpServer` instance（session 生命週期由 SDK 管理，DELETE 終止；用戶端未送 DELETE 即消失時，session 保留至程序結束——無週期性清扫，見 design §A 已知風險）。
 - 預設 bind `127.0.0.1:3000`；**HTTP 模式無認證／授權** —— bind 非 loopback 位址時會在 stderr 輸出警告，請置於防火牆／reverse proxy 之後。
 - Legacy SSE transport 未實作（MCP spec 已 deprecated）。
 - 用戶端連線位址即伺服器 base URL（如 `http://127.0.0.1:3000`；路由依 `Mcp-Session-Id` header，URL 路徑不具意義）。POST initialize 回應後，後續請求須帶該 header。
