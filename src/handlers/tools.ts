@@ -583,7 +583,7 @@ export function registerSimulationTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_sensitivity_analysis",
-    "蒙特卡洛敏感性分析（Skill 4 第二步）：在給定 cac/churn 區間內均勻採樣（mulberry32 種子隨機數，預設 1000 次試驗、上限 100000 次），回傳破產風險百分比（任一月現金 < 0）、逐月現金 P10/P50/P90 百分位，以及標示現金流最危險變量的 tornado 影響幅度。無效區間（須滿足 0 < lo < hi）回傳 -32602。除 cac/churn 區間與試驗次數外，其餘財務參數為引擎預設常量且不可由調用方設定：arpu 100、月固定支出 25000、期初現金 100000、模擬期間 36 個月。本工具無狀態，不需 session。",
+    "蒙特卡洛敏感性分析（Skill 4 第二步）：在給定 cac/churn 區間內均勻採樣（mulberry32 種子隨機數，預設 1000 次試驗、上限 100000 次），回傳破產風險百分比（任一月現金 < 0）、逐月現金 P10/P50/P90 百分位，以及標示現金流最危險變量的 tornado 影響幅度。無效區間（須滿足 0 < lo < hi）回傳 -32602。除 cac/churn 區間與試驗次數外，其餘財務參數為引擎預設常量且不可由調用方設定：arpu 100、月固定支出 25000、期初現金 100000（引擎內部先按期初現金的 30% 投入 launch cohort 獲客並自現金扣除，t=0 實際可用約 70000，破產風險與 tornado 均以此基線計算）、模擬期間 36 個月。本工具無狀態，不需 session。",
     sensitivityInput,
     (input) => {
       const result = sensitivityAnalysis(input);

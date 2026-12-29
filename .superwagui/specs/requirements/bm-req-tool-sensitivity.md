@@ -66,5 +66,9 @@ review:
     by: agent
     action: note
     note: "semantic-compare-2026-12（batch 2/6 simulation/finance/report researcher）：結論=無漂移；1000 trials 預設（monte_carlo.ts:302；schema max 100000、tools.ts:585）；insolvency_risk_pct=insolventTrials/trials×100（任月 cash<0 即 insolvent）、結果形状 {trials, insolvency_risk_pct, percentiles p10/p50/p90, tornado} :246-252；seeded PRNG mulberry32 :265；tornado=3 點掃描 lo/mid/hi、outcome=末月現金、impact_range=max−min(:240-244,:302+)；DEFAULT_BASE arpu 100/opex 25000/cash 100000/36 月 :255-260；0<lo<hi 且 cac+churn  Required→-32602；M-9b-2 carryover（描述未提 launch cohort deduction）仍準確描述現狀（sampleSimulation :292 不傳 initial_customers、runSimulation 內部套用 30% 扣除）、open by design 非阻塞"
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "sensei 准 2026-12-29（③.5 Item 2→(a) 關閉 M-9b-2）：src/handlers/tools.ts:586 描述已補 launch cohort 30% 扣款說明（引擎先按期初現金 30% 投入 launch cohort 獲客並自現金扣除、t=0 實際可用約 70000、破產風險與 tornado 以此基線計算；行數不變、tools.ts:585 引用仍有效）；無測試影響（無測試斷言描述文字；扣款行為由 tests/fundraising.test.ts:81-105 釘住）；本條取代上方 2026-12-29 note『仍準確描述現狀…open by design』之表述（描述已更新）"
 ---
 
