@@ -34,5 +34,9 @@ review:
     by: agent
     action: note
     note: "semantic-compare-2026-12（batch 3/6 pattern-knowledge/ideation/decoupling researcher）：結論=措辭更新；searchPatterns 檢索語義全部成立（src/engine/pattern_db.ts:212；query/category/decoupling_stage 三 filter 保留；空結果→4002 Pattern_NotFound 絕不回空陣列）；過時點：現為雙庫（source 參數 biglist21/gassmann55/all 預設 all）、無參預設回 76 筆而非 21（tests/pattern_search_ext.test.ts 釘住）、+source/dimension/pat_id 增量可選參數（src/schema/bm_schemas.ts:146）；向後相容；v1.1 變更同樣無 store spec 覆蓋"
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "sensei 准 2026-12-29（②措辭更新）執行結果：經查本檔 title/body 無過時規範文字可改（title『工具 bm_pattern_search：商業模式知識庫檢索』仍精確）；雙庫/76 筆/增量參數差異僅存在於 immutable 引用來源（digest 釘住不更動）與上方 T5 note；gassmann55 專屬規格節點另於後續 pipeline 循環補上（③.1 准）"
 ---
 
