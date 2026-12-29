@@ -44,10 +44,10 @@ tshaipau（BM-canvas MCP server，v1.2）在舊 superpowers/wagui 時代留下 4
 ## Constraints
 
 - **C1**：舊檔 frontmatter 與 current SpecNodeSchema 相容（已驗證：type 映射 requirement/constraint→`requirements/`、design-decision→`design/`、impl-note→`impl/`；所有 ID 符合 id 格式）。
-- **C2**：citation digest＝行內容 trim 後的 sha256（`packages/spec-core/src/verify/digest.ts` 的 `computeDigest`）；v1.1/v1.2 改過程式碼，舊 digest 必然部分失配→需 re-cite。
+- **C2**：citation digest＝行內容 trim 後的 sha256（`packages/spec-core/src/verify/digest.ts` 的 `computeDigest`）。**Builder check 實測修正（2026-12-29）**：40 份規格的 56 條 `sources:` 引用實際分佈為 44 條→`ideas/*.md`、12 條→`docs/superpowers/**`、**零條指向 `src/`／`tests/`**（代碼引用只存在 review notes 的散文裡）；56／56 digest 目前全部吻合（被引用的 ideas／docs 檔案未被改動）。因此「v1.1／v1.2 改過程式碼導致 digest 失配」的前提不成立；唯一必然失配的是 Phase 3 把 `docs/superpowers/` 搬到 `docs/superwagui/` 之後的那 12 條路徑（機械 re-cite，內容不變、digest 仍有效）。程式碼對齊不由 citations 保證——Phase 2 的範圍見下方「待拍板問題」。
 - **C3**：drift 檢查依賴 `.superwagui/facts.json`（現有 2026-12-27 快照，49 files）；verify 對 stale facts 會自動重掃。根目錄 `facts/` 已 gitignore（舊輸出，不碰）。
 - **C4**：pipeline 現況 CLARIFYING；本設計經 human 核准後才 advance 到 DESIGN_REVIEW。
-- **C5**：測試指令 `npm test`（vitest run，21 個測試檔）。
+- **C5**：測試指令 `npm test`（vitest run）。Builder check 實測：27 個測試檔／434 tests，baseline 全綠（舊記載「21 個測試檔」已過時，在此修正）。
 - **C6**：`.superwagui/` 目前 untracked 但未 ignore；store 應納入 git（與舊 `specs/` 被 tracking 一致）。
 - **C7**：session ctx 還含 demo 資料（req.stress.05–10、tasks T1–T3）；SPEC_BINDING/PLANNING 的 record 指令會自然取代。
 
@@ -81,10 +81,12 @@ tshaipau（BM-canvas MCP server，v1.2）在舊 superpowers/wagui 時代留下 4
 - `git mv specs/design/*.md → .superwagui/specs/design/`（5 檔）
 - `git mv specs/impl/*.md → .superwagui/specs/impl/`（3 檔）
 - 移除舊 `specs/` 空殼（`tests/` 本空、`_meta/` 已歸檔）
-- store 纳入 git（C6）；`.gitignore` 建議加 `.superwagui/facts.json`（產生物）；`session.json` 是否提交由 builder 決定（建議提交——pipeline 狀態可 review）
+- store 納入 git（C6）；`.gitignore` 建議加 `.superwagui/facts.json`（產生物）；`session.json` 是否提交由 builder 決定（建議提交——pipeline 狀態可 review）
 - 驗證：`spwg doctor` 顮示 40 specs、0 malformed
 
 ### Phase 2：citation 重驗證與逐項對照（核心）
+
+> **範圍待 sensei 拍板（builder check 發現，見下方「待拍板問題」Q1）**：實測顯示 sources 沒有代碼引用可 re-cite，以下迴圈的實際範圍（只修機械失敗 vs 逐項語意對照 vs 加代碼錨點）取決於拍板結果。
 
 1. **基線**：`spwg scan`（重掃 facts）→ `spwg verify --test-cmd "npm test"` → 收集 failing citations（digest_mismatch / line_range / missing_file）＋ drift 清單
 2. **逐項處理**（按 domain 分批：canvas／模擬／財務／壓力／包裝／工具／skills）：
@@ -99,6 +101,7 @@ tshaipau（BM-canvas MCP server，v1.2）在舊 superpowers/wagui 時代留下 4
 
 - `docs/superpowers/{specs,plans}/` → `docs/superwagui/{specs,plans}/`（git mv，保留結構；本設計文檔即在 `docs/superwagui/specs/`）
 - `README.md`（44–54 行）：spec-sync 段從 `wg_scan`/`wg_verify_citations`/`wg_check_drift`/writeback/`wg_coverage` 改寫為對應 spwg 指令（status/advance/seed/review/verify/coverage）與新 store 路徑；順帶檢查 README 其他 stale 引用（如 `docs/superpowers/` 路徑提及）
+- **順序決定（已定）**：本 Phase 的 `docs/superpowers/` 搬遷必須發生在 Phase 2 基線 verify **之前**（或搬遷後立即機械 re-cite 那 12 條路徑），否則基線會報 12 個 missing_file。實作時兩種擇一，builder 可自決。
 - `reports/v1.0-implementation-report.md`：歷史記錄，內容不改
 - `skills/`（4 份 bm-* SKILL.md）：grep 未見 wg_* 引用，預期不動（實作時再確認）
 
@@ -123,6 +126,20 @@ tshaipau（BM-canvas MCP server，v1.2）在舊 superpowers/wagui 時代留下 4
 - 修正迴圈的分批順序與分組
 - 是否建 index.db（`repair --fix`）——file-scan fallback 可用，建了較快
 - README 改寫的具體措辭
+
+## 待拍板問題（builder check 提出，sensei 決定後本節改寫進 Phase 2 並移除）
+
+**Q1 — Phase 2 的定位是什麼？**（實測：sources 零代碼引用、56／56 digest 吻合，「re-cite 迴圈」幾乎是空的）
+- (a) 只 verify-and-fix 實際失敗項：迴圈只剩 12 條 docs 路徑 re-cite；快，但 AC2／G2 的「對 v1.2 現行程式碼驗證」變成空話——綠燈只證明文件引用一致，不證明與代碼對齊。
+- (b) 同時幫規格補 v1.2 代碼錨點：drift 偵測從此真正有用；但改寫規格內容，與 Non-goals「不改寫規格內容」衝突，需明確授權。
+- (c) 不動 sources，但逐項對 40 份做語意對照（對照現行代碼／測試），結果記入 review entry；真正語意漂移的才進 supersede／reject。
+
+**Q2 —「reject」的終態是什麼？**（store 無 `rejected` status；`superseded`／`deleted` 都需要 successor edge＋review event，supersede 流程要求寫一份 replacement spec 且它會是 under_review——寫「墓碑 successor」與 Non-goals 衝突；且 citation／drift gate 對 `store.list()` 全部節點跑、無 status 過濾，退役規格照樣要過驗證）
+- (i) delete＋successor edge（successor 是誰？）
+- (ii) 只在有 v1.2 替代規格時 supersede
+- (iii) status 不動，rejection 記入 review entry（最輕；但規格留在 store 裡繼續參與 gate）；AC1 的「40 份」是否含退役規格也要明說。
+
+**已由 builder check／本人解決並摺入上方的項**：12 條 docs 引用在 Phase 3 搬遷後的路徑 re-cite（機械、已允許）與順序決定；session ctx 的 stale demo flags（testsPassed／citationsPassed／driftPassed=TRUE）由第一次真實 `spwg verify` 自然覆蓋；C5 測試數修正；facts 覆蓋（ideas／docs 引用走 digest fallback，無需額外工作）；`bm-know-vc-terms` 維持 under_review；worktree／branch 細節留給 plan。
 
 ## Risks
 
