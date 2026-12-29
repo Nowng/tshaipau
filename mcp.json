@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "tshaipau": {
+      "command": "~/.pi/agent/git/github.com/Nowng/tshaipau/bin/tshaipau-mcp.mjs"
+    }
+  }
+}

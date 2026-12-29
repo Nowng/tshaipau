@@ -130,9 +130,15 @@ function readDataFile(fileName: string): unknown {
   // Candidate 1: sibling data dir (src/engine → src/data; also dist/engine → dist/data
   // if a future build ever copies the JSON). Candidate 2: repo-root src/data, which
   // is where the file actually lives when running the tsc build from dist/engine.
+  // Candidate 3: repo-root src/data relative to bin/ — the committed
+  // zero-dependency bundle layout (v1.6 Task D): `pi install` clones the full
+  // repo, so the git-tracked src/data/*.json is always present next to
+  // bin/tshaipau-mcp.mjs.
   const fromModule = new URL(`../data/${fileName}`, import.meta.url);
   const fromRepoRoot = new URL(`../../src/data/${fileName}`, import.meta.url);
-  const url = existsSync(fromModule) ? fromModule : fromRepoRoot;
+  const fromBundle = new URL(`../src/data/${fileName}`, import.meta.url);
+  const candidates = [fromModule, fromRepoRoot, fromBundle];
+  const url = candidates.find((candidate) => existsSync(candidate)) ?? fromRepoRoot;
   return JSON.parse(readFileSync(url, "utf8"));
 }
 

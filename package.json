@@ -1,8 +1,15 @@
 {
   "name": "tshaipau",
-  "version": "1.2.0",
+  "version": "1.6.0",
   "type": "module",
   "description": "Stateful MCP server exposing business-model tools, canvas session state, pattern knowledge base, and financial simulation",
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "mcp": "./mcp.json",
+    "skills": ["./skills/*/SKILL.md"]
+  },
   "bin": {
     "tshaipau": "dist/index.js"
   },
@@ -13,6 +20,7 @@
     "build": "tsc",
     "test": "vitest run",
     "start": "node dist/index.js",
+    "bundle": "node scripts/build-bundle.mjs",
     "prepublishOnly": "npm run build && npm test"
   },
   "license": "MIT",
@@ -22,6 +30,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
