@@ -13,15 +13,18 @@
  * month acquires "active/12" new customers: new(t) = floor(active(t−1) / 12).
  * The acquisition rule is linear in the active base (absent churn that
  * compounds ≈ ×(1 + 1/12) per month). Churn removes floor(active(t−1) × churn)
- * customers. MRR = active × arpu; cash rolls as cash(t) = cash(t−1) + mrr(t) −
- * opex(t) − new(t) × cac with cash(0) = starting_cash − launch acquisition.
+ * customers. MRR = active × arpu + active(t−1) × arpu × (exp − contr), floored
+ * at 0 (v1.7 bm-req-nrr; exp = monthly_expansion_rate, contr =
+ * monthly_contraction_rate, both default 0 → degenerates to active × arpu);
+ * cash rolls as cash(t) = cash(t−1) + mrr(t) − opex(t) − new(t) × cac with
+ * cash(0) = starting_cash − launch acquisition.
  * Negative cash is legitimate insolvency, never clamped. Unit economics reuse
  * the Task 6 rules from engine/simulator.ts (LTV = arpu × gm / churn; payback =
  * cac / (arpu × gm); churn = 0 keeps the Task 6 Infinity guard — LTV
  * unverifiable).
  */
 import type { BLOCK_KEY } from "../schema/bm_schemas.js";
-import { financialSimulator } from "./simulator.js";
+import { computeNrrPct, financialSimulator, NRR_HEALTHY_PCT } from "./simulator.js";
 
 const DEFAULT_MONTHS = 36;
 // Task 9b decision (B) — ratifies review carry-over I-3: the launch cohort is
@@ -67,6 +70,12 @@ export interface SimulationRunParams {
   /** v1.2 Task 1: months of base spend forming the waterline; defaults to
    *  FUNDRAISING_RESERVE_MONTHS (3). Schema-enforced integer ≥ 1. */
   fundraising_warning_months?: number;
+  /** v1.7 (bm-req-nrr): monthly net revenue expansion rate; engine default 0
+   *  （重現 1.6.1 行為）. Schema-enforced range 0..1. */
+  monthly_expansion_rate?: number;
+  /** v1.7 (bm-req-nrr): monthly revenue contraction rate; engine default 0.
+   *  Schema-enforced range 0..1. */
+  monthly_contraction_rate?: number;
 }
 
 export interface MonthlyRow {
@@ -88,6 +97,8 @@ export interface UnitEconomics {
   benchmarks_met: {
     ltv_cac: boolean;
     payback: boolean;
+    /** v1.7 (bm-req-nrr): NRR ≥ NRR_HEALTHY_PCT（110%）。 */
+    nrr: boolean;
   };
 }
 
@@ -105,12 +116,16 @@ export interface SimulationRunResult {
   /** True when starting cash cannot cover the launch-cohort acquisition
    *  spend (cash after t=0 deduction is < 0). */
   insolvent_at_launch: boolean;
+  /** v1.7 (bm-req-nrr): 淨收入留存率 %，window = min(12, months) —
+   *  (1 + exp − contr − churn)^window × 100（共用 computeNrrPct）。 */
+  nrr_pct: number;
 }
 
 function unitEconomics(
   cac: number,
   arpu: number,
-  churn: number
+  churn: number,
+  nrrPct: number
 ): UnitEconomics {
   // Reuse the Task 6 rules. pricing_model is required by the Task 6 input type
   // but plays no part in its §二 formulas; "Subscription" is the neutral
@@ -134,7 +149,9 @@ function unitEconomics(
         ue.ltv_cac_ratio >= LTV_CAC_HEALTHY &&
         churn > 0,
       payback:
-        ue.payback_months !== null && ue.payback_months < PAYBACK_HEALTHY_MONTHS
+        ue.payback_months !== null && ue.payback_months < PAYBACK_HEALTHY_MONTHS,
+      // v1.7 (bm-req-nrr): NRR ≥ 110% 健康下緣（財務機制 §二.4）。
+      nrr: nrrPct >= NRR_HEALTHY_PCT
     }
   };
 }
@@ -146,7 +163,9 @@ export function runSimulation(input: SimulationRunParams): SimulationRunResult {
     arpu,
     monthly_churn_rate: churn,
     fixed_opex_monthly: opex,
-    starting_cash
+    starting_cash,
+    monthly_expansion_rate: expansion = 0,
+    monthly_contraction_rate: contraction = 0
   } = input;
 
   const monthly: MonthlyRow[] = [];
@@ -171,11 +190,18 @@ export function runSimulation(input: SimulationRunParams): SimulationRunResult {
     input.fundraising_warning_months ?? FUNDRAISING_RESERVE_MONTHS;
 
   for (let t = 1; t <= months; t++) {
+    const prevActive = active; // v1.7: 上月基數（擴縮收入基準）
     const newCustomers = Math.floor(active / 12); // acquisition = active/12
     const lostCustomers = Math.floor(active * churn);
     active = Math.max(0, active + newCustomers - lostCustomers);
     const acquisitionCost = newCustomers * cac;
-    const mrr = active * arpu;
+    // v1.7 (bm-req-nrr): MRR = active(t)×arpu + active(t−1)×arpu×(exp − contr)，
+    // 下界 0（MRR 永不為負）。exp = contr = 0 時精確退化為 active×arpu —
+    // 1.6.1 行為，向後相容測試釘住。
+    const mrr = Math.max(
+      0,
+      active * arpu + prevActive * arpu * (expansion - contraction)
+    );
     cash = cash + mrr - opex - acquisitionCost;
     if (cash < 0 && firstNegativeMonth === null) {
       firstNegativeMonth = t;
@@ -204,12 +230,21 @@ export function runSimulation(input: SimulationRunParams): SimulationRunResult {
     });
   }
 
+  // v1.7 (bm-req-nrr): NRR 以 min(12, months) 為複利視野（月度口徑公式，
+  // 財務機制 §二.4）。
+  const nrrPct = computeNrrPct(
+    churn,
+    expansion,
+    contraction,
+    Math.min(12, months)
+  );
   return {
     monthly,
-    unit_economics: unitEconomics(cac, arpu, churn),
+    unit_economics: unitEconomics(cac, arpu, churn, nrrPct),
     first_negative_month: firstNegativeMonth,
     recommended_fundraising_month: recommendedFundraisingMonth,
-    insolvent_at_launch: insolventAtLaunch
+    insolvent_at_launch: insolventAtLaunch,
+    nrr_pct: nrrPct
   };
 }
 

@@ -546,7 +546,7 @@ export function registerSimulatorTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_financial_simulator",
-    "單位經濟與財務模擬（財務機制 §二）：LTV = ARPU × GrossMargin% / churn（無毛利率輸入時假設 1.0）、LTV/CAC 與 CAC 回本期；基準 LTV/CAC ≥ 3.0 健康、< 1.0 不健康、回本 < 12 個月方可 HEALTHY。缺 arpu/cac/churn 回傳 INSUFFICIENT_DATA。未知 session 回傳 4003。",
+    "單位經濟與財務模擬（財務機制 §二）：LTV = ARPU × GrossMargin% / churn（無毛利率輸入時假設 1.0）、LTV/CAC 與 CAC 回本期；基準 LTV/CAC ≥ 3.0 健康、< 1.0 不健康、回本 < 12 個月方可 HEALTHY。缺 arpu/cac/churn 回傳 INSUFFICIENT_DATA。未知 session 回傳 4003。v1.7（bm-req-nrr）：另輸出 nrr_pct（淨收入留存率）= (1 + monthly_expansion_rate − monthly_contraction_rate − churn)^12 × 100，健康帶 ≥ 110%（財務機制 §二.4）；exp/contr 預設 0、schema 限 0..1。",
     financialSimulatorInput,
     (input) => {
       requireSession(input.session_handle);
@@ -555,6 +555,8 @@ export function registerSimulatorTools(
         estimated_cac: input.estimated_cac,
         estimated_arpu: input.estimated_arpu,
         monthly_churn_rate: input.monthly_churn_rate,
+        monthly_expansion_rate: input.monthly_expansion_rate,
+        monthly_contraction_rate: input.monthly_contraction_rate,
         fixed_costs_monthly: input.fixed_costs_monthly
       });
       deps.touchSession(input.session_handle);
@@ -589,7 +591,7 @@ export function registerSimulationTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_simulation_run",
-    "36 個月滾動財務模擬（Skill 4 第一步）：以 cac/arpu/churn/opex/starting_cash（及可選 initial_customers，非負整數，缺省時按 starting_cash 的 30% 投入 launch cohort）推算逐月獲客（active/12 假設）、流失、MRR 與現金餘額（期初現金扣除獲客投入後逐月滾動，每月再扣除新客獲客支出 new_customers × cac），並輸出複用單位經濟規則（LTV/CAC ≥ 3.0、CAC 回本 < 12 個月）的基準判定與首個轉負月份。另輸出融資里程碑判讀（可調水位）：水位基準由可選 fundraising_threshold_mode 決定（預設 fixed_opex，即當月固定 OPEX，與 v1.1 行為一致；total_outflow 為當月固定 OPEX＋當月獲客支出 new_customers × cac，launch cohort 期初扣款不進基準），預警月數由可選 fundraising_warning_months 決定（預設 3，整數 ≥ 1）；recommended_fundraising_month 為現金餘額首次低於預警月數 × 水位基準的月份（1-based，自第 1 個月起算，未觸發則為 null）；insolvent_at_launch 標示期初現金扣除 launch cohort 獲客投入後是否已為負。arpu/cac ≤ 0 等無效輸入回傳 -32602。可選 session_handle（v1.2）：提供時於成功執行後將本次參數與結果快取至該 session 並刷新其活躍時間（未知或過期 session 回傳 4003）；未提供時完全無狀態、不觸碰任何 session。",
+    "36 個月滾動財務模擬（Skill 4 第一步）：以 cac/arpu/churn/opex/starting_cash（及可選 initial_customers，非負整數，缺省時按 starting_cash 的 30% 投入 launch cohort）推算逐月獲客（active/12 假設）、流失、MRR 與現金餘額（期初現金扣除獲客投入後逐月滾動，每月再扣除新客獲客支出 new_customers × cac），並輸出複用單位經濟規則（LTV/CAC ≥ 3.0、CAC 回本 < 12 個月）的基準判定與首個轉負月份。另輸出融資里程碑判讀（可調水位）：水位基準由可選 fundraising_threshold_mode 決定（預設 fixed_opex，即當月固定 OPEX，與 v1.1 行為一致；total_outflow 為當月固定 OPEX＋當月獲客支出 new_customers × cac，launch cohort 期初扣款不進基準），預警月數由可選 fundraising_warning_months 決定（預設 3，整數 ≥ 1）；recommended_fundraising_month 為現金餘額首次低於預警月數 × 水位基準的月份（1-based，自第 1 個月起算，未觸發則為 null）；insolvent_at_launch 標示期初現金扣除 launch cohort 獲客投入後是否已為負。arpu/cac ≤ 0 等無效輸入回傳 -32602。可選 session_handle（v1.2）：提供時於成功執行後將本次參數與結果快取至該 session 並刷新其活躍時間（未知或過期 session 回傳 4003）；未提供時完全無狀態、不觸碰任何 session。v1.7（bm-req-nrr）：可選 monthly_expansion_rate / monthly_contraction_rate（0..1，預設 0）——MRR 改為 active(t)×arpu + active(t−1)×arpu×(exp − contr)（下界 0），並輸出 nrr_pct = (1 + exp − contr − churn)^min(12,months) × 100 與 benchmarks_met.nrr（≥ 110% 健康，財務機制 §二.4）。",
     simulationRunInput,
     (input) => {
       // v1.2 Task 2: optional session_handle enables the session cache.

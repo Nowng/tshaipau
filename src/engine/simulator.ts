@@ -13,6 +13,12 @@ export interface SimulatorInput {
   estimated_cac?: number;
   estimated_arpu?: number;
   monthly_churn_rate?: number;
+  /** v1.7 (bm-req-nrr): monthly net revenue expansion rate (upsell/cross-sell);
+   *  engine default 0（重現 1.6.1 行為）；schema 限 0..1。 */
+  monthly_expansion_rate?: number;
+  /** v1.7 (bm-req-nrr): monthly revenue contraction rate (downgrade/seats lost);
+   *  engine default 0；schema 限 0..1。 */
+  monthly_contraction_rate?: number;
   fixed_costs_monthly?: number;
 }
 
@@ -23,6 +29,9 @@ export interface SimulatorResult {
   ltv_cac_ratio: number | null;
   payback_months: number | null;
   verdict: FinancialVerdict;
+  /** v1.7 (bm-req-nrr): 淨收入留存率 %。financialSimulator 無月份視野 →
+   *  window 固定 12（月度口徑）。僅 INSUFFICIENT_DATA 時為 null。 */
+  nrr_pct: number | null;
   notes: string[];
 }
 
@@ -31,9 +40,42 @@ const GROSS_MARGIN_ASSUMPTION = 1.0;
 const LTV_CAC_HEALTHY_THRESHOLD = 3.0;
 const LTV_CAC_UNHEALTHY_THRESHOLD = 1.0;
 const PAYBACK_HEALTHY_MONTHS = 12;
+/** v1.7 (bm-req-nrr): NRR 健康下緣 — 財務機制 §二.4：110–120% 為健康帶下緣；
+ *  < 110% 不健康。 */
+export const NRR_HEALTHY_PCT = 110;
+/** 健康帶上緣（文件用；verdict 邏輯只用下緣）。 */
+export const NRR_HEALTHY_BAND_TOP_PCT = 120;
+
+/** v1.7 (bm-req-nrr): 共用 NRR 公式 — bm_financial_simulator 與
+ *  bm_simulation_run 兩個掛載點的唯一真相來源（防漂移，財務機制 §二.4）：
+ *    nrr = (1 + expansion − contraction − churn)^window × 100
+ *  window = 複利月數；12 = 月度口徑（runSimulation 傳 min(12, months)）。 */
+export function computeNrrPct(
+  churn: number,
+  expansion = 0,
+  contraction = 0,
+  window = 12
+): number {
+  return Math.pow(1 + expansion - contraction - churn, window) * 100;
+}
+
+/** v1.7: 共用 NRR note 文字（健康帶 + 預設費率文件化）。 */
+function nrrNote(nrr: number, expansion: number, contraction: number): string {
+  const rates =
+    expansion === 0 && contraction === 0
+      ? "exp/contr 預設 0"
+      : `exp = ${expansion}、contr = ${contraction}`;
+  return `NRR（月度）= (1 + exp − contr − churn)^12 × 100 = ${nrr.toFixed(2)}%；健康帶 ≥ ${NRR_HEALTHY_PCT}%（${NRR_HEALTHY_PCT}–${NRR_HEALTHY_BAND_TOP_PCT}% 為健康區間下緣，財務機制 §二.4）；${rates}。`;
+}
 
 export function financialSimulator(input: SimulatorInput): SimulatorResult {
-  const { estimated_cac: cac, estimated_arpu: arpu, monthly_churn_rate: churn } = input;
+  const {
+    estimated_cac: cac,
+    estimated_arpu: arpu,
+    monthly_churn_rate: churn,
+    monthly_expansion_rate: expansion = 0,
+    monthly_contraction_rate: contraction = 0
+  } = input;
   const notes: string[] = [
     "未提供毛利率輸入，假設 GrossMargin% = 1.0（100%）計算 LTV 與 payback。"
   ];
@@ -44,7 +86,7 @@ export function financialSimulator(input: SimulatorInput): SimulatorResult {
     if (arpu === undefined) missing.push("estimated_arpu");
     if (churn === undefined) missing.push("monthly_churn_rate");
     notes.push(`缺少 ${missing.join("、")}，無法計算單位經濟指標（INSUFFICIENT_DATA）。`);
-    return { ltv: null, ltv_cac_ratio: null, payback_months: null, verdict: "INSUFFICIENT_DATA", notes };
+    return { ltv: null, ltv_cac_ratio: null, payback_months: null, verdict: "INSUFFICIENT_DATA", nrr_pct: null, notes };
   }
 
   const gm = GROSS_MARGIN_ASSUMPTION;
@@ -54,11 +96,15 @@ export function financialSimulator(input: SimulatorInput): SimulatorResult {
   if (churn === 0) {
     // LTV with zero churn diverges; guard against Infinity poisoning downstream math.
     notes.push("無限留存需驗證");
+    // v1.7: NRR 在 churn = 0 時仍有定義（exp/contr 承接成長）。
+    const nrrZero = computeNrrPct(0, expansion, contraction);
+    notes.push(nrrNote(nrrZero, expansion, contraction));
     return {
       ltv: Infinity,
       ltv_cac_ratio: Infinity,
       payback_months: paybackMonths,
       verdict: "CAUTION",
+      nrr_pct: nrrZero,
       notes
     };
   }
@@ -68,6 +114,10 @@ export function financialSimulator(input: SimulatorInput): SimulatorResult {
   notes.push(
     `LTV = ARPU × GrossMargin% / churn = ${ltv.toFixed(2)}；LTV/CAC = ${ratio.toFixed(2)}（健康標準 ≥ ${LTV_CAC_HEALTHY_THRESHOLD}，不健康 < ${LTV_CAC_UNHEALTHY_THRESHOLD}）。`
   );
+  // v1.7 (bm-req-nrr): NRR 與單位經濟一併輸出；verdict 邏輯不變（NRR 不翻轉
+  // HEALTHY/CAUTION/UNHEALTHY — 由測試釘住）。
+  const nrr = computeNrrPct(churn, expansion, contraction);
+  notes.push(nrrNote(nrr, expansion, contraction));
 
   let verdict: FinancialVerdict;
   if (ratio < LTV_CAC_UNHEALTHY_THRESHOLD) {
@@ -85,5 +135,5 @@ export function financialSimulator(input: SimulatorInput): SimulatorResult {
     );
   }
 
-  return { ltv, ltv_cac_ratio: ratio, payback_months: paybackMonths, verdict, notes };
+  return { ltv, ltv_cac_ratio: ratio, payback_months: paybackMonths, verdict, nrr_pct: nrr, notes };
 }

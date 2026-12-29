@@ -200,3 +200,95 @@ describe("bm_financial_simulator tool (MCP round trips)", () => {
     await server.close();
   });
 });
+
+// ---------------------------------------------------------------------------
+// v1.7 NRR — bm_financial_simulator 挂载（bm-req-nrr）：
+//   nrr_pct = (1 + monthly_expansion_rate − monthly_contraction_rate − churn)^window × 100
+//   financialSimulator 无月份视野 → window 固定 12（月度口径）。
+//   健康带 ≥ 110%（财务机制 §二.4：110–120% 为健康区间下缘）。
+// ---------------------------------------------------------------------------
+
+describe("financialSimulator NRR (v1.7, bm-req-nrr)", () => {
+  const NRR_BASE = { ...BASE, estimated_cac: 300, estimated_arpu: 100 };
+
+  it("defaults: nrr_pct = (1−churn)^12×100（exp/contr 預設 0）", () => {
+    const r = financialSimulator({ ...NRR_BASE, monthly_churn_rate: 0.05 });
+    expect(r.nrr_pct).toBeCloseTo(Math.pow(0.95, 12) * 100, 6);
+  });
+
+  it("honours monthly_expansion_rate / monthly_contraction_rate", () => {
+    const r = financialSimulator({
+      ...NRR_BASE,
+      monthly_churn_rate: 0.05,
+      monthly_expansion_rate: 0.02,
+      monthly_contraction_rate: 0.01
+    });
+    expect(r.nrr_pct).toBeCloseTo(Math.pow(0.96, 12) * 100, 6);
+  });
+
+  it("nrr_pct is null on INSUFFICIENT_DATA", () => {
+    const r = financialSimulator({ ...BASE });
+    expect(r.verdict).toBe("INSUFFICIENT_DATA");
+    expect(r.nrr_pct).toBeNull();
+  });
+
+  it("computes nrr_pct even in the churn=0 guard branch", () => {
+    const r = financialSimulator({
+      ...NRR_BASE,
+      monthly_churn_rate: 0,
+      monthly_expansion_rate: 0.01
+    });
+    expect(r.verdict).toBe("CAUTION");
+    expect(r.nrr_pct).toBeCloseTo(Math.pow(1.01, 12) * 100, 6);
+  });
+
+  it("notes document the 110–120% healthy band and default rates", () => {
+    const r = financialSimulator({ ...NRR_BASE, monthly_churn_rate: 0.05 });
+    const joined = r.notes.join(" | ");
+    expect(joined).toContain("110");
+    expect(joined).toContain("120");
+  });
+
+  it("verdict is unchanged by NRR（高 NRR 但 LTV/CAC < 1 仍 UNHEALTHY）", () => {
+    const r = financialSimulator({
+      ...NRR_BASE,
+      estimated_cac: 150000, // ltv = 100/0.001 = 100000 → ratio ≈ 0.667 < 1
+      monthly_churn_rate: 0.001,
+      monthly_expansion_rate: 0.03
+    });
+    expect(r.verdict).toBe("UNHEALTHY");
+    expect(r.nrr_pct!).toBeGreaterThan(110);
+  });
+
+  it("rejects monthly_expansion_rate > 1 with -32602 at the MCP schema boundary", async () => {
+    const server = new McpServer({ name: "tshaipau", version: "1.0.0" });
+    registerSimulatorTools(server);
+    const client = new Client({ name: "test-client", version: "0.0.0" });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+    await client.request(
+      {
+        method: "initialize",
+        params: {
+          protocolVersion: "2025-03-26",
+          capabilities: {},
+          clientInfo: { name: "test-client", version: "0.0.0" }
+        }
+      },
+      InitializeResultSchema
+    );
+    const handle = createSession();
+    await expect(
+      client.callTool({
+        name: "bm_financial_simulator",
+        arguments: {
+          session_handle: handle,
+          pricing_model: "Subscription",
+          monthly_expansion_rate: 1.5
+        }
+      })
+    ).rejects.toMatchObject({ code: ErrorCode.InvalidParams });
+    await client.close();
+    await server.close();
+  });
+});

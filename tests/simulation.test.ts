@@ -18,6 +18,7 @@ import {
   runSimulation,
   sensitivityAnalysis
 } from "../src/engine/monte_carlo.js";
+import { financialSimulator } from "../src/engine/simulator.js";
 import { createSession } from "../src/engine/session.js";
 import {
   registerSimulationTools,
@@ -251,9 +252,11 @@ describe("runSimulation", () => {
     expect(healthy.unit_economics.ltv).toBe(2_000);
     expect(healthy.unit_economics.ltv_cac_ratio).toBeCloseTo(6.67, 2);
     expect(healthy.unit_economics.payback_months).toBe(3);
+    // v1.7: churn 0.05、exp/contr 預設 0 → NRR = 0.95^12×100 ≈ 54.04% < 110 → false。
     expect(healthy.unit_economics.benchmarks_met).toEqual({
       ltv_cac: true,
-      payback: true
+      payback: true,
+      nrr: false
     });
 
     // ratio = 2000/2500 = 0.8 < 3 → false; payback = 25 ≥ 12 → false.
@@ -266,7 +269,8 @@ describe("runSimulation", () => {
     });
     expect(bad.unit_economics.benchmarks_met).toEqual({
       ltv_cac: false,
-      payback: false
+      payback: false,
+      nrr: false // v1.7: churn 0.05 → NRR ≈ 54.04% < 110
     });
 
     // ltv = 100/0.01 = 10000; ratio = 10000/3000 ≈ 3.33 ≥ 3 → ltv_cac true;
@@ -281,7 +285,8 @@ describe("runSimulation", () => {
     expect(slow.unit_economics.ltv_cac_ratio).toBeCloseTo(3.33, 2);
     expect(slow.unit_economics.benchmarks_met).toEqual({
       ltv_cac: true,
-      payback: false
+      payback: false,
+      nrr: false // v1.7: churn 0.01 → NRR = 0.99^12×100 ≈ 88.64% < 110
     });
   });
 
@@ -296,6 +301,9 @@ describe("runSimulation", () => {
     expect(r.unit_economics.ltv_cac_ratio).toBe(Infinity);
     expect(r.unit_economics.benchmarks_met.ltv_cac).toBe(false); // 無限留存需驗證
     expect(r.unit_economics.benchmarks_met.payback).toBe(true); // 300/100 = 3 < 12
+    // v1.7: churn 0 + exp/contr 預設 0 → NRR = 1.0^12×100 = 100% < 110 → false。
+    expect(r.unit_economics.benchmarks_met.nrr).toBe(false);
+    expect(r.nrr_pct).toBe(100);
   });
 });
 
@@ -518,7 +526,7 @@ describe("simulation tools (MCP round-trip)", () => {
     expect(sc.monthly).toHaveLength(36);
     expect(
       (sc.unit_economics as { benchmarks_met: unknown }).benchmarks_met
-    ).toEqual({ ltv_cac: true, payback: true });
+    ).toEqual({ ltv_cac: true, payback: true, nrr: false }); // v1.7: churn 0.05 → NRR ≈ 54% < 110
     expect(sc.first_negative_month).toBeNull();
     await client.close();
     await server.close();
@@ -654,6 +662,84 @@ describe("carryover: financialSimulatorInput positivity guards (Review Focus #4)
     const sc = result.structuredContent as Record<string, unknown>;
     expect(sc.status).toBe("SUCCESS");
     expect(sc.verdict).toBe("CAUTION"); // not a validation error
+    await client.close();
+    await server.close();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// v1.7 NRR — bm_simulation_run 挂载（bm-req-nrr）：
+//   nrr_pct = (1 + exp − contr − churn)^window × 100，window = min(12, months)
+//   mrr_t = active_t×arpu + active_{t−1}×arpu×(exp − contr)，下界 0（真實現金流）
+//   benchmarks_met.nrr = nrr_pct ≥ 110。exp/contr 預設 0 → 向後相容 1.6.1。
+// ---------------------------------------------------------------------------
+
+describe("runSimulation NRR (v1.7, bm-req-nrr)", () => {
+  it("defaults: nrr_pct = (1−churn)^12×100（36 個月視野 → window 12）", () => {
+    const r = runSimulation({ ...BASE_SIM });
+    expect(r.nrr_pct).toBeCloseTo(Math.pow(0.95, 12) * 100, 6);
+  });
+
+  it("compounds over a shortened window when months < 12", () => {
+    const r = runSimulation({ ...BASE_SIM, months: 6 });
+    expect(r.nrr_pct).toBeCloseTo(Math.pow(0.95, 6) * 100, 6);
+  });
+
+  it("honours monthly_expansion_rate / monthly_contraction_rate", () => {
+    const r = runSimulation({
+      ...BASE_SIM,
+      monthly_expansion_rate: 0.02,
+      monthly_contraction_rate: 0.01
+    });
+    expect(r.nrr_pct).toBeCloseTo(Math.pow(0.96, 12) * 100, 6);
+  });
+
+  it("flags benchmarks_met.nrr at ≥ 110（預設 54% → false；高 NRR case → true）", () => {
+    const bad = runSimulation({ ...BASE_SIM });
+    expect(bad.nrr_pct).toBeLessThan(110);
+    expect(bad.unit_economics.benchmarks_met.nrr).toBe(false);
+    const good = runSimulation({ ...BASE_SIM, monthly_churn_rate: 0.001, monthly_expansion_rate: 0.03 });
+    expect(good.nrr_pct).toBeGreaterThan(110);
+    expect(good.unit_economics.benchmarks_met.nrr).toBe(true);
+  });
+
+  it("keeps monthly rows identical to the no-rate baseline（向後相容 1.6.1）", () => {
+    const a = runSimulation({ ...BASE_SIM });
+    const b = runSimulation({ ...BASE_SIM, monthly_expansion_rate: 0, monthly_contraction_rate: 0 });
+    expect(b.monthly).toEqual(a.monthly);
+  });
+
+  it("expansion revenue raises month-12 cash above the no-expansion baseline", () => {
+    const base = runSimulation({ ...BASE_SIM });
+    const exp = runSimulation({ ...BASE_SIM, monthly_expansion_rate: 0.02 });
+    expect(exp.monthly[11].cash_balance).toBeGreaterThan(base.monthly[11].cash_balance);
+  });
+
+  it("clamps mrr at 0 under extreme churn+contraction（MRR 永不為負）", () => {
+    const r = runSimulation({ ...BASE_SIM, monthly_churn_rate: 1, monthly_contraction_rate: 1 });
+    expect(r.monthly.every((m) => m.mrr >= 0)).toBe(true);
+  });
+
+  it("shares the NRR formula with bm_financial_simulator（同 rates → 同值）", () => {
+    const sim = runSimulation({ ...BASE_SIM, monthly_expansion_rate: 0.02 });
+    const fin = financialSimulator({
+      pricing_model: "Subscription",
+      estimated_cac: BASE_SIM.cac,
+      estimated_arpu: BASE_SIM.arpu,
+      monthly_churn_rate: BASE_SIM.monthly_churn_rate,
+      monthly_expansion_rate: 0.02
+    });
+    expect(sim.nrr_pct).toBe(fin.nrr_pct);
+  });
+
+  it("bm_simulation_run rejects monthly_contraction_rate < 0 with -32602", async () => {
+    const { client, server } = await connectSimulationClient();
+    await expect(
+      client.callTool({
+        name: "bm_simulation_run",
+        arguments: { ...BASE_SIM, monthly_contraction_rate: -0.1 }
+      })
+    ).rejects.toMatchObject({ code: ErrorCode.InvalidParams });
     await client.close();
     await server.close();
   });

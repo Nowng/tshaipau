@@ -234,6 +234,11 @@ export const financialSimulatorInput = z.object({
   estimated_cac: z.number().positive().optional(),
   estimated_arpu: z.number().positive().optional(),
   monthly_churn_rate: z.number().min(0).max(1).optional(),
+  // v1.7 (bm-req-nrr): optional net-revenue rates feeding the NRR formula
+  // (財務機制 §二.4); schema-bounded 0..1 so out-of-range values surface as
+  // -32602. Engine defaults 0（1.6.1 行為）。
+  monthly_expansion_rate: z.number().min(0).max(1).optional(),
+  monthly_contraction_rate: z.number().min(0).max(1).optional(),
   fixed_costs_monthly: z.number().positive().optional()
 });
 export type FinancialSimulatorInput = z.infer<typeof financialSimulatorInput>;
@@ -249,7 +254,10 @@ export type FinancialSimulatorInput = z.infer<typeof financialSimulatorInput>;
  *  -32602 via the zod path — the engine adds no new error codes.
  *  v1.2 Task 2: optional session_handle — when provided, a successful run
  *  caches params/result into the session and touches it; absent, the tool
- *  stays fully stateless (v1.1 behavior). */
+ *  stays fully stateless (v1.1 behavior).
+ *  v1.7 (bm-req-nrr): optional monthly_expansion_rate / monthly_contraction_rate
+ *  (0..1, engine default 0) feeding the MRR cash-flow term and the NRR
+ *  benchmark (財務機制 §二.4)。 */
 export const simulationRunInput = z.object({
   session_handle: z.string().optional(),
   cac: z.number().positive(),
@@ -262,7 +270,9 @@ export const simulationRunInput = z.object({
   fundraising_threshold_mode: z
     .literal(["fixed_opex", "total_outflow"])
     .optional(),
-  fundraising_warning_months: z.number().int().min(1).max(1200).optional()
+  fundraising_warning_months: z.number().int().min(1).max(1200).optional(),
+  monthly_expansion_rate: z.number().min(0).max(1).optional(),
+  monthly_contraction_rate: z.number().min(0).max(1).optional()
 });
 export type SimulationRunInput = z.infer<typeof simulationRunInput>;
 
