@@ -30,6 +30,13 @@ review:
   - at: 2026-12-29
     by: agent
     action: note
-    note: "semantic-compare-2026-12（batch 1/6 canvas researcher）：結論=無漂移；v1.0 建立語意未變；v1.1 auto-layout 為加法且非破壞（src/handlers/tools.ts:116-191）；7 tests"
+    note: semantic-compare-2026-12（batch 1/6 canvas researcher）：結論=無漂移；v1.0
+      建立語意未變；v1.1 auto-layout 為加法且非破壞（src/handlers/tools.ts:116-191）；7 tests
+  - at: 2026-12-29
+    by: agent
+    action: edit
+    note: v1.8 binding 修訂（design §4.5、§5-5）：seeded-create notes 陷阱文件化；additive
+      最小化——無 seed 時 response 形状严格不变；Rule 1 strict 本體不动。
 ---
 
+When bm_canvas_create is called with initial_value_proposition seeded, the system shall include an additive notes: string[] in the response (present only when seeded; response shape strictly unchanged when not seeded), documenting that a seeded VALUE_PROPOSITION block has no link_to_block_id and under strict Rule 1 any subsequent bm_canvas_update_block returns 4001 Canvas_Logic_Conflict until the seed is removed via REMOVE or replaced with a linked VP via REPLACE_ALL; the tool description shall document this trap. Rule 1 strict body unchanged (v1.8 O1: documentation-only, no behavior change).

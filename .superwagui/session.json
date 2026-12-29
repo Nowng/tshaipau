@@ -1,24 +1,25 @@
 {
-  "state": "DONE",
+  "state": "PLANNING",
   "ctx": {
     "designApproved": true,
     "specIds": [
+      "bm-req-vpc-canvas",
+      "bm-req-vpc-render",
+      "bm-req-cash-percentiles",
       "bm-req-nrr",
       "bm-req-error-message-semantics",
-      "bm-req-report-finalize-guard",
-      "bm-know-vc-terms",
+      "bm-req-tool-canvas-create",
+      "bm-req-v11-batch-update",
+      "bm-req-tool-sensitivity",
       "bm-req-v11-packaging"
     ],
     "tasks": [
       {
         "task_id": "T1",
-        "title": "NRR 實作：computeNrrPct helper（simulator.ts 匯出、rate-based 公式 (1+exp−contr−churn)^window×100、window=min(12,months)）；挂载 A financialSimulator（SimulatorInput＋monthly_expansion_rate/monthly_contraction_rate 可選、SimulatorResult.nrr_pct、INSUFFICIENT_DATA→null、verdict 不變）；挂载 B runSimulation（SimulationRunResult.nrr_pct＋UnitEconomics.benchmarks_met.nrr≥110；mrr_t=active_t×arpu＋active_{t−1}×arpu×(exp−contr)、下界 0、cash 同步）；schema 兩工具加參數（min(0).max(1).optional）；工具描述＋README；RED 先行（simulator.test.ts＋simulation.test.ts 手算 case、向後相容恆等、一致性）",
+        "title": "NRR 修訂落地（v1.7 review M1/M3/M4）：computeNrrPct 基數 max(0, 1+exp−contr−churn) clamp 至 0（病理輸入→nrr_pct=0，不拒收不報錯，design §4.1）；M3 措辭——simulator.ts NRR_HEALTHY_PCT 註解與 verdict 邊界註解、tools.ts bm_simulation_run 描述之『健康帶 110–120%、≥110% 為 verdict 下緣』用詞同步（design §4.3，按內容定位勿依赖行號）；M4 測試補丁——simulation 挂载補 expansion>1 拒絕 case（schema min0max1）＋向後相容測試改為與 v1.6.1 基線比較（design §4.4）",
         "files": [
           "src/engine/simulator.ts",
-          "src/engine/monte_carlo.ts",
-          "src/schema/bm_schemas.ts",
           "src/handlers/tools.ts",
-          "README.md",
           "tests/simulator.test.ts",
           "tests/simulation.test.ts"
         ],
@@ -29,47 +30,111 @@
       },
       {
         "task_id": "T2",
-        "title": "review notes ①② 清理：tools.ts:244 bm_canvas_create defensive unreachable 分支標籤 Session_Expired→Session_Not_Found（!session 語義）；:826-837 re-finalize 冪等路徑補註解說明刻意跳過 deps.touchSession（決策 A：replay 不延長 TTL）",
+        "title": "O1/O2 文件化（無行為變更）：O1——bm_canvas_create 帶 initial_value_proposition seeded 時 response 加 additive notes: string[]（僅 seeded 時出現；無 seed 時形状严格不变），內容文件化 strict Rule 1 陷阱（seeded VP block 無 link_to_block_id→後續 bm_canvas_update_block 回 4001 Canvas_Logic_Conflict 直至 REMOVE 或 REPLACE_ALL 帶 linked VP），工具描述同步（design §4.5）；O2——bm_canvas_update_block 描述澄清批次語義：逐筆套用、每筆對前一筆套完後狀態完整審計、任一失敗整批回滾（design §4.6；行為不动，batch_update.test.ts 全綠為驗收）",
         "files": [
-          "src/handlers/tools.ts"
+          "src/engine/canvas_manager.ts",
+          "src/handlers/tools.ts",
+          "tests/canvas.test.ts",
+          "tests/batch_update.test.ts"
         ],
         "spec_ids": [
-          "bm-req-error-message-semantics",
-          "bm-req-report-finalize-guard"
+          "bm-req-tool-canvas-create",
+          "bm-req-v11-batch-update"
         ],
         "verification": "pnpm test"
       },
       {
         "task_id": "T3",
-        "title": "bm-know-vc-terms review queue confirm（spwg review confirm→confirmed；知識內容已在庫，僅狀態 transition）",
-        "files": [],
-        "spec_ids": [
-          "bm-know-vc-terms"
+        "title": "VPC 主體（design §4.7、§5-1/2/4）：session.ts 加 VpcCanvas/VpcItem/VPC_BLOCK_KEY 資料模型（七鍵：CUSTOMER_JOBS/PAINS/GAINS/CUSTOMER_SEGMENTS/PRODUCTS_SERVICES/PAIN_RELIEVERS/GAIN_CREATORS；VpcItem id+content+job_type?）；bm_schemas.ts vpcItemSchema（job_type functional|social|emotional optional、僅 CUSTOMER_JOBS 語義、無跨欄位強制）＋vpcUpdateBlockInput（mirror updateBlockInput：session_handle＋XOR 單筆 block_name/action/items vs diffs 1–5、VPC 列舉）；canvas_manager.ts VPC 寫回 mirror（單筆 REMOVE 驗 id 存在、失敗還原+4001、成功 touchSession；批次 mirror applyBatchDiff 逐筆+整批回滾）；handler registerVpcTools bm_vpc_update_block（首次成功更新 lazily create SessionState.vpc、vpc_id=randomUUID）；v1.8 不做 strict 跨項審計（結構驗證 only，reliever→pain/creator→gain/job_type 一致性為可選文件化語義）；VPC 不入 snapshot/rollback 保護（文件化限制）；unknown/expired session→4003 cause-split（Session_Not_Found/Session_Expired）；RED 先行 tests/vpc.test.ts",
+        "files": [
+          "src/engine/session.ts",
+          "src/schema/bm_schemas.ts",
+          "src/engine/canvas_manager.ts",
+          "src/handlers/tools.ts",
+          "tests/vpc.test.ts"
         ],
-        "verification": "spwg review list 顯示 confirmed"
+        "spec_ids": [
+          "bm-req-vpc-canvas"
+        ],
+        "verification": "pnpm test"
       },
       {
         "task_id": "T4",
-        "title": "收尾：版號 1.6.1→1.7.0（package.json:3、src/server.ts:66、tests/server.test.ts:34、README、bin/tshaipau-mcp.mjs bundle 重建）；bm-req-v11-packaging title version 更新；①②③證據結案 append-only notes（epicenter←d2ca651、gassmann55←8bac4c4、fundraising←42f790d/7f6b310）；bm-con-financial-benchmarks deferred 解除 note；re-cite 審計（spwg scan 重算、tools.ts 引用對齊函數級 range、digest 重算）；spwg verify 全綠",
+        "title": "VPC SVG＋render＋report 整合（design §4.7、§5-2）：src/engine/vpc_svg.ts 純函數三欄 SVG 渲染（esc 對齊 report_html.ts escapeHtml 五字元）；bm_vpc_render handler（無 VPC→4003 新 cause Session_No_Vpc、mirror Session_No_Canvas 模式；有 VPC→SVG 字串）；report_html.ts 整合——vpc_svg 嵌入＋NRR 百分位曲線＋現金趨勢圖（report 本體既有九區塊 SVG 不动、additive）；tests/vpc.test.ts＋tests/report.test.ts RED 先行",
+        "files": [
+          "src/engine/vpc_svg.ts",
+          "src/engine/report_html.ts",
+          "src/handlers/tools.ts",
+          "tests/vpc.test.ts",
+          "tests/report.test.ts"
+        ],
+        "spec_ids": [
+          "bm-req-vpc-render",
+          "bm-req-error-message-semantics"
+        ],
+        "verification": "pnpm test"
+      },
+      {
+        "task_id": "T5",
+        "title": "MC 百分位＋sensitivity pass-through（design §4.8、§5-7）：src/engine/cash_percentiles.ts 純函數——逐月現金百分位（p10/p50/p90＋months×三百分位矩陣），显式參數（trials/seed/base 全 explicit）、确定性（同 seed 同輸出）；PRNG helper 自 monte_carlo.ts 抽取共用（mulberry32 匯出、monte_carlo 改匯入、行為恒等）；bm_schemas.ts cashPercentilesInput（显式參數 schema）；bm-req-tool-sensitivity minor——sensitivityInput 加 optional seed(int)/base(SensitivityBaseParams shape)、handler pass-through 至既有引擎签名（零引擎改動）、不給 seed/base 行為恒等；handler register bm_cash_percentiles；tests RED 先行（cash_percentiles.test.ts＋simulation.test.ts 補 seed/base 恒等 case）",
+        "files": [
+          "src/engine/cash_percentiles.ts",
+          "src/engine/monte_carlo.ts",
+          "src/schema/bm_schemas.ts",
+          "src/handlers/tools.ts",
+          "tests/cash_percentiles.test.ts",
+          "tests/simulation.test.ts"
+        ],
+        "spec_ids": [
+          "bm-req-cash-percentiles",
+          "bm-req-tool-sensitivity"
+        ],
+        "verification": "pnpm test"
+      },
+      {
+        "task_id": "T6",
+        "title": "版號＋文件＋bundle（design §4.9）：1.7.0→1.8.0（package.json、src/server.ts serverInfo、tests/packaging.test.ts＋tests/server.test.ts 版號断言、README）；工具計數 22→25（bm_vpc_update_block/bm_vpc_render/bm_cash_percentiles；EXPECTED_TOOLS/測試断言同步、README.md:139/:196 同步）；bin/tshaipau-mcp.mjs bundle 重建（scripts/build-bundle.mjs）；mcp.json 不动",
         "files": [
           "package.json",
           "src/server.ts",
+          "tests/packaging.test.ts",
           "tests/server.test.ts",
           "README.md",
-          "bin/tshaipau-mcp.mjs",
-          ".superwagui/specs/requirements/bm-req-v11-packaging.md",
-          ".superwagui/specs/constraints/bm-con-financial-benchmarks.md"
+          "bin/tshaipau-mcp.mjs"
         ],
         "spec_ids": [
           "bm-req-v11-packaging"
         ],
-        "verification": "pnpm test ＋ spwg verify"
+        "verification": "pnpm test"
+      },
+      {
+        "task_id": "T7",
+        "title": "收尾：9 spec 實作證據 append-only notes（spwg review note --by agent，實作 commit＋測試證據）；re-cite 收斂審計（spwg scan 重算全辰 digest、code 變更致引用失效者以 computeDigest 重算、對齊函數級 range、單一收斂）；spwg verify 全綠（tests 全過＋citations 全中＋drift 0）；reviewer delegate 審查；record review；advance REVIEWING→FINISHING→DONE→push",
+        "files": [
+          ".superwagui/specs/requirements/bm-req-nrr.md",
+          ".superwagui/specs/requirements/bm-req-error-message-semantics.md",
+          ".superwagui/specs/requirements/bm-req-tool-canvas-create.md",
+          ".superwagui/specs/requirements/bm-req-v11-batch-update.md",
+          ".superwagui/specs/requirements/bm-req-vpc-canvas.md",
+          ".superwagui/specs/requirements/bm-req-vpc-render.md",
+          ".superwagui/specs/requirements/bm-req-cash-percentiles.md",
+          ".superwagui/specs/requirements/bm-req-tool-sensitivity.md",
+          ".superwagui/specs/requirements/bm-req-v11-packaging.md"
+        ],
+        "spec_ids": [
+          "bm-req-vpc-canvas",
+          "bm-req-vpc-render",
+          "bm-req-cash-percentiles",
+          "bm-req-nrr",
+          "bm-req-error-message-semantics",
+          "bm-req-tool-canvas-create",
+          "bm-req-v11-batch-update",
+          "bm-req-tool-sensitivity",
+          "bm-req-v11-packaging"
+        ],
+        "verification": "pnpm test ＋ spwg verify 全綠"
       }
     ],
-    "overrides": [],
-    "testsPassed": true,
-    "citationsPassed": true,
-    "driftPassed": true,
-    "reviewDone": true
+    "overrides": []
   }
 }

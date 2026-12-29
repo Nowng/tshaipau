@@ -41,14 +41,24 @@ review:
   - at: 2026-12-29
     by: agent
     action: edit
-    note: "v1.2 遷移 re-cite：docs/superpowers→docs/superwagui 路徑搬遷（T3）；digest 不變（內容相同）"
+    note: v1.2 遷移 re-cite：docs/superpowers→docs/superwagui 路徑搬遷（T3）；digest 不變（內容相同）
   - at: 2026-12-29
     by: agent
     action: note
-    note: "semantic-compare-2026-12（batch 1/6 canvas researcher）：結論=無漂移；全部 AC 成立（src/handlers/tools.ts:815-879）；6 batch tests；註：4002 CanvasNode_NotFound 與 batch_size>100 guard 未列於規格（非-blocking）"
+    note: semantic-compare-2026-12（batch 1/6 canvas researcher）：結論=無漂移；全部 AC
+      成立（src/handlers/tools.ts:815-879）；6 batch tests；註：4002 CanvasNode_NotFound
+      與 batch_size>100 guard 未列於規格（非-blocking）
   - at: 2026-12-29
     by: agent
     action: edit
-    note: "superwagui 整理 re-cite：plans/2026-12-25-v1.1-polish.md 標頭（line 3）與 Spec 路徑（line 11）superpowers→superwagui 用詞更新；行數不變（1–172），digest 同步更新"
+    note: superwagui 整理 re-cite：plans/2026-12-25-v1.1-polish.md 標頭（line 3）與 Spec
+      路徑（line 11）superpowers→superwagui 用詞更新；行數不變（1–172），digest 同步更新
+  - at: 2026-12-29
+    by: agent
+    action: edit
+    note: v1.8 binding 修訂（design §4.6）：批次逐筆套用＋每筆對前一筆套完後狀態完整審計＋任一失敗整批回滾之描述澄清；行為不动（O2
+      docs-only，batch_update.test.ts 全綠為驗收）。VPC diffs 分支 mirror
+      此語義（bm-req-vpc-canvas）。
 ---
 
+When bm_canvas_update_block is called with batch diffs, the system shall apply diffs sequentially, with each diff audited against the full canvas state after the previous diff is applied; any diff failure shall roll back the entire batch to the pre-batch state and return 4001 (atomic rollback); the tool description shall state this batch semantics (v1.8 O2: description clarification only, behavior unchanged — applyBatchDiff at src/engine/canvas_manager.ts:225-243).

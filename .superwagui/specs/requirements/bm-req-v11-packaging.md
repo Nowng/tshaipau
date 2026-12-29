@@ -6,7 +6,7 @@ status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.9
-title: 開源啟動體驗：npx tshaipau bin + Docker（version 1.7.0）
+title: 開源啟動體驗：npx tshaipau bin + Docker（version 1.8.0）
 sources:
   - path: docs/superwagui/specs/2026-12-25-v1.1-polish-design.md
     startLine: 1
@@ -48,26 +48,41 @@ review:
   - at: 2026-12-29
     by: agent
     action: edit
-    note: "v1.2 遷移 re-cite：docs/superpowers→docs/superwagui 路徑搬遷（T3）；digest 不變（內容相同）"
+    note: v1.2 遷移 re-cite：docs/superpowers→docs/superwagui 路徑搬遷（T3）；digest 不變（內容相同）
   - at: 2026-12-29
     by: agent
     action: note
-    note: "semantic-compare-2026-12（batch 6/6 packaging researcher）：結論=措辭更新；bin npx tshaipau／Dockerfile／.dockerignore 與設計 §5 一致（package.json:6-8、Dockerfile:1-8）；版本 1.1.0 過時→1.2.0（package.json:3、docs/superwagui/specs/2026-12-25-v1.2-design.md:46,117）；files:['dist'] vs 設計 ['dist','README.md'] 功能等價"
+    note: semantic-compare-2026-12（batch 6/6 packaging researcher）：結論=措辭更新；bin npx
+      tshaipau／Dockerfile／.dockerignore 與設計 §5
+      一致（package.json:6-8、Dockerfile:1-8）；版本 1.1.0
+      過時→1.2.0（package.json:3、docs/superwagui/specs/2026-12-25-v1.2-design.md:46,117）；files:['dist']
+      vs 設計 ['dist','README.md'] 功能等價
   - at: 2026-12-29
     by: agent
     action: edit
-    note: "sensei 准 2026-12-29（②措辭更新）：標題版本 1.1.0 更新為 1.1.0→1.2.0（package.json:3 現行 1.2.0）"
+    note: sensei 准 2026-12-29（②措辭更新）：標題版本 1.1.0 更新為 1.1.0→1.2.0（package.json:3 現行
+      1.2.0）
   - at: 2026-12-29
     by: agent
     action: edit
-    note: "superwagui 整理 re-cite：plans/2026-12-25-v1.1-polish.md 標頭（line 3）與 Spec 路徑（line 11）superpowers→superwagui 用詞更新；行數不變（1–172），digest 同步更新"
+    note: superwagui 整理 re-cite：plans/2026-12-25-v1.1-polish.md 標頭（line 3）與 Spec
+      路徑（line 11）superpowers→superwagui 用詞更新；行數不變（1–172），digest 同步更新
   - at: 2026-12-29
     by: agent
     action: edit
-    note: "v1.6 §E 版號（sensei 核准 m02394）：標題版本移轉 1.1.0→1.2.0 更新為 1.2.0→1.6.0（package.json:3、src/server.ts serverInfo、tests 版號斷言於實作週期同步）"
+    note: v1.6 §E 版號（sensei 核准 m02394）：標題版本移轉 1.1.0→1.2.0 更新為
+      1.2.0→1.6.0（package.json:3、src/server.ts serverInfo、tests 版號斷言於實作週期同步）
   - at: 2026-12-29
     by: agent
     action: note
-    note: "v1.6 §E 落地：title 定稿「（version 1.6.0）」（package.json:3、src/server.ts:66 serverInfo、tests/packaging.test.ts、tests/server.test.ts:34 均已實作同步；commit 9c3da31）"
+    note: v1.6 §E 落地：title 定稿「（version 1.6.0）」（package.json:3、src/server.ts:66
+      serverInfo、tests/packaging.test.ts、tests/server.test.ts:34 均已實作同步；commit
+      9c3da31）
+  - at: 2026-12-29
+    by: agent
+    action: edit
+    note: v1.8 binding 修訂（design §4.9）：版號 1.7.0→1.8.0（package.json、src/server.ts
+      serverInfo、tests 版號断言、README 工具計數 22→25 與 README.md:139/:196 同步）；bundle
+      重建；mcp.json 不动。
 ---
 
