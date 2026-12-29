@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { BLOCK_KEY, CanvasItem } from "../schema/bm_schemas.js";
+import type { BLOCK_KEY, CanvasItem, VPC_BLOCK_KEY, VpcItem } from "../schema/bm_schemas.js";
 import type { SimulationRunParams, SimulationRunResult } from "./monte_carlo.js";
 import type { MultiRevenueInput, MultiRevenueResult } from "./revenue_streams.js";
 
@@ -10,6 +10,19 @@ export interface Canvas {
   session_handle: string;
   metadata: { title: string; industry: string; version: number; updated_at: string };
   blocks: Record<BLOCK_KEY, CanvasItem[]>;
+}
+
+/** v1.8 T3 (bm-req-vpc-canvas): Value Proposition Canvas — a sibling canvas
+ *  to Canvas, stored on SessionState.vpc. Created lazily by the
+ *  bm_vpc_update_block handler on its first successful mutation (there is no
+ *  standalone create tool); its 7 blocks follow the VPC convention (customer
+ *  side + value map). Deliberately NOT covered by snapshot/rollback (v1.8
+ *  anti-goal — see canvas_manager.ts VPC section). */
+export interface VpcCanvas {
+  vpc_id: string;
+  session_handle: string;
+  blocks: Record<VPC_BLOCK_KEY, VpcItem[]>;
+  updated_at: string;
 }
 
 /** v1.1 Task 4: state of the single-file HTML report for a session. */
@@ -43,6 +56,11 @@ export interface SessionState {
   report?: ReportState;
   /** Additive (v1.2 Task 2): named canvas snapshots, keyed by label. */
   snapshots?: Record<string, SnapshotState>;
+  /** Additive (v1.8 T3, bm-req-vpc-canvas): the lazily created VPC —
+   *  attached on the first successful bm_vpc_update_block; sessions that
+   *  never ran it simply do not carry this field. Not covered by
+   *  snapshot/rollback (v1.8 anti-goal, documented in canvas_manager.ts). */
+  vpc?: VpcCanvas;
   /** Additive (v1.2 Task 2): the last successful cached-simulation params
    *  and result for this session. Written only when the call carries a
    *  session_handle; absent on sessions that never ran a cached simulation.

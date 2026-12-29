@@ -20,6 +20,7 @@ import {
   registerSimulationTools,
   registerHypothesisTools,
   registerCanvasRenderTools,
+  registerVpcTools,
   registerReportTools,
   registerCompositeStressTools,
   registerMultiRevenueTools,
@@ -46,13 +47,14 @@ import {
  *                                  bm_simulation_feedback_loop
  *   - registerHypothesisTools    → bm_hypothesis_matrix, bm_storyboard_narrative
  *   - registerCanvasRenderTools  → bm_canvas_render (v1.1 Task 3)
+ *   - registerVpcTools           → bm_vpc_update_block, bm_vpc_render (v1.8 T3/T4)
  *   - registerReportTools        → bm_report_generate, bm_report_finalize
  *   - registerCompositeStressTools → bm_composite_stress_test (v1.2 Task 4)
  *   - registerMultiRevenueTools  → bm_multi_revenue_simulation (v1.2 Task 5)
  *   - registerPitchDeckTools     → bm_pitch_deck_generate (v1.2 Task 6)
  *   - registerPrompts            → bm_workshop_facilitator, bm_disruption_audit,
  *                                  bm_pivot_strategy, bm_pattern_browse
- * Total: 22 tools + 4 prompts.
+ * Total: 24 tools + 4 prompts.
  *
  * v1.2 Task 3 adds native MCP resources (not counted as tools): per live
  * session, canvas svg/json snapshots and — only when one exists — the latest
@@ -72,6 +74,7 @@ export function createServer(): McpServer {
   registerSimulationTools(server);
   registerHypothesisTools(server);
   registerCanvasRenderTools(server);
+  registerVpcTools(server);
   registerReportTools(server);
   registerCompositeStressTools(server);
   registerMultiRevenueTools(server);

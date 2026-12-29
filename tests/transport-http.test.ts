@@ -76,13 +76,13 @@ describe("startHttpServer — Streamable HTTP transport (stateful)", () => {
     expect(sidA).not.toBe(sidB);
   });
 
-  it("SDK client session: 22 tools + 4 prompts over HTTP", async () => {
+  it("SDK client session: 24 tools + 4 prompts over HTTP", async () => {
     const client = new Client({ name: "transport-http-test", version: "0.0.0" });
     const transport = new StreamableHTTPClientTransport(new URL(handle.url));
     await client.connect(transport);
     try {
       const { tools } = await client.listTools();
-      expect(tools).toHaveLength(22);
+      expect(tools).toHaveLength(24);
       const { prompts } = await client.listPrompts();
       expect(prompts).toHaveLength(4);
     } finally {

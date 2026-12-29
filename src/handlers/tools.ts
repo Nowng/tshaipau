@@ -38,8 +38,16 @@ import {
 import { CallToolRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { McpServer, ToolCallback } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { AnySchema, SchemaOutput } from "@modelcontextprotocol/sdk/server/zod-compat.js";
-import { applyBatchDiff, createCanvas, updateBlock } from "../engine/canvas_manager.js";
+import {
+  applyBatchDiff,
+  applyVpcBatchDiff,
+  createCanvas,
+  createVpcCanvas,
+  updateBlock,
+  updateVpcBlock
+} from "../engine/canvas_manager.js";
 import { renderCanvasSvg } from "../engine/canvas_svg.js";
+import { renderVpcSvg } from "../engine/vpc_svg.js";
 import { ToolError } from "../engine/errors.js";
 import { hypothesisMatrix, storyboard } from "../engine/hypothesis.js";
 import { getPatternNeighbors, lookupGassmann55, searchPatterns } from "../engine/pattern_db.js";
@@ -59,7 +67,8 @@ import {
   touchSession,
   type Canvas,
   type SessionState,
-  type SnapshotState
+  type SnapshotState,
+  type VpcCanvas
 } from "../engine/session.js";
 import { financialSimulator } from "../engine/simulator.js";
 import { stressTest } from "../engine/stress.js";
@@ -77,6 +86,7 @@ import { multiRevenueSimulation } from "../engine/revenue_streams.js";
 import { generatePitchDeck } from "../engine/pitch_deck.js";
 import {
   BLOCK_KEYS,
+  VPC_BLOCK_KEYS,
   canvasCreateInput,
   canvasRenderInput,
   canvasRollbackInput,
@@ -99,7 +109,9 @@ import {
   simulationRunInput,
   storyboardNarrativeInput,
   updateBlockInput,
-  type BLOCK_KEY
+  vpcUpdateBlockInput,
+  type BLOCK_KEY,
+  type VPC_BLOCK_KEY
 } from "../schema/bm_schemas.js";
 
 /**
@@ -753,6 +765,109 @@ export function registerCanvasRenderTools(
       const blockCounts = {} as Record<BLOCK_KEY, number>;
       for (const key of BLOCK_KEYS) {
         blockCounts[key] = canvas.blocks[key].length;
+      }
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        svg,
+        block_counts: blockCounts
+      });
+    }
+  );
+}
+
+/** Minimal deps seam for the VPC tools (v1.8 T3/T4). */
+export interface VpcToolDeps {
+  getSession: typeof getSession;
+  touchSession: typeof touchSession;
+}
+
+/**
+ * Register the VPC tools (v1.8 T3/T4, bm-req-vpc-canvas + bm-req-vpc-render):
+ *   bm_vpc_update_block — lazily creates session.vpc on the FIRST successful
+ *     mutation (no standalone create tool) and writes one of the 7 VPC
+ *     blocks; mirrors bm_canvas_update_block's XOR single/batch modes and
+ *     whole-batch rollback (O2 documented semantics).
+ *   bm_vpc_render — renders session.vpc as the three-column VPC SVG;
+ *     output mirrors bm_canvas_render { status, svg, block_counts }.
+ *
+ * Session gate: the shared gate runs with requireCanvas=false — a VPC
+ * session may legitimately exist without a BMC canvas. Unknown/expired
+ * session → 4003 cause-split (Session_Not_Found / Session_Expired);
+ * rendering before any VPC exists → 4003 cause "Session_No_Vpc"
+ * (bm-req-error-message-semantics, mirrors the Session_No_Canvas pattern).
+ *
+ * No strict cross-item audit (design §5-1): reliever→pain / creator→gain /
+ * job_type consistency are optional semantics; link_to_block_id may point
+ * at BMC item ids and is never validated. VPC is deliberately NOT covered
+ * by bm_canvas_snapshot/bm_canvas_rollback (v1.8 anti-goal — documented in
+ * canvas_manager.ts and session.ts).
+ *
+ * Wired into src/server.ts alongside the other register functions.
+ */
+export function registerVpcTools(
+  server: McpServer,
+  deps: VpcToolDeps = { getSession, touchSession }
+): void {
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_vpc_update_block",
+    "更新價值主張圖板（VPC）區塊（v1.8）。lazy creation：首次成功寫回時才建立 session 的 VPC（無獨立建立工具）；失败的呼叫不會留下空 VPC。二選一寫回模式（mirror bm_canvas_update_block）：單筆模式提供 block_name/action/items（ADD / REPLACE_ALL / REMOVE，block_name 限 VPC 七欄：CUSTOMER_JOBS / PAINS / GAINS / CUSTOMER_SEGMENTS / PRODUCTS_SERVICES / PAIN_RELIEVERS / GAIN_CREATORS）；批次模式提供 diffs（1–5 筆）依序逐筆套用，任一筆失敗則整批回滾並回 4001。REMOVE 先驗證 id 存在，不存在回 4001 並還原狀態。僅結構驗證——reliever→pain／creator→gain／job_type 一致性為選填語義不驗證，link_to_block_id 可指 BMC item id 且不強制。VPC 不纳入 snapshot/rollback 保護。成功後刷新 session 活躍時間；未知或過期 session 回傳 4003。",
+    vpcUpdateBlockInput,
+    (input) => {
+      // requireCanvas=false: a VPC session may exist without a BMC canvas.
+      const session = requireActiveSession(deps.getSession, input.session_handle, false);
+      // Lazy creation (bm-req-vpc-canvas): build the VPC locally and attach
+      // it to the session ONLY after the mutation succeeds — a failed call
+      // never leaves an empty VPC shell behind. When a VPC already exists,
+      // the engine mutates it in place and rolls back on failure, so the
+      // stored state stays untouched either way.
+      const vpc = session.vpc ?? createVpcCanvas(session);
+      if (input.diffs !== undefined) {
+        // Batch write-back mode: atomic across all diffs (O2 semantics).
+        const blocks = applyVpcBatchDiff(vpc, input.diffs);
+        session.vpc = vpc;
+        deps.touchSession(input.session_handle);
+        return toolResult({
+          session_handle: input.session_handle,
+          vpc_id: vpc.vpc_id,
+          status: "UPDATED",
+          blocks
+        });
+      }
+      // Single-block mode — vpcUpdateBlockInput's schema guarantees all
+      // three fields when `diffs` is absent (mutual exclusion enforced there).
+      const items = updateVpcBlock(vpc, input.block_name!, input.action!, input.items!);
+      session.vpc = vpc;
+      deps.touchSession(input.session_handle);
+      return toolResult({
+        session_handle: input.session_handle,
+        vpc_id: vpc.vpc_id,
+        block_name: input.block_name,
+        action: input.action,
+        status: "UPDATED",
+        items
+      });
+    }
+  );
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_vpc_render",
+    "價值主張圖板（VPC）SVG 渲染（v1.8）：將 session 的 VPC 輸出為三欄 SVG——左欄價值主張（產品與服務／痛點緩解方案／收益創建方案）、中欄顧客側（顧客任務／痛點／收益，項目於 job_type 存在時加【功能】/【社交】/【情感】前綴）、右欄目標客群（單一高 block）。著色契約與 bm_canvas_render 一致（空白區塊 #eeeeee、有內容區塊 #d4edda、標題列 #f5f5f5），每區塊最多顯示前 6 項、超過時以「⋯ 共 N 項」標記，所有文字均經 XML 跳脫。輸出 { status, svg, block_counts }，block_counts 為各區塊的項目數。未知或過期 session 回傳 4003（Session_Not_Found／Session_Expired）；session 尚無 VPC 回傳 4003 Session_No_Vpc。",
+    canvasRenderInput,
+    (input) => {
+      // requireCanvas=false: a VPC session may exist without a BMC canvas.
+      const session = requireActiveSession(deps.getSession, input.session_handle, false);
+      if (session.vpc === undefined) {
+        // New cause for the existing 4003 code (bm-req-error-message-semantics):
+        // mirrors the Session_No_Canvas split, VPC-flavored.
+        throw new ToolError(4003, "Session_No_Vpc");
+      }
+      const svg = renderVpcSvg(session.vpc);
+      const blockCounts = {} as Record<VPC_BLOCK_KEY, number>;
+      for (const key of VPC_BLOCK_KEYS) {
+        blockCounts[key] = session.vpc.blocks[key].length;
       }
       deps.touchSession(input.session_handle);
       return toolResult({

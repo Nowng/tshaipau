@@ -1,6 +1,7 @@
 import type { BLOCK_KEY } from "../schema/bm_schemas.js";
 import { renderCanvasSvg } from "./canvas_svg.js";
-import type { Canvas, ReportState, SessionState } from "./session.js";
+import type { Canvas, ReportState, SessionState, VpcCanvas } from "./session.js";
+import { renderVpcSvg } from "./vpc_svg.js";
 
 /**
  * engine/report_html.ts — pure HTML report generator (v1.1 Task 4).
@@ -11,6 +12,11 @@ import type { Canvas, ReportState, SessionState } from "./session.js";
  * 繁體中文 labels, and A4-friendly @media print rules. No external resource
  * is ever referenced, and every dynamic string goes through escapeHtml, so
  * hostile item text can never inject markup.
+ *
+ * v1.8 T4 (bm-req-vpc-render): when session.vpc exists, an additive VPC
+ * section (embedded renderVpcSvg) follows the BMC sections; sessions
+ * without a VPC produce byte-identical HTML to v1.7 (design goal 4 — pure
+ * additive integration, no golden file needed).
  *
  * The module also owns finalizeReport() (pure lock + timestamp) so the tool
  * handler stays a thin state machine.
@@ -115,6 +121,22 @@ function renderSection(canvas: Canvas, key: BLOCK_KEY): string {
 }
 
 /**
+ * v1.8 T4 (bm-req-vpc-render): the additive VPC report section. Embeds the
+ * three-column VPC SVG (pre-escaped by renderVpcSvg, exactly like the canvas
+ * section embeds renderCanvasSvg). Reuses the .canvas class so the existing
+ * `svg { max-width: 100% }` rule scales it without touching BASE_CSS — the
+ * no-VPC path must stay byte-identical to v1.7 (design goal 4).
+ */
+function renderVpcSection(vpc: VpcCanvas): string {
+  return [
+    '  <section class="canvas vpc">',
+    "    <h2>價值主張圖板（VPC）</h2>",
+    renderVpcSvg(vpc),
+    "  </section>"
+  ].join("\n");
+}
+
+/**
  * Render the session's canvas state as a complete single-file HTML document.
  *
  * The output starts with `<!DOCTYPE html>`, embeds the Task 3 SVG canvas,
@@ -160,6 +182,10 @@ export function generateReportHtml(session: SessionState): string {
     "  <main>",
     sections,
     "  </main>",
+    // v1.8 T4 (bm-req-vpc-render): purely additive — the VPC section is
+    // present only when the session carries a VPC; without one the HTML is
+    // byte-identical to the v1.7 output (design goal 4).
+    ...(session.vpc !== undefined ? [renderVpcSection(session.vpc)] : []),
     "  <footer>",
     `    <p>session：${escapeHtml(session.handle)}</p>`,
     "  </footer>",

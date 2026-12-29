@@ -142,6 +142,83 @@ export const updateBlockInput = z
   });
 export type UpdateBlockInput = z.infer<typeof updateBlockInput>;
 
+// ---------------------------------------------------------------------------
+// v1.8 T3 (bm-req-vpc-canvas): VPC (Value Proposition Canvas) — sibling
+// schema family to the BMC above. The 7 block keys follow the VPC convention
+// (customer side + value map); items extend canvasItemSchema with an optional
+// job_type used by CUSTOMER_JOBS semantics. Design §5-1: structural
+// validation only — job_type consistency and link targets are never
+// enforced anywhere in the VPC pipeline.
+// ---------------------------------------------------------------------------
+
+export const VPC_BLOCK_KEYS = [
+  "CUSTOMER_JOBS",
+  "PAINS",
+  "GAINS",
+  "CUSTOMER_SEGMENTS",
+  "PRODUCTS_SERVICES",
+  "PAIN_RELIEVERS",
+  "GAIN_CREATORS"
+] as const;
+export type VPC_BLOCK_KEY = (typeof VPC_BLOCK_KEYS)[number];
+
+/** VPC item: canvasItemSchema + optional job_type (functional/social/emotional).
+ *  job_type carries meaning in CUSTOMER_JOBS only but is accepted in any
+ *  block — consistency is optional semantics (design §5-1), never enforced. */
+export const vpcItemSchema = canvasItemSchema.extend({
+  job_type: z.enum(["functional", "social", "emotional"]).optional()
+});
+export type VpcItem = z.infer<typeof vpcItemSchema>;
+
+/** One batch write-back entry for bm_vpc_update_block — mirrors canvasDiffSchema. */
+export const vpcDiffSchema = z.object({
+  block_name: z.enum(VPC_BLOCK_KEYS),
+  action: z.enum(CANVAS_ACTIONS),
+  items: z.array(vpcItemSchema)
+});
+export type VpcDiffInput = z.infer<typeof vpcDiffSchema>;
+
+/**
+ * bm_vpc_update_block — mirrors updateBlockInput exactly (v1.8 T3): single
+ * mode provides block_name/action/items, batch mode provides diffs (1–5).
+ * Providing both modes, neither, or a partial single mode → parse failure →
+ * JSON-RPC -32602 (no new error codes).
+ */
+export const vpcUpdateBlockInput = z
+  .object({
+    session_handle: z.string(),
+    block_name: z.enum(VPC_BLOCK_KEYS).optional(),
+    action: z.enum(CANVAS_ACTIONS).optional(),
+    items: z.array(vpcItemSchema).optional(),
+    diffs: z.array(vpcDiffSchema).min(1).max(5).optional()
+  })
+  .superRefine((val, ctx) => {
+    const legacyGiven = val.block_name !== undefined || val.action !== undefined || val.items !== undefined;
+    if (val.diffs !== undefined) {
+      if (legacyGiven) {
+        ctx.addIssue({
+          code: "custom",
+          message: "diffs 與 block_name/action/items 為二選一模式，不可同時提供"
+        });
+      }
+      return;
+    }
+    if (!legacyGiven) {
+      ctx.addIssue({
+        code: "custom",
+        message: "需提供 diffs（批次模式）或 block_name/action/items（單筆模式）其一"
+      });
+      return;
+    }
+    if (val.block_name === undefined || val.action === undefined || val.items === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        message: "單筆模式需同時提供 block_name、action、items"
+      });
+    }
+  });
+export type VpcUpdateBlockInput = z.infer<typeof vpcUpdateBlockInput>;
+
 /** bm_pattern_search — every field optional; source defaults to "all". */
 export const patternSearchInput = z.object({
   query: z.string().optional(),

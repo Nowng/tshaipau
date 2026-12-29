@@ -41,12 +41,15 @@
 import { randomUUID } from "node:crypto";
 import {
   BLOCK_KEYS,
+  VPC_BLOCK_KEYS,
   type BLOCK_KEY,
   type CANVAS_ACTION,
-  type CanvasItem
+  type CanvasItem,
+  type VPC_BLOCK_KEY,
+  type VpcItem
 } from "../schema/bm_schemas.js";
 import { ToolError } from "./errors.js";
-import type { Canvas, SessionState } from "./session.js";
+import type { Canvas, SessionState, VpcCanvas } from "./session.js";
 
 /** Canvas metadata supplied by the caller of createCanvas. */
 export interface CanvasCreateInput {
@@ -235,6 +238,143 @@ export function applyBatchDiff(canvas: Canvas, diffs: CanvasDiff[]): Record<BLOC
     // Whole-batch rollback: undo everything updateBlock already applied.
     canvas.blocks = snapshot;
     canvas.metadata.updated_at = previousUpdatedAt;
+    if (err instanceof ToolError) {
+      throw err;
+    }
+    throw new ToolError(4001, "Canvas_Logic_Conflict");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// v1.8 T3 (bm-req-vpc-canvas): VPC engine — sibling to the BMC functions
+// above, deliberately mirroring their mutation contracts:
+//   - single-block REMOVE validates id existence first; failure restores the
+//     pre-mutation state and throws 4001 Canvas_Logic_Conflict;
+//   - batch diffs apply sequentially; any failure rolls back the ENTIRE
+//     batch (blocks + updated_at) and re-throws 4001 (O2 documented
+//     semantics — identical to applyBatchDiff).
+// Two deliberate divergences (v1.8 design §5-1 / §5-4):
+//   1. NO strict cross-item audit — reliever→pain / creator→gain / job_type
+//      consistency is optional semantics; link_to_block_id may even point at
+//      BMC item ids and is never validated. Structural validation only.
+//   2. VPC is deliberately NOT covered by snapshot/rollback protection
+//      (bm_canvas_snapshot captures BMC blocks only) — a v1.8 anti-goal,
+//      documented here and in session.ts.
+// ---------------------------------------------------------------------------
+
+/** Deep-copy a VPC blocks record so a failed mutation can be rolled back. */
+function cloneVpcBlocks(blocks: Record<VPC_BLOCK_KEY, VpcItem[]>): Record<VPC_BLOCK_KEY, VpcItem[]> {
+  const copy = {} as Record<VPC_BLOCK_KEY, VpcItem[]>;
+  for (const key of VPC_BLOCK_KEYS) {
+    copy[key] = blocks[key].map((item) => ({ ...item, tags: item.tags ? [...item.tags] : undefined }));
+  }
+  return copy;
+}
+
+/**
+ * Create an empty 7-block VPC for the given session.
+ *
+ * Pure — like createCanvas, this function does NOT assign session.vpc; the
+ * MCP handler (registerVpcTools) owns that side effect, and only after the
+ * first mutation succeeds (lazy creation, bm-req-vpc-canvas: there is no
+ * standalone bm_vpc_create tool).
+ */
+export function createVpcCanvas(session: SessionState): VpcCanvas {
+  const blocks = {} as Record<VPC_BLOCK_KEY, VpcItem[]>;
+  for (const key of VPC_BLOCK_KEYS) {
+    blocks[key] = [];
+  }
+  return {
+    vpc_id: randomUUID(),
+    session_handle: session.handle,
+    blocks,
+    updated_at: new Date().toISOString()
+  };
+}
+
+/**
+ * Mutate one VPC block (v1.8 T3) — mirrors updateBlock minus the integrity
+ * audit (design §5-1: structural validation only). REMOVE validates that
+ * every id exists in the target block BEFORE mutating; on failure the VPC is
+ * restored to its pre-mutation state (blocks AND updated_at) and 4001 is
+ * thrown. Returns the post-mutation block contents.
+ */
+export function updateVpcBlock(
+  vpc: VpcCanvas,
+  blockKey: VPC_BLOCK_KEY,
+  action: CANVAS_ACTION,
+  items: VpcItem[]
+): VpcItem[] {
+  // Snapshot for rollback (deep enough: blocks, items, tags arrays).
+  const snapshot = cloneVpcBlocks(vpc.blocks);
+  const previousUpdatedAt = vpc.updated_at;
+
+  try {
+    if (action === "REMOVE") {
+      // Validate BEFORE mutating: every REMOVE item must carry an id that
+      // exists in the target block (same contract as updateBlock).
+      const target = vpc.blocks[blockKey];
+      const existing = idsOf(target);
+      for (const item of items) {
+        if (item.id === undefined || !existing.has(item.id)) {
+          throw new ToolError(4001, "Canvas_Logic_Conflict");
+        }
+      }
+      const removing = new Set(items.map((item) => item.id));
+      vpc.blocks[blockKey] = target.filter((item) => item.id === undefined || !removing.has(item.id));
+    } else if (action === "ADD") {
+      vpc.blocks[blockKey] = [
+        ...vpc.blocks[blockKey],
+        ...items.map((item) => (item.id === undefined ? { ...item, id: randomUUID() } : item))
+      ];
+    } else {
+      // REPLACE_ALL
+      vpc.blocks[blockKey] = items.map((item) => (item.id === undefined ? { ...item, id: randomUUID() } : item));
+    }
+
+    // No auditCanvasIntegrity here — the VPC has no cross-item audit rules
+    // (design §5-1). Structural validation (zod) already ran at the handler.
+    vpc.updated_at = new Date().toISOString();
+    return vpc.blocks[blockKey];
+  } catch (err) {
+    // Roll back: restore the pre-mutation blocks and timestamp.
+    vpc.blocks = snapshot;
+    vpc.updated_at = previousUpdatedAt;
+    if (err instanceof ToolError) {
+      throw err;
+    }
+    throw new ToolError(4001, "Canvas_Logic_Conflict");
+  }
+}
+
+/** One batch write-back entry (v1.8 T3) — mirrors vpcDiffSchema/VpcDiffInput. */
+export interface VpcDiff {
+  block_name: VPC_BLOCK_KEY;
+  action: CANVAS_ACTION;
+  items: VpcItem[];
+}
+
+/**
+ * Apply 1–5 diffs to the VPC in a single call (v1.8 T3) — mirrors
+ * applyBatchDiff: each diff is delegated to updateVpcBlock; if ANY diff
+ * fails (including a mid-batch 4001 or a REMOVE of a nonexistent id) the
+ * ENTIRE VPC is restored to its pre-batch snapshot (blocks AND updated_at).
+ * Returns the full post-batch blocks record as a defensive deep copy, so
+ * callers cannot mutate the VPC through the returned value.
+ */
+export function applyVpcBatchDiff(vpc: VpcCanvas, diffs: VpcDiff[]): Record<VPC_BLOCK_KEY, VpcItem[]> {
+  const snapshot = cloneVpcBlocks(vpc.blocks);
+  const previousUpdatedAt = vpc.updated_at;
+
+  try {
+    for (const diff of diffs) {
+      updateVpcBlock(vpc, diff.block_name, diff.action, diff.items);
+    }
+    return cloneVpcBlocks(vpc.blocks);
+  } catch (err) {
+    // Whole-batch rollback: undo everything updateVpcBlock already applied.
+    vpc.blocks = snapshot;
+    vpc.updated_at = previousUpdatedAt;
     if (err instanceof ToolError) {
       throw err;
     }
