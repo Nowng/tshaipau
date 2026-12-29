@@ -59,6 +59,12 @@ review:
     note: v1.8 binding 修訂（design §4.6）：批次逐筆套用＋每筆對前一筆套完後狀態完整審計＋任一失敗整批回滾之描述澄清；行為不动（O2
       docs-only，batch_update.test.ts 全綠為驗收）。VPC diffs 分支 mirror
       此語義（bm-req-vpc-canvas）。
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: v1.8 T2 落地（commit d01e642）：O2 文件化——bm_canvas_update_block tool description 補批次語義
+      （diffs 依序逐筆套用、每筆對前一 diff 套用後全圖板狀態執行完整審計、任一失敗整批回滾至批次前狀態
+      回 4001）；引擎行為零變更（applyBatchDiff 既有語義即如此，batch_update.test.ts 全綠為驗收）。
 ---
 
 When bm_canvas_update_block is called with batch diffs, the system shall apply diffs sequentially, with each diff audited against the full canvas state after the previous diff is applied; any diff failure shall roll back the entire batch to the pre-batch state and return 4001 (atomic rollback); the tool description shall state this batch semantics (v1.8 O2: description clarification only, behavior unchanged — applyBatchDiff at src/engine/canvas_manager.ts:225-243).

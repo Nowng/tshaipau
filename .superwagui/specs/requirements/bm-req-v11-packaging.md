@@ -84,5 +84,13 @@ review:
     note: v1.8 binding 修訂（design §4.9）：版號 1.7.0→1.8.0（package.json、src/server.ts
       serverInfo、tests 版號断言、README 工具計數 22→25 與 README.md:139/:196 同步）；bundle
       重建；mcp.json 不动。
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: v1.8 T6 落地（commit 5cf5211）：1.7.0→1.8.0 六處同步（package.json:3、src/server.ts serverInfo、
+      tests/packaging.test.ts header＋兩斷言、tests/server.test.ts:34）；README.md:139/:196 工具計數 22→25
+      ＋工具表新增 bm_vpc_update_block／bm_vpc_render／bm_cash_percentiles 三條目＋sensitivity 條目補
+      seed/base 說明；bin/tshaipau-mcp.mjs bundle 重建（含 1.8.0＋25 工具）；mcp.json 不動；title 已於
+      binding 期更新（04aacab）。全 suite 523/523 全綠。
 ---
 

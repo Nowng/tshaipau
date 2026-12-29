@@ -53,6 +53,15 @@ review:
     note: v1.8 binding 修訂（sensei 核准 m04432）：M1 公式基數 clamp 至 0（design
       §4.1、§5-6——病理輸入→NRR 0%，不拒收不報錯）；M3 措辭——健康帶 110–120%、≥110% 為 verdict
       下緣（simulator.ts:43,68 與 tools.ts:551 註解/描述實作週期同步）；M4 測試補丁屬實作週期。title 同步更新。
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: v1.8 T1 落地（commit d01e642）：computeNrrPct base clamp max(0, 1+exp−contr−churn)——病理輸入
+      →nrr_pct 0%（不拒收不報錯）、base ≥ 0 時與 v1.7 恆等（src/engine/simulator.ts）；M3 措辭三處同步
+      （NRR_HEALTHY_PCT 註解、nrrNote、bm_financial_simulator 描述改「健康帶 110–120%（verdict 下緣
+      ≥110%）」）；M4 測試補丁（runSimulation clamp ×3＋golden 54.03600876626366、financialSimulator
+      clamp＋golden、schema contr>1 → -32602）。M2 短窗口標記維持 follow-up（設計裁示：以 tool
+      description 承載）。
 ---
 
 When a financial simulation is requested (bm_financial_simulator or bm_simulation_run), the system shall compute nrr_pct = max(0, 1 + monthly_expansion_rate − monthly_contraction_rate − monthly_churn_rate)^window × 100 with window = min(12, months), using one shared rate-based formula (computeNrrPct); pathological inputs (1 + expansion − contraction − churn < 0) shall clamp the base to 0, yielding nrr_pct = 0 (v1.8 M1: no rejection, no error); both new rate parameters shall be optional in [0,1] defaulting to 0 (backwards-compatible with v1.6.1 dynamics); bm_simulation_run shall additionally flag benchmarks_met.nrr when nrr_pct ≥ 110 — per source the healthy band is 110–120% and ≥110% is the verdict lower bound (v1.8 M3 wording) — while the HEALTHY/CAUTION verdict logic shall remain unchanged; bm_financial_simulator shall return nrr_pct = null on the INSUFFICIENT_DATA path.

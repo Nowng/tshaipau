@@ -1,5 +1,5 @@
 {
-  "state": "IMPLEMENTING",
+  "state": "DONE",
   "ctx": {
     "designApproved": true,
     "specIds": [
@@ -135,6 +135,10 @@
         "verification": "pnpm test ＋ spwg verify 全綠"
       }
     ],
-    "overrides": []
+    "overrides": [],
+    "testsPassed": true,
+    "citationsPassed": true,
+    "driftPassed": true,
+    "reviewDone": true
   }
 }

@@ -89,6 +89,14 @@ review:
     note: v1.8 binding 修訂（design §4.8）：sensitivityInput 加 optional seed/base
       pass-through（bm_schemas.ts:284-290、handler tools.ts:617-627）；引擎签名已收
       seed/base（builder 核對後接線、零引擎改動）；向後相容：不給 seed/base 時行為恒等。
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: v1.8 T5 落地（commit 6cc00dd）：seed/base 曝露——sensitivityInput 加 optional seed（int）＋base
+      （SensitivityBaseParams 形状）、handler pass-through、描述兩段同步（「不可由調用方設定」→「預設為
+      引擎常量」＋base/seed 曝露說明）；sensitivityAnalysis 重構共用 runTrialSweep helper（rng 消耗順序
+      不變→seeded 輸出位元恆等）；不給 seed/base 時行為恆等——既有測試一條未改＋新增 3 它釘住
+      （pass-through 確定性／base override 生效／不給時恆等）。
 ---
 
 When bm_sensitivity_analysis is called, the system shall run Monte Carlo simulation (mulberry32 seeded PRNG, default 1000 trials, insolvency_risk_pct = insolventTrials/trials×100, percentiles p10/p50/p90, 3-point tornado scan lo/mid/hi) with launch-cohort 30% deduction applied within runSimulation as documented in the tool description; v1.8 adds optional explicit seed (int) and base (SensitivityBaseParams shape: arpu/opex/cash/months baseline) parameters to sensitivityInput, passed through from handler to the existing engine signature (zero engine change); backwards-compatible: behavior identical when seed/base are not given.

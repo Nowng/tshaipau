@@ -38,6 +38,12 @@ review:
     note: v1.8 binding 修訂（design §5-3）：bm_vpc_render 無 VPC → 4003 新 cause
       Session_No_Vpc（mirror Session_No_Canvas 模式）；本 spec cause
       清單為穷举，依設計指示同步修訂；錯誤碼体系不变（不新增代碼）。
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: v1.8 落地（commit 5a22eb1）：Session_No_Vpc cause 實作——bm_vpc_render 對有效 session 但尚無 VPC
+      回 4003、message 分流含 cause 字串（mirror Session_No_Canvas 模式）；Session_Not_Found／
+      Session_Expired 路徑不变；錯誤碼零新增。
 ---
 
 When an error occurs, the system shall not add new error codes and shall distinguish the specific cause via the message string: session gate failures shall return Session_Not_Found (handle does not exist), Session_Expired (TTL exceeded), Session_No_Canvas (session exists but canvas not yet created), or Session_No_Vpc (session exists but VPC not yet created, added in v1.8) respectively (4003); report tool conflicts shall return Report_Already_Finalized (generate after finalize) or Report_Not_Generated (finalize before generate) respectively (4001).
