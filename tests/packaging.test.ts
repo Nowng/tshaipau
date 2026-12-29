@@ -1,14 +1,15 @@
 /**
  * packaging.test.ts — v1.1 Task 5: npm/Docker packaging as `tshaipau`,
- * extended by v1.6 Task D (pi one-command install) and Task E (version 1.6.0).
+ * extended by v1.6 Task D (pi one-command install), Task E (version),
+ * and v1.6.1 (bump to 1.6.1).
  *
  * Pinned behaviours:
- *   - package.json: name "tshaipau", version "1.6.0", bin.tshaipau points
+ *   - package.json: name "tshaipau", version "1.6.1", bin.tshaipau points
  *     at dist/index.js (npm path untouched), files includes dist,
  *     scripts.prepublishOnly exists.
  *   - src/index.ts first line is the node shebang, so the built
  *     dist/index.js is directly executable as the bin entry.
- *   - src/server.ts reports version "1.6.0" (grep-style source assertion).
+ *   - src/server.ts reports version "1.6.1" (grep-style source assertion).
  *   - v1.6 pi install: package.json `pi` manifest section (mcp + skills
  *     globs, no extensions/cli per design YAGNI decision), "pi-package"
  *     keyword, bundle build script, esbuild as devDependency only,
@@ -38,8 +39,8 @@ describe("package.json packaging metadata", () => {
     expect(pkg.name).toBe("tshaipau");
   });
 
-  it("is at version 1.6.0", () => {
-    expect(pkg.version).toBe("1.6.0");
+  it("is at version 1.6.1", () => {
+    expect(pkg.version).toBe("1.6.1");
   });
 
   it("exposes bin entry tshaipau → dist/index.js", () => {
@@ -64,9 +65,9 @@ describe("src/index.ts shebang", () => {
 });
 
 describe("src/server.ts version", () => {
-  it("reports 1.6.0", () => {
+  it("reports 1.6.1", () => {
     const src = readFileSync(new URL("src/server.ts", root), "utf8");
-    expect(src).toMatch(/version:\s*"1\.6\.0"/);
+    expect(src).toMatch(/version:\s*"1\.6\.1"/);
   });
 });
 

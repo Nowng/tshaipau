@@ -6,7 +6,7 @@ status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.9
-title: 開源啟動體驗：npx tshaipau bin + Docker（version 1.6.0）
+title: 開源啟動體驗：npx tshaipau bin + Docker（version 1.6.1）
 sources:
   - path: docs/superwagui/specs/2026-12-25-v1.1-polish-design.md
     startLine: 1

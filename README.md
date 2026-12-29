@@ -320,9 +320,9 @@ launch cohort 期初扣款不進基準）。`recommended_fundraising_month`
 // → { status, version, finalized_at }
 ```
 
-注意：`bm_report_finalize` 的鎖定**未做冪等保護**——對已完稿的報告再次呼叫會重新標記
-`finalized_at`（re-stamp，時間戳更新為當次呼叫時間）；請只在確定完稿時呼叫一次。完稿後呼叫
-`bm_report_generate` 會回傳 4001。
+注意：`bm_report_finalize` 自 v1.6.1 起具**冪等保護**——對已完稿的報告再次呼叫會直接回傳
+原 `finalized_at`（不 re-stamp），並附 `already_finalized: true`；重複呼叫安全。完稿後呼叫
+`bm_report_generate` 會回傳 4001 `Report_Already_Finalized`。
 
 ### 5. 模式巡覽 → 重組 → 一鍵寫回
 

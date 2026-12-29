@@ -41235,6 +41235,19 @@ function generatePitchDeck(session, opts) {
 }
 
 // src/handlers/tools.ts
+function requireActiveSession(getSession2, handle, requireCanvas = false) {
+  const session = getSession2(handle);
+  if (session === null) {
+    throw new ToolError(4003, "Session_Not_Found");
+  }
+  if (isExpired(session)) {
+    throw new ToolError(4003, "Session_Expired");
+  }
+  if (requireCanvas && session.canvas === null) {
+    throw new ToolError(4003, "Session_No_Canvas");
+  }
+  return session;
+}
 var registries = /* @__PURE__ */ new WeakMap();
 var overrideInstalled = /* @__PURE__ */ new WeakSet();
 function registryFor(server) {
@@ -41323,25 +41336,26 @@ function registerCanvasTools(server, deps = { getSession, touchSession }) {
     "\u66F4\u65B0\u5716\u677F\u5340\u584A\u3002\u4E8C\u9078\u4E00\u5BEB\u56DE\u6A21\u5F0F\uFF1A\u55AE\u7B46\u6A21\u5F0F\u63D0\u4F9B block_name/action/items\uFF08ADD / REPLACE_ALL / REMOVE\uFF09\uFF1B\u6279\u6B21\u6A21\u5F0F\u63D0\u4F9B diffs\uFF081\u20135 \u7B46\uFF0C\u6BCF\u7B46 {block_name, action, items}\uFF09\u4E00\u6B21\u5BEB\u5165\u591A\u500B\u5340\u584A\u3002\u6279\u6B21\u6A21\u5F0F\u5177\u539F\u5B50\u6027\uFF1A\u4EFB\u4E00\u7B46\u5931\u6557\uFF08\u542B\u5B8C\u6574\u6027\u898F\u5247 4001\uFF09\u6642\u6574\u500B\u5716\u677F\u9084\u539F\u70BA\u6279\u6B21\u524D\u72C0\u614B\u3002\u4EFB\u4F55\u7834\u58DE\u6846\u67B6\u5EAB \xA7\u4E00.2 \u4E09\u689D\u5B8C\u6574\u6027\u898F\u5247\u7684\u8B8A\u66F4\u6703\u88AB\u62D2\u7D55\uFF084001\uFF09\u4E14\u4E0D\u4FEE\u6539\u5716\u677F\u3002",
     updateBlockInput,
     (input2) => {
-      const session = deps.getSession(input2.session_handle);
-      if (!session || isExpired(session) || session.canvas === null) {
-        throw new ToolError(4003, "Session_Expired");
+      const session = requireActiveSession(deps.getSession, input2.session_handle, true);
+      const canvas = session.canvas;
+      if (canvas === null) {
+        throw new ToolError(4003, "Session_No_Canvas");
       }
       if (input2.diffs !== void 0) {
-        const blocks = applyBatchDiff(session.canvas, input2.diffs);
+        const blocks = applyBatchDiff(canvas, input2.diffs);
         deps.touchSession(input2.session_handle);
         return toolResult({
           session_handle: input2.session_handle,
-          canvas_id: session.canvas.canvas_id,
+          canvas_id: canvas.canvas_id,
           status: "UPDATED",
           blocks
         });
       }
-      const items2 = updateBlock(session.canvas, input2.block_name, input2.action, input2.items);
+      const items2 = updateBlock(canvas, input2.block_name, input2.action, input2.items);
       deps.touchSession(input2.session_handle);
       return toolResult({
         session_handle: input2.session_handle,
-        canvas_id: session.canvas.canvas_id,
+        canvas_id: canvas.canvas_id,
         block_name: input2.block_name,
         action: input2.action,
         status: "UPDATED",
@@ -41355,15 +41369,16 @@ function registerCanvasTools(server, deps = { getSession, touchSession }) {
     "\u70BA\u76EE\u524D\u5716\u677F\u5EFA\u7ACB\u547D\u540D\u5FEB\u7167\uFF08v1.2\uFF09\uFF1A\u6DF1\u62F7\u8C9D\u76EE\u524D 9 \u500B\u5340\u584A\u5167\u5BB9\u5B58\u5165 session\uFF0C\u76F8\u540C label \u518D\u6B21\u5FEB\u7167\u6703\u8986\u5BEB\u820A\u5FEB\u7167\uFF08\u6700\u65B0\u5167\u5BB9\u84CB\u904E\u820A\u7684\uFF09\u3002\u8F38\u51FA { snapshot_id, snapshot_label, created_at, block_item_counts, status: 'SNAPSHOT_CREATED' }\uFF0Csnapshot_id \u5F62\u5982 snap_\uFF0B8 \u4F4D\u5341\u516D\u9032\u4F4D\u3002\u672A\u77E5 session \u6216 session \u5C1A\u7121\u5716\u677F\u56DE\u50B3 4003\u3002",
     canvasSnapshotInput,
     (input2) => {
-      const session = deps.getSession(input2.session_handle);
-      if (!session || isExpired(session) || session.canvas === null) {
-        throw new ToolError(4003, "Session_Expired");
+      const session = requireActiveSession(deps.getSession, input2.session_handle, true);
+      const canvas = session.canvas;
+      if (canvas === null) {
+        throw new ToolError(4003, "Session_No_Canvas");
       }
       const snapshot = {
         snapshot_id: `snap_${randomBytes(4).toString("hex")}`,
         label: input2.snapshot_label,
         created_at: (/* @__PURE__ */ new Date()).toISOString(),
-        blocks: structuredClone(session.canvas.blocks)
+        blocks: structuredClone(canvas.blocks)
       };
       if (input2.description !== void 0) {
         snapshot.description = input2.description;
@@ -41389,17 +41404,18 @@ function registerCanvasTools(server, deps = { getSession, touchSession }) {
     "\u4EE5\u547D\u540D\u5FEB\u7167\u9084\u539F\u5716\u677F\uFF08v1.2\uFF09\uFF1A\u539F\u5B50\u66FF\u63DB session.canvas.blocks \u70BA\u5FEB\u7167\u5167\u5BB9\u7684\u6DF1\u62F7\u8C9D\u526F\u672C\u4E26\u66F4\u65B0 metadata.updated_at\uFF1B\u5FEB\u7167\u4FDD\u7559\uFF0C\u53EF\u91CD\u8907\u56DE\u6EFE\u3002\u9084\u539F\u5F8C\u518D\u4FEE\u6539\u5716\u677F\u4E0D\u6703\u6C59\u67D3\u5FEB\u7167\u3002\u672A\u77E5 snapshot_label \u56DE\u50B3 JSON-RPC \u932F\u8AA4 4002 Snapshot_NotFound\uFF1B\u672A\u77E5 session \u6216 session \u5C1A\u7121\u5716\u677F\u56DE\u50B3 4003\u3002\u8F38\u51FA { session_handle, restored_snapshot_label, restored_at, status: 'CANVAS_RESTORED' }\u3002",
     canvasRollbackInput,
     (input2) => {
-      const session = deps.getSession(input2.session_handle);
-      if (!session || isExpired(session) || session.canvas === null) {
-        throw new ToolError(4003, "Session_Expired");
+      const session = requireActiveSession(deps.getSession, input2.session_handle, true);
+      const canvas = session.canvas;
+      if (canvas === null) {
+        throw new ToolError(4003, "Session_No_Canvas");
       }
       const snapshot = getSnapshot(session, input2.snapshot_label);
       if (!snapshot) {
         throw new ToolError(4002, "Snapshot_NotFound");
       }
       const restoredAt = (/* @__PURE__ */ new Date()).toISOString();
-      session.canvas.blocks = structuredClone(snapshot.blocks);
-      session.canvas.metadata.updated_at = restoredAt;
+      canvas.blocks = structuredClone(snapshot.blocks);
+      canvas.metadata.updated_at = restoredAt;
       deps.touchSession(input2.session_handle);
       return toolResult({
         status: "CANVAS_RESTORED",
@@ -41452,10 +41468,7 @@ function registerPatternTools(server) {
 }
 function registerRecombinationTools(server, deps = { getSession, touchSession }) {
   function requireSession(handle) {
-    const session = deps.getSession(handle);
-    if (!session || isExpired(session)) {
-      throw new ToolError(4003, "Session_Expired");
-    }
+    requireActiveSession(deps.getSession, handle);
   }
   registerToolWithJsonRpcErrors(
     server,
@@ -41511,10 +41524,7 @@ function registerRecombinationTools(server, deps = { getSession, touchSession })
 }
 function registerSimulatorTools(server, deps = { getSession, touchSession }) {
   function requireSession(handle) {
-    const session = deps.getSession(handle);
-    if (!session || isExpired(session)) {
-      throw new ToolError(4003, "Session_Expired");
-    }
+    requireActiveSession(deps.getSession, handle);
   }
   registerToolWithJsonRpcErrors(
     server,
@@ -41568,10 +41578,7 @@ function registerSimulationTools(server, deps = { getSession, touchSession }) {
     (input2) => {
       const { session_handle, ...params } = input2;
       if (session_handle !== void 0) {
-        const session = deps.getSession(session_handle);
-        if (!session || isExpired(session)) {
-          throw new ToolError(4003, "Session_Expired");
-        }
+        const session = requireActiveSession(deps.getSession, session_handle);
         const result2 = runSimulation(params);
         session.last_simulation_params = params;
         session.last_simulation_result = result2;
@@ -41598,10 +41605,7 @@ function registerSimulationTools(server, deps = { getSession, touchSession }) {
     "\u6A21\u64EC\u53CD\u994B\u8FF4\u8DEF\u8A3A\u65B7\uFF08Skill 4 \u7B2C\u4E09\u6B65\uFF09\uFF1A\u8A3A\u65B7 A\uFF08CAC \u56DE\u672C \u2265 12 \u500B\u6708\uFF09\u2192\u3010\u901A\u8DEF CHANNELS\u3011\u8F49\u5411 PLG \u7522\u54C1\u9A45\u52D5\u589E\u9577\uFF1B\u8A3A\u65B7 B\uFF08\u6708\u6D41\u5931\u7387 > 8%\uFF09\u2192\u3010\u9867\u5BA2\u95DC\u4FC2 CUSTOMER_RELATIONSHIPS\u3011\u5C0E\u5165 Lock-in \u9396\u5165\u6A5F\u5236\uFF1B\u8A3A\u65B7 C\uFF08runway < 6 \u500B\u6708\uFF09\u2192\u3010\u95DC\u9375\u6D3B\u52D5 KEY_ACTIVITIES\u3011\u5916\u5305\u8ABF\u964D\u56FA\u5B9A\u6210\u672C\u6216\u3010\u6536\u76CA\u6D41 REVENUE_STREAMS\u3011\u52A0\u5165\u524D\u7F6E\u958B\u8FA6\u8CBB\uFF1B\u5065\u5EB7\u6642\u56DE\u50B3\u7A7A\u8A3A\u65B7\u6578\u7D44\u3002\u672A\u77E5 session \u56DE\u50B3 4003\u3002",
     feedbackLoopInput,
     (input2) => {
-      const session = deps.getSession(input2.session_handle);
-      if (!session || isExpired(session)) {
-        throw new ToolError(4003, "Session_Expired");
-      }
+      requireActiveSession(deps.getSession, input2.session_handle);
       const result = feedbackLoop(input2.results);
       deps.touchSession(input2.session_handle);
       return toolResult({
@@ -41614,14 +41618,7 @@ function registerSimulationTools(server, deps = { getSession, touchSession }) {
 }
 function registerHypothesisTools(server, deps = { getSession, touchSession }) {
   function requireCanvas(handle) {
-    const session = deps.getSession(handle);
-    if (!session || isExpired(session)) {
-      throw new ToolError(4003, "Session_Expired");
-    }
-    if (session.canvas === null) {
-      throw new ToolError(4003, "Session_Expired");
-    }
-    return session.canvas;
+    return requireActiveSession(deps.getSession, handle, true).canvas;
   }
   registerToolWithJsonRpcErrors(
     server,
@@ -41659,14 +41656,7 @@ function registerHypothesisTools(server, deps = { getSession, touchSession }) {
 }
 function registerCanvasRenderTools(server, deps = { getSession, touchSession }) {
   function requireCanvas(handle) {
-    const session = deps.getSession(handle);
-    if (!session || isExpired(session)) {
-      throw new ToolError(4003, "Session_Expired");
-    }
-    if (session.canvas === null) {
-      throw new ToolError(4003, "Session_Expired");
-    }
-    return session.canvas;
+    return requireActiveSession(deps.getSession, handle, true).canvas;
   }
   registerToolWithJsonRpcErrors(
     server,
@@ -41691,11 +41681,7 @@ function registerCanvasRenderTools(server, deps = { getSession, touchSession }) 
 }
 function registerReportTools(server, deps = { getSession, touchSession }) {
   function requireSession(handle) {
-    const session = deps.getSession(handle);
-    if (!session || isExpired(session) || session.canvas === null) {
-      throw new ToolError(4003, "Session_Expired");
-    }
-    return session;
+    return requireActiveSession(deps.getSession, handle, true);
   }
   registerToolWithJsonRpcErrors(
     server,
@@ -41705,7 +41691,7 @@ function registerReportTools(server, deps = { getSession, touchSession }) {
     (input2) => {
       const session = requireSession(input2.session_handle);
       if (session.report?.finalized) {
-        throw new ToolError(4001, "Canvas_Logic_Conflict");
+        throw new ToolError(4001, "Report_Already_Finalized");
       }
       const version2 = (session.report?.version ?? 0) + 1;
       const generatedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -41729,12 +41715,20 @@ function registerReportTools(server, deps = { getSession, touchSession }) {
   registerToolWithJsonRpcErrors(
     server,
     "bm_report_finalize",
-    "\u5B8C\u7A3F\u5546\u696D\u6A21\u5F0F\u5716\u677F HTML \u5831\u544A\uFF08v1.1\uFF09\uFF1A\u9396\u5B9A\u76EE\u524D\u5DF2\u7522\u751F\u7684\u5831\u544A\uFF08finalized=true\uFF09\u4E26\u8A18\u9304\u5B8C\u7A3F\u6642\u9593 finalized_at\uFF1B\u5B8C\u7A3F\u5F8C\u4E0D\u53EF\u518D\u751F\u6210\u65B0\u7248\u672C\uFF08\u56DE\u50B3 4001\uFF09\u3002\u5C1A\u672A\u7522\u751F\u5831\u544A\u6642\u5B8C\u7A3F\u56DE\u50B3 4001\u3002\u8F38\u51FA { status, version, finalized_at }\u3002\u672A\u77E5 session \u56DE\u50B3 4003\u3002",
+    "\u5B8C\u7A3F\u5546\u696D\u6A21\u5F0F\u5716\u677F HTML \u5831\u544A\uFF08v1.1\uFF09\uFF1A\u9396\u5B9A\u76EE\u524D\u5DF2\u7522\u751F\u7684\u5831\u544A\uFF08finalized=true\uFF09\u4E26\u8A18\u9304\u5B8C\u7A3F\u6642\u9593 finalized_at\uFF1B\u5B8C\u7A3F\u5F8C\u4E0D\u53EF\u518D\u751F\u6210\u65B0\u7248\u672C\uFF08\u56DE\u50B3 4001\uFF09\u3002\u5C1A\u672A\u7522\u751F\u5831\u544A\u6642\u5B8C\u7A3F\u56DE\u50B3 4001\u3002\u5C0D\u5DF2\u5B8C\u7A3F\u5831\u544A\u91CD\u8907\u5B8C\u7A3F\u70BA\u51AA\u7B49\uFF1A\u56DE\u50B3\u539F finalized_at \u8207 already_finalized: true\uFF0C\u4E0D\u91CD\u65B0\u6A19\u8A18\u6642\u9593\u3002\u8F38\u51FA { status, version, finalized_at, already_finalized? }\u3002\u672A\u77E5 session \u56DE\u50B3 4003\u3002",
     reportFinalizeInput,
     (input2) => {
       const session = requireSession(input2.session_handle);
       if (session.report === void 0) {
-        throw new ToolError(4001, "Canvas_Logic_Conflict");
+        throw new ToolError(4001, "Report_Not_Generated");
+      }
+      if (session.report.finalized) {
+        return toolResult({
+          status: "SUCCESS",
+          version: session.report.version,
+          finalized_at: session.report.finalized_at,
+          already_finalized: true
+        });
       }
       session.report = finalizeReport(session.report);
       deps.touchSession(input2.session_handle);
@@ -41758,11 +41752,7 @@ function registerCompositeStressTools(server, deps = {
   touchSession
 }) {
   function requireSession(handle) {
-    const session = deps.getSession(handle);
-    if (!session || isExpired(session)) {
-      throw new ToolError(4003, "Session_Expired");
-    }
-    return session;
+    return requireActiveSession(deps.getSession, handle);
   }
   registerToolWithJsonRpcErrors(
     server,
@@ -41837,10 +41827,7 @@ function registerMultiRevenueTools(server, deps = { getSession, touchSession }) 
     multiRevenueInput,
     (input2) => {
       const { session_handle, ...params } = input2;
-      const session = deps.getSession(session_handle);
-      if (!session || isExpired(session)) {
-        throw new ToolError(4003, "Session_Expired");
-      }
+      const session = requireActiveSession(deps.getSession, session_handle);
       const result = multiRevenueSimulation(params);
       try {
         session.last_simulation_params = params;
@@ -41860,10 +41847,7 @@ function registerPitchDeckTools(server, deps = { getSession, touchSession }) {
     pitchDeckInput,
     (input2) => {
       const { session_handle, ...opts } = input2;
-      const session = deps.getSession(session_handle);
-      if (!session || isExpired(session) || session.canvas === null) {
-        throw new ToolError(4003, "Session_Expired");
-      }
+      const session = requireActiveSession(deps.getSession, session_handle, true);
       const deck = generatePitchDeck(session, opts);
       deps.touchSession(session_handle);
       return toolResult({
@@ -42061,7 +42045,7 @@ function readResourceUri(uri, lookup) {
 function createServer2() {
   const server = new McpServer({
     name: "tshaipau",
-    version: "1.6.0"
+    version: "1.6.1"
   });
   registerCanvasTools(server);
   registerPatternTools(server);
