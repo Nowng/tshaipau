@@ -36,7 +36,7 @@
 ### 目標
 
 - **具狀態引導（Stateful facilitation）**：伺服器端圖板會話（24 小時 TTL）讓圖板、震央提示與診斷結果跨工具呼叫持續存在。
-- **證據接地（Grounded in evidence）**：76 個模式的商業模式知識庫（21 大清單 + 55 Gassmann）、決定性的財務單位經濟規則（LTV/CAC ≥ 3.0、CAC 回本期 < 12 個月），以及含種子（seeded）的蒙地卡羅模擬（結果可重現）。
+- **證據接地（Grounded in evidence）**：76 個模式的商業模式知識庫（21 大清單 + 55 Gassmann）、決定性的財務單位經濟規則（LTV/CAC ≥ 3.0、CAC 回本期 < 12 個月、v1.7 起 NRR 健康帶 ≥ 110%），以及含種子（seeded）的蒙地卡羅模擬（結果可重現）。
 - **代理就緒技能（Agent-ready skills）**：四支伴隨的 Agent Skills（`skills/`）封裝工作坊 SOP，讓代理知道何時、如何呼叫各工具群。
 
 ## 開發過程與規格同步
@@ -208,8 +208,8 @@ node bin/tshaipau-mcp.mjs --transport http
 | `bm_epicenter_ideation` | Ideation | 從五種震央發想，附知識庫模式引用與全部 9 個區塊的提示。 |
 | `bm_scenario_stress_test` | Stress-test | 注入 6 種極端情境之一（severity 1–5）→ 各區塊衝擊與生存建議。 |
 | `bm_composite_stress_test` | Stress-test | v1.2：將 2–4 個情境疊加為複合打擊 → 0–100 綜合脆弱度分數與分級（LOW／ELEVATED／HIGH／CRITICAL）；≥2 個情境影響同一財務指標時套用連鎖反應乘數（預設 1.2）。財務基線優先序：顯式 `financial` 參數 → session 模擬快取 → 降級純百分比敘事；基線完整時輸出壓力後現金投影。 |
-| `bm_financial_simulator` | Financial | 單位經濟：LTV、LTV/CAC、回本期；判定 HEALTHY / UNHEALTHY / INSUFFICIENT_DATA。 |
-| `bm_simulation_run` | Financial | 36 個月滾動推演：客群、流失、MRR、現金餘額、首個轉負月份；輸出融資里程碑判讀（`recommended_fundraising_month`、`insolvent_at_launch`）。v1.2 起水位可調：`fundraising_threshold_mode`（預設 `fixed_opex`，與 v1.1 行為一致；`total_outflow` 為當月固定 OPEX＋當月獲客支出）與 `fundraising_warning_months`（預設 3，整數 ≥ 1）；可選 `session_handle` 提供時將參數與結果寫入 session 模擬快取。 |
+| `bm_financial_simulator` | Financial | 單位經濟：LTV、LTV/CAC、回本期；判定 HEALTHY / UNHEALTHY / INSUFFICIENT_DATA。v1.7：另輸出 `nrr_pct`（淨收入留存率＝(1 + `monthly_expansion_rate` − `monthly_contraction_rate` − churn)^12 × 100；兩個費率參數可選、預設 0、範圍 0..1）；INSUFFICIENT_DATA 路徑回 `nrr_pct: null`。 |
+| `bm_simulation_run` | Financial | 36 個月滾動推演：客群、流失、MRR、現金餘額、首個轉負月份；輸出融資里程碑判讀（`recommended_fundraising_month`、`insolvent_at_launch`）。v1.2 起水位可調：`fundraising_threshold_mode`（預設 `fixed_opex`，與 v1.1 行為一致；`total_outflow` 為當月固定 OPEX＋當月獲客支出）與 `fundraising_warning_months`（預設 3，整數 ≥ 1）；可選 `session_handle` 提供時將參數與結果寫入 session 模擬快取。v1.7：可選 `monthly_expansion_rate` / `monthly_contraction_rate`（0..1，預設 0）——MRR 改為 active(t)×arpu + active(t−1)×arpu×(exp − contr)（下界 0），並輸出 `nrr_pct`（window＝min(12, months)）與 `benchmarks_met.nrr`（≥ 110% 健康，財務機制 §二.4）。 |
 | `bm_multi_revenue_simulation` | Financial | v1.2：統一用戶池 × 多條收益流同時模擬（SUBSCRIPTION／ADD_ON／PAY_PER_USE／PLATFORM_TAKE_RATE）；各收益流獨立流失、共享池以平均流失率流失。輸出混合指標（`blended_metrics`）、逐月收益分解（動態 key `revenue_breakdown_month_N`）、首個轉負月份與融資里程碑。成功後將參數與結果寫入 session 模擬快取。 |
 | `bm_sensitivity_analysis` | Financial | 無狀態含種子蒙地卡羅模擬：破產風險百分比、P10/P50/P90 現金曲線、龍捲風排序。 |
 | `bm_simulation_feedback_loop` | Financial | 診斷 A/B/C → 圖板區塊的具體調整處方（PLG、鎖入機制、外包、前置費用）。 |

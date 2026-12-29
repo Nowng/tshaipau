@@ -2,7 +2,7 @@
 id: bm-know-vc-terms
 type: impl-note
 ears: optional
-status: under_review
+status: confirmed
 nature: business
 origin: explicit
 confidence: 0.85
@@ -30,6 +30,14 @@ review:
   - at: 2026-12-29
     by: agent
     action: note
-    note: "semantic-compare-2026-12（batch 6/6 packaging researcher）：結論=無漂移；impl-note 類型、僅 frontmatter；D-2（選進階範圍）仍 pending（reports/v1.0-implementation-report.md:48,59）；重跑規格 grep：src/ 無 term-sheet/convertible/dilution 邏輯"
+    note: semantic-compare-2026-12（batch 6/6 packaging researcher）：結論=無漂移；impl-note
+      類型、僅 frontmatter；D-2（選進階範圍）仍
+      pending（reports/v1.0-implementation-report.md:48,59）；重跑規格 grep：src/ 無
+      term-sheet/convertible/dilution 邏輯
+  - at: 2026-12-29
+    by: sensei
+    action: transition
+    note: D-2 選進階範圍產物；知識內容已在庫（創投融資與 Term Sheet 條款），實作對應 src/handlers/tools.ts
+      融資建議輸出；v1.7 週期結案
 ---
 

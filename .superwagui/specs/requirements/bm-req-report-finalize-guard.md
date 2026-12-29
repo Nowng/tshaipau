@@ -25,9 +25,9 @@ sources:
     digest: sha256:224f4f64ab9971e2f3fe1153da0b0e82b6c90bef799778a10c7eb6afb554792f
     certainty: static
   - path: src/handlers/tools.ts
-    startLine: 777
-    endLine: 845
-    digest: sha256:a33c911b5fc1a3009c43396f640ff3a6165652dac72fab63043b50269e83ff5a
+    startLine: 781
+    endLine: 851
+    digest: sha256:9cd986f8743a66ed468144642de3079932bb8f57b142e8a12370c7dc18a9dfe3
     certainty: static
   - path: src/engine/report_html.ts
     startLine: 177
@@ -72,6 +72,10 @@ review:
     by: agent
     action: edit
     note: re-cite tools.ts 777-845 (fact-indexed function range)
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "v1.7 T4 re-cite：registerReportTools 範圍 777–845→781–851（v1.7 T2 idempotent guard 註解 +4 行 shift），digest 重算 sha256:9cd986f8…（facts.json 函數級）。單一收斂審計：spwg scan→verify，其余引用全數有效。"
 ---
 
 When bm_report_finalize is called again on an already finalized report, the system shall return the original finalized_at timestamp together with an already_finalized: true flag, and shall not re-stamp finalized_at.

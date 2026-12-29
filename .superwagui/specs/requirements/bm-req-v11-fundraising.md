@@ -50,5 +50,9 @@ review:
     by: agent
     action: edit
     note: "superwagui 整理 re-cite：plans/2026-12-25-v1.1-polish.md 標頭（line 3）與 Spec 路徑（line 11）superpowers→superwagui 用詞更新；行數不變（1–172），digest 同步更新"
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "v1.7-nrr 證據結案（③實作）：commit 42f790d（reserve=3×monthly opex：monte_carlo.ts+22、tools.ts、tests/fundraising.test.ts 129+）；現行實作於 src/engine/monte_carlo.ts runSimulation 水位迴圈（v1.7 T1 後行號 shift，以函數級為準）；向後相容守衛釘住預設行為"
 ---
 

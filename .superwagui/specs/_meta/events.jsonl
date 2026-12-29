@@ -32,3 +32,4 @@
 {"at":"2026-12-29T10:18:12.375Z","specId":"bm-req-error-message-semantics","action":"transition","by":"agent","from":"under_review","to":"confirmed"}
 {"at":"2026-12-29T10:37:12.238Z","specId":"bm-req-report-finalize-guard","action":"update","by":"agent","note":"re-cite: README 323-325 + tools.ts 763-845 (post-T2/T3 line shifts)","from":"confirmed","to":"confirmed"}
 {"at":"2026-12-29T10:41:01.987Z","specId":"bm-req-report-finalize-guard","action":"update","by":"agent","note":"re-cite tools.ts 777-845 (fact-indexed function range)","from":"confirmed","to":"confirmed"}
+{"at":"2026-12-29T11:21:13.733Z","specId":"bm-know-vc-terms","action":"transition","by":"sensei","note":"D-2 選進階範圍產物；知識內容已在庫（創投融資與 Term Sheet 條款），實作對應 src/handlers/tools.ts 融資建議輸出；v1.7 週期結案","from":"under_review","to":"confirmed"}

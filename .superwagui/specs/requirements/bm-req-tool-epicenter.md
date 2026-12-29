@@ -37,5 +37,9 @@ review:
     by: agent
     action: note
     note: "semantic-compare-2026-12（batch 3/6 pattern-knowledge/ideation/decoupling researcher）：結論=無漂移；epicenterIdeation()（src/engine/recombination.ts:574）；EPICENTERS 5 值含 Multiple-epicenter-driven（src/schema/bm_schemas.ts:35-41，store decision bm-dd-epicenter-5th）；EPICENTER_DIMENSIONS(:458)/EPICENTER_BLOCKS(:450)/canvas_hints 覆蓋 9 BLOCK_KEYS；tests/recombination.test.ts＋tests/epicenter.test.ts 釘住 5 震央各≥1 direction"
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "v1.7-nrr 證據結案（①五震央）：commit d2ca651 修正 src/handlers/prompts.ts 震央列舉四大→五大（補 Multiple-epicenter-driven）；全 repo grep「四大震央」零命中；EPICENTERS 5 值釘住 src/schema/bm_schemas.ts:35-41（bm-dd-epicenter-5th）。sensei 准 m00637（③ 震央 fix）"
 ---
 

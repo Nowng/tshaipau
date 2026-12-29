@@ -33,5 +33,9 @@ review:
     by: agent
     action: edit
     note: "sensei 准 2026-12-29（②措辭更新）：標題 3 個→4 個標準 Prompts（v1.1 新增 bm_pattern_browse，tests/e2e.test.ts:53-58 釘住）"
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "v1.7-nrr 證據結案（①五震央）：commit d2ca651 修正 src/handlers/prompts.ts:67 震央列舉四大→五大（補 Multiple-epicenter-driven）；全 repo grep「四大震央」零命中；434/434 tests ✓（當時）。sensei 准 m00637（③ 震央 fix）"
 ---
 

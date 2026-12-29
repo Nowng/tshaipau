@@ -63,7 +63,7 @@ import {
 export function createServer(): McpServer {
   const server = new McpServer({
     name: "tshaipau",
-    version: "1.6.1"
+    version: "1.7.0"
   });
   registerCanvasTools(server);
   registerPatternTools(server);

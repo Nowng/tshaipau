@@ -43,5 +43,9 @@ review:
     note: NRR follow-up（v1.6 §C.3，sensei 核准 m02394）：NRR（net revenue retention）為
       v1.0.0 Spec 基準段所定義（healthy ≥110–120%），但全 codebase 無實作（grep NRR/net_revenue
       零命中）；本節點未主張 NRR 故無 false claim。決策：記 deferred；復活路徑＝未來 cycle 新節點＋實作。
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "v1.7-nrr deferred 解除：NRR 已實作（新節點 bm-req-nrr、commit a2b719a）——computeNrrPct 單公式雙挂载：bm_financial_simulator nrr_pct；bm_simulation_run nrr_pct＋benchmarks_met.nrr（健康帶 ≥110，per source（ideas 檔 :42-44）之 110–120%）。復活路徑達成；本節點其餘主張（LTV/CAC≥3.0、payback<12 個月）unchanged。"
 ---
 

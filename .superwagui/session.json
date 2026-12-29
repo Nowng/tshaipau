@@ -66,6 +66,9 @@
         "verification": "pnpm test ＋ spwg verify"
       }
     ],
-    "overrides": []
+    "overrides": [],
+    "testsPassed": true,
+    "citationsPassed": true,
+    "driftPassed": true
   }
 }

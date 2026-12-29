@@ -39199,6 +39199,11 @@ var financialSimulatorInput = external_exports.object({
   estimated_cac: external_exports.number().positive().optional(),
   estimated_arpu: external_exports.number().positive().optional(),
   monthly_churn_rate: external_exports.number().min(0).max(1).optional(),
+  // v1.7 (bm-req-nrr): optional net-revenue rates feeding the NRR formula
+  // (財務機制 §二.4); schema-bounded 0..1 so out-of-range values surface as
+  // -32602. Engine defaults 0（1.6.1 行為）。
+  monthly_expansion_rate: external_exports.number().min(0).max(1).optional(),
+  monthly_contraction_rate: external_exports.number().min(0).max(1).optional(),
   fixed_costs_monthly: external_exports.number().positive().optional()
 });
 var simulationRunInput = external_exports.object({
@@ -39211,7 +39216,9 @@ var simulationRunInput = external_exports.object({
   months: external_exports.number().int().min(1).max(1200).default(36),
   initial_customers: external_exports.number().int().min(0).optional(),
   fundraising_threshold_mode: external_exports.literal(["fixed_opex", "total_outflow"]).optional(),
-  fundraising_warning_months: external_exports.number().int().min(1).max(1200).optional()
+  fundraising_warning_months: external_exports.number().int().min(1).max(1200).optional(),
+  monthly_expansion_rate: external_exports.number().min(0).max(1).optional(),
+  monthly_contraction_rate: external_exports.number().min(0).max(1).optional()
 });
 var rangeTuple = external_exports.tuple([external_exports.number(), external_exports.number()]).refine(([lo, hi]) => lo < hi && lo > 0, "range must satisfy 0 < lo < hi");
 var sensitivityInput = external_exports.object({
@@ -40279,8 +40286,23 @@ var GROSS_MARGIN_ASSUMPTION = 1;
 var LTV_CAC_HEALTHY_THRESHOLD = 3;
 var LTV_CAC_UNHEALTHY_THRESHOLD = 1;
 var PAYBACK_HEALTHY_MONTHS = 12;
+var NRR_HEALTHY_PCT = 110;
+var NRR_HEALTHY_BAND_TOP_PCT = 120;
+function computeNrrPct(churn, expansion = 0, contraction = 0, window = 12) {
+  return Math.pow(1 + expansion - contraction - churn, window) * 100;
+}
+function nrrNote(nrr, expansion, contraction) {
+  const rates = expansion === 0 && contraction === 0 ? "exp/contr \u9810\u8A2D 0" : `exp = ${expansion}\u3001contr = ${contraction}`;
+  return `NRR\uFF08\u6708\u5EA6\uFF09= (1 + exp \u2212 contr \u2212 churn)^12 \xD7 100 = ${nrr.toFixed(2)}%\uFF1B\u5065\u5EB7\u5E36 \u2265 ${NRR_HEALTHY_PCT}%\uFF08${NRR_HEALTHY_PCT}\u2013${NRR_HEALTHY_BAND_TOP_PCT}% \u70BA\u5065\u5EB7\u5340\u9593\u4E0B\u7DE3\uFF0C\u8CA1\u52D9\u6A5F\u5236 \xA7\u4E8C.4\uFF09\uFF1B${rates}\u3002`;
+}
 function financialSimulator(input2) {
-  const { estimated_cac: cac, estimated_arpu: arpu, monthly_churn_rate: churn } = input2;
+  const {
+    estimated_cac: cac,
+    estimated_arpu: arpu,
+    monthly_churn_rate: churn,
+    monthly_expansion_rate: expansion = 0,
+    monthly_contraction_rate: contraction = 0
+  } = input2;
   const notes = [
     "\u672A\u63D0\u4F9B\u6BDB\u5229\u7387\u8F38\u5165\uFF0C\u5047\u8A2D GrossMargin% = 1.0\uFF08100%\uFF09\u8A08\u7B97 LTV \u8207 payback\u3002"
   ];
@@ -40290,18 +40312,21 @@ function financialSimulator(input2) {
     if (arpu === void 0) missing.push("estimated_arpu");
     if (churn === void 0) missing.push("monthly_churn_rate");
     notes.push(`\u7F3A\u5C11 ${missing.join("\u3001")}\uFF0C\u7121\u6CD5\u8A08\u7B97\u55AE\u4F4D\u7D93\u6FDF\u6307\u6A19\uFF08INSUFFICIENT_DATA\uFF09\u3002`);
-    return { ltv: null, ltv_cac_ratio: null, payback_months: null, verdict: "INSUFFICIENT_DATA", notes };
+    return { ltv: null, ltv_cac_ratio: null, payback_months: null, verdict: "INSUFFICIENT_DATA", nrr_pct: null, notes };
   }
   const gm = GROSS_MARGIN_ASSUMPTION;
   const paybackMonths = cac / (arpu * gm);
   notes.push(`CAC \u56DE\u672C\u671F = CAC / (ARPU \xD7 GrossMargin%) = ${paybackMonths.toFixed(2)} \u500B\u6708\uFF08\u5065\u5EB7\u6A19\u6E96 < ${PAYBACK_HEALTHY_MONTHS} \u500B\u6708\uFF09\u3002`);
   if (churn === 0) {
     notes.push("\u7121\u9650\u7559\u5B58\u9700\u9A57\u8B49");
+    const nrrZero = computeNrrPct(0, expansion, contraction);
+    notes.push(nrrNote(nrrZero, expansion, contraction));
     return {
       ltv: Infinity,
       ltv_cac_ratio: Infinity,
       payback_months: paybackMonths,
       verdict: "CAUTION",
+      nrr_pct: nrrZero,
       notes
     };
   }
@@ -40310,6 +40335,8 @@ function financialSimulator(input2) {
   notes.push(
     `LTV = ARPU \xD7 GrossMargin% / churn = ${ltv.toFixed(2)}\uFF1BLTV/CAC = ${ratio.toFixed(2)}\uFF08\u5065\u5EB7\u6A19\u6E96 \u2265 ${LTV_CAC_HEALTHY_THRESHOLD}\uFF0C\u4E0D\u5065\u5EB7 < ${LTV_CAC_UNHEALTHY_THRESHOLD}\uFF09\u3002`
   );
+  const nrr = computeNrrPct(churn, expansion, contraction);
+  notes.push(nrrNote(nrr, expansion, contraction));
   let verdict;
   if (ratio < LTV_CAC_UNHEALTHY_THRESHOLD) {
     verdict = "UNHEALTHY";
@@ -40324,7 +40351,7 @@ function financialSimulator(input2) {
       `\u56DE\u672C\u671F ${paybackMonths.toFixed(2)} \u500B\u6708 \u2265 ${PAYBACK_HEALTHY_MONTHS} \u500B\u6708\u5065\u5EB7\u6A19\u6E96\uFF0C\u96D6 LTV/CAC \u9054\u6A19\u4ECD\u964D\u7D1A\u70BA CAUTION\u3002`
     );
   }
-  return { ltv, ltv_cac_ratio: ratio, payback_months: paybackMonths, verdict, notes };
+  return { ltv, ltv_cac_ratio: ratio, payback_months: paybackMonths, verdict, nrr_pct: nrr, notes };
 }
 
 // src/engine/stress.ts
@@ -40521,7 +40548,7 @@ var PAYBACK_HEALTHY_MONTHS2 = 12;
 var CHURN_HEALTHY_THRESHOLD = 0.08;
 var RUNWAY_HEALTHY_MONTHS = 6;
 var DEFAULT_TRIALS = 1e3;
-function unitEconomics(cac, arpu, churn) {
+function unitEconomics(cac, arpu, churn, nrrPct) {
   const ue = financialSimulator({
     pricing_model: "Subscription",
     estimated_cac: cac,
@@ -40537,7 +40564,9 @@ function unitEconomics(cac, arpu, churn) {
       // guard downgrades the verdict to CAUTION ("無限留存需驗證"), so the
       // benchmark is NOT claimed as met in that case.
       ltv_cac: ue.ltv_cac_ratio !== null && ue.ltv_cac_ratio >= LTV_CAC_HEALTHY && churn > 0,
-      payback: ue.payback_months !== null && ue.payback_months < PAYBACK_HEALTHY_MONTHS2
+      payback: ue.payback_months !== null && ue.payback_months < PAYBACK_HEALTHY_MONTHS2,
+      // v1.7 (bm-req-nrr): NRR ≥ 110% 健康下緣（財務機制 §二.4）。
+      nrr: nrrPct >= NRR_HEALTHY_PCT
     }
   };
 }
@@ -40548,7 +40577,9 @@ function runSimulation(input2) {
     arpu,
     monthly_churn_rate: churn,
     fixed_opex_monthly: opex,
-    starting_cash
+    starting_cash,
+    monthly_expansion_rate: expansion = 0,
+    monthly_contraction_rate: contraction = 0
   } = input2;
   const monthly = [];
   const seedCustomers = input2.initial_customers ?? Math.floor(starting_cash * LAUNCH_CASH_RATIO / cac);
@@ -40560,11 +40591,15 @@ function runSimulation(input2) {
   const thresholdMode = input2.fundraising_threshold_mode ?? "fixed_opex";
   const warningMonths = input2.fundraising_warning_months ?? FUNDRAISING_RESERVE_MONTHS;
   for (let t = 1; t <= months; t++) {
+    const prevActive = active;
     const newCustomers = Math.floor(active / 12);
     const lostCustomers = Math.floor(active * churn);
     active = Math.max(0, active + newCustomers - lostCustomers);
     const acquisitionCost = newCustomers * cac;
-    const mrr = active * arpu;
+    const mrr = Math.max(
+      0,
+      active * arpu + prevActive * arpu * (expansion - contraction)
+    );
     cash = cash + mrr - opex - acquisitionCost;
     if (cash < 0 && firstNegativeMonth === null) {
       firstNegativeMonth = t;
@@ -40584,12 +40619,19 @@ function runSimulation(input2) {
       cash_balance: cash
     });
   }
+  const nrrPct = computeNrrPct(
+    churn,
+    expansion,
+    contraction,
+    Math.min(12, months)
+  );
   return {
     monthly,
-    unit_economics: unitEconomics(cac, arpu, churn),
+    unit_economics: unitEconomics(cac, arpu, churn, nrrPct),
     first_negative_month: firstNegativeMonth,
     recommended_fundraising_month: recommendedFundraisingMonth,
-    insolvent_at_launch: insolventAtLaunch
+    insolvent_at_launch: insolventAtLaunch,
+    nrr_pct: nrrPct
   };
 }
 var DEFAULT_BASE = {
@@ -41317,7 +41359,7 @@ function registerCanvasTools(server, deps = { getSession, touchSession }) {
       const handle = createSession();
       const session = deps.getSession(handle);
       if (!session) {
-        throw new ToolError(4003, "Session_Expired");
+        throw new ToolError(4003, "Session_Not_Found");
       }
       const canvas = createCanvas(session, input2);
       session.canvas = canvas;
@@ -41548,7 +41590,7 @@ function registerSimulatorTools(server, deps = { getSession, touchSession }) {
   registerToolWithJsonRpcErrors(
     server,
     "bm_financial_simulator",
-    "\u55AE\u4F4D\u7D93\u6FDF\u8207\u8CA1\u52D9\u6A21\u64EC\uFF08\u8CA1\u52D9\u6A5F\u5236 \xA7\u4E8C\uFF09\uFF1ALTV = ARPU \xD7 GrossMargin% / churn\uFF08\u7121\u6BDB\u5229\u7387\u8F38\u5165\u6642\u5047\u8A2D 1.0\uFF09\u3001LTV/CAC \u8207 CAC \u56DE\u672C\u671F\uFF1B\u57FA\u6E96 LTV/CAC \u2265 3.0 \u5065\u5EB7\u3001< 1.0 \u4E0D\u5065\u5EB7\u3001\u56DE\u672C < 12 \u500B\u6708\u65B9\u53EF HEALTHY\u3002\u7F3A arpu/cac/churn \u56DE\u50B3 INSUFFICIENT_DATA\u3002\u672A\u77E5 session \u56DE\u50B3 4003\u3002",
+    "\u55AE\u4F4D\u7D93\u6FDF\u8207\u8CA1\u52D9\u6A21\u64EC\uFF08\u8CA1\u52D9\u6A5F\u5236 \xA7\u4E8C\uFF09\uFF1ALTV = ARPU \xD7 GrossMargin% / churn\uFF08\u7121\u6BDB\u5229\u7387\u8F38\u5165\u6642\u5047\u8A2D 1.0\uFF09\u3001LTV/CAC \u8207 CAC \u56DE\u672C\u671F\uFF1B\u57FA\u6E96 LTV/CAC \u2265 3.0 \u5065\u5EB7\u3001< 1.0 \u4E0D\u5065\u5EB7\u3001\u56DE\u672C < 12 \u500B\u6708\u65B9\u53EF HEALTHY\u3002\u7F3A arpu/cac/churn \u56DE\u50B3 INSUFFICIENT_DATA\u3002\u672A\u77E5 session \u56DE\u50B3 4003\u3002v1.7\uFF08bm-req-nrr\uFF09\uFF1A\u53E6\u8F38\u51FA nrr_pct\uFF08\u6DE8\u6536\u5165\u7559\u5B58\u7387\uFF09= (1 + monthly_expansion_rate \u2212 monthly_contraction_rate \u2212 churn)^12 \xD7 100\uFF0C\u5065\u5EB7\u5E36 \u2265 110%\uFF08\u8CA1\u52D9\u6A5F\u5236 \xA7\u4E8C.4\uFF09\uFF1Bexp/contr \u9810\u8A2D 0\u3001schema \u9650 0..1\u3002",
     financialSimulatorInput,
     (input2) => {
       requireSession(input2.session_handle);
@@ -41557,6 +41599,8 @@ function registerSimulatorTools(server, deps = { getSession, touchSession }) {
         estimated_cac: input2.estimated_cac,
         estimated_arpu: input2.estimated_arpu,
         monthly_churn_rate: input2.monthly_churn_rate,
+        monthly_expansion_rate: input2.monthly_expansion_rate,
+        monthly_contraction_rate: input2.monthly_contraction_rate,
         fixed_costs_monthly: input2.fixed_costs_monthly
       });
       deps.touchSession(input2.session_handle);
@@ -41573,7 +41617,7 @@ function registerSimulationTools(server, deps = { getSession, touchSession }) {
   registerToolWithJsonRpcErrors(
     server,
     "bm_simulation_run",
-    "36 \u500B\u6708\u6EFE\u52D5\u8CA1\u52D9\u6A21\u64EC\uFF08Skill 4 \u7B2C\u4E00\u6B65\uFF09\uFF1A\u4EE5 cac/arpu/churn/opex/starting_cash\uFF08\u53CA\u53EF\u9078 initial_customers\uFF0C\u975E\u8CA0\u6574\u6578\uFF0C\u7F3A\u7701\u6642\u6309 starting_cash \u7684 30% \u6295\u5165 launch cohort\uFF09\u63A8\u7B97\u9010\u6708\u7372\u5BA2\uFF08active/12 \u5047\u8A2D\uFF09\u3001\u6D41\u5931\u3001MRR \u8207\u73FE\u91D1\u9918\u984D\uFF08\u671F\u521D\u73FE\u91D1\u6263\u9664\u7372\u5BA2\u6295\u5165\u5F8C\u9010\u6708\u6EFE\u52D5\uFF0C\u6BCF\u6708\u518D\u6263\u9664\u65B0\u5BA2\u7372\u5BA2\u652F\u51FA new_customers \xD7 cac\uFF09\uFF0C\u4E26\u8F38\u51FA\u8907\u7528\u55AE\u4F4D\u7D93\u6FDF\u898F\u5247\uFF08LTV/CAC \u2265 3.0\u3001CAC \u56DE\u672C < 12 \u500B\u6708\uFF09\u7684\u57FA\u6E96\u5224\u5B9A\u8207\u9996\u500B\u8F49\u8CA0\u6708\u4EFD\u3002\u53E6\u8F38\u51FA\u878D\u8CC7\u91CC\u7A0B\u7891\u5224\u8B80\uFF08\u53EF\u8ABF\u6C34\u4F4D\uFF09\uFF1A\u6C34\u4F4D\u57FA\u6E96\u7531\u53EF\u9078 fundraising_threshold_mode \u6C7A\u5B9A\uFF08\u9810\u8A2D fixed_opex\uFF0C\u5373\u7576\u6708\u56FA\u5B9A OPEX\uFF0C\u8207 v1.1 \u884C\u70BA\u4E00\u81F4\uFF1Btotal_outflow \u70BA\u7576\u6708\u56FA\u5B9A OPEX\uFF0B\u7576\u6708\u7372\u5BA2\u652F\u51FA new_customers \xD7 cac\uFF0Claunch cohort \u671F\u521D\u6263\u6B3E\u4E0D\u9032\u57FA\u6E96\uFF09\uFF0C\u9810\u8B66\u6708\u6578\u7531\u53EF\u9078 fundraising_warning_months \u6C7A\u5B9A\uFF08\u9810\u8A2D 3\uFF0C\u6574\u6578 \u2265 1\uFF09\uFF1Brecommended_fundraising_month \u70BA\u73FE\u91D1\u9918\u984D\u9996\u6B21\u4F4E\u65BC\u9810\u8B66\u6708\u6578 \xD7 \u6C34\u4F4D\u57FA\u6E96\u7684\u6708\u4EFD\uFF081-based\uFF0C\u81EA\u7B2C 1 \u500B\u6708\u8D77\u7B97\uFF0C\u672A\u89F8\u767C\u5247\u70BA null\uFF09\uFF1Binsolvent_at_launch \u6A19\u793A\u671F\u521D\u73FE\u91D1\u6263\u9664 launch cohort \u7372\u5BA2\u6295\u5165\u5F8C\u662F\u5426\u5DF2\u70BA\u8CA0\u3002arpu/cac \u2264 0 \u7B49\u7121\u6548\u8F38\u5165\u56DE\u50B3 -32602\u3002\u53EF\u9078 session_handle\uFF08v1.2\uFF09\uFF1A\u63D0\u4F9B\u6642\u65BC\u6210\u529F\u57F7\u884C\u5F8C\u5C07\u672C\u6B21\u53C3\u6578\u8207\u7D50\u679C\u5FEB\u53D6\u81F3\u8A72 session \u4E26\u5237\u65B0\u5176\u6D3B\u8E8D\u6642\u9593\uFF08\u672A\u77E5\u6216\u904E\u671F session \u56DE\u50B3 4003\uFF09\uFF1B\u672A\u63D0\u4F9B\u6642\u5B8C\u5168\u7121\u72C0\u614B\u3001\u4E0D\u89F8\u78B0\u4EFB\u4F55 session\u3002",
+    "36 \u500B\u6708\u6EFE\u52D5\u8CA1\u52D9\u6A21\u64EC\uFF08Skill 4 \u7B2C\u4E00\u6B65\uFF09\uFF1A\u4EE5 cac/arpu/churn/opex/starting_cash\uFF08\u53CA\u53EF\u9078 initial_customers\uFF0C\u975E\u8CA0\u6574\u6578\uFF0C\u7F3A\u7701\u6642\u6309 starting_cash \u7684 30% \u6295\u5165 launch cohort\uFF09\u63A8\u7B97\u9010\u6708\u7372\u5BA2\uFF08active/12 \u5047\u8A2D\uFF09\u3001\u6D41\u5931\u3001MRR \u8207\u73FE\u91D1\u9918\u984D\uFF08\u671F\u521D\u73FE\u91D1\u6263\u9664\u7372\u5BA2\u6295\u5165\u5F8C\u9010\u6708\u6EFE\u52D5\uFF0C\u6BCF\u6708\u518D\u6263\u9664\u65B0\u5BA2\u7372\u5BA2\u652F\u51FA new_customers \xD7 cac\uFF09\uFF0C\u4E26\u8F38\u51FA\u8907\u7528\u55AE\u4F4D\u7D93\u6FDF\u898F\u5247\uFF08LTV/CAC \u2265 3.0\u3001CAC \u56DE\u672C < 12 \u500B\u6708\uFF09\u7684\u57FA\u6E96\u5224\u5B9A\u8207\u9996\u500B\u8F49\u8CA0\u6708\u4EFD\u3002\u53E6\u8F38\u51FA\u878D\u8CC7\u91CC\u7A0B\u7891\u5224\u8B80\uFF08\u53EF\u8ABF\u6C34\u4F4D\uFF09\uFF1A\u6C34\u4F4D\u57FA\u6E96\u7531\u53EF\u9078 fundraising_threshold_mode \u6C7A\u5B9A\uFF08\u9810\u8A2D fixed_opex\uFF0C\u5373\u7576\u6708\u56FA\u5B9A OPEX\uFF0C\u8207 v1.1 \u884C\u70BA\u4E00\u81F4\uFF1Btotal_outflow \u70BA\u7576\u6708\u56FA\u5B9A OPEX\uFF0B\u7576\u6708\u7372\u5BA2\u652F\u51FA new_customers \xD7 cac\uFF0Claunch cohort \u671F\u521D\u6263\u6B3E\u4E0D\u9032\u57FA\u6E96\uFF09\uFF0C\u9810\u8B66\u6708\u6578\u7531\u53EF\u9078 fundraising_warning_months \u6C7A\u5B9A\uFF08\u9810\u8A2D 3\uFF0C\u6574\u6578 \u2265 1\uFF09\uFF1Brecommended_fundraising_month \u70BA\u73FE\u91D1\u9918\u984D\u9996\u6B21\u4F4E\u65BC\u9810\u8B66\u6708\u6578 \xD7 \u6C34\u4F4D\u57FA\u6E96\u7684\u6708\u4EFD\uFF081-based\uFF0C\u81EA\u7B2C 1 \u500B\u6708\u8D77\u7B97\uFF0C\u672A\u89F8\u767C\u5247\u70BA null\uFF09\uFF1Binsolvent_at_launch \u6A19\u793A\u671F\u521D\u73FE\u91D1\u6263\u9664 launch cohort \u7372\u5BA2\u6295\u5165\u5F8C\u662F\u5426\u5DF2\u70BA\u8CA0\u3002arpu/cac \u2264 0 \u7B49\u7121\u6548\u8F38\u5165\u56DE\u50B3 -32602\u3002\u53EF\u9078 session_handle\uFF08v1.2\uFF09\uFF1A\u63D0\u4F9B\u6642\u65BC\u6210\u529F\u57F7\u884C\u5F8C\u5C07\u672C\u6B21\u53C3\u6578\u8207\u7D50\u679C\u5FEB\u53D6\u81F3\u8A72 session \u4E26\u5237\u65B0\u5176\u6D3B\u8E8D\u6642\u9593\uFF08\u672A\u77E5\u6216\u904E\u671F session \u56DE\u50B3 4003\uFF09\uFF1B\u672A\u63D0\u4F9B\u6642\u5B8C\u5168\u7121\u72C0\u614B\u3001\u4E0D\u89F8\u78B0\u4EFB\u4F55 session\u3002v1.7\uFF08bm-req-nrr\uFF09\uFF1A\u53EF\u9078 monthly_expansion_rate / monthly_contraction_rate\uFF080..1\uFF0C\u9810\u8A2D 0\uFF09\u2014\u2014MRR \u6539\u70BA active(t)\xD7arpu + active(t\u22121)\xD7arpu\xD7(exp \u2212 contr)\uFF08\u4E0B\u754C 0\uFF09\uFF0C\u4E26\u8F38\u51FA nrr_pct = (1 + exp \u2212 contr \u2212 churn)^min(12,months) \xD7 100 \u8207 benchmarks_met.nrr\uFF08\u2265 110% \u5065\u5EB7\uFF0C\u8CA1\u52D9\u6A5F\u5236 \xA7\u4E8C.4\uFF09\u3002",
     simulationRunInput,
     (input2) => {
       const { session_handle, ...params } = input2;
@@ -42045,7 +42089,7 @@ function readResourceUri(uri, lookup) {
 function createServer2() {
   const server = new McpServer({
     name: "tshaipau",
-    version: "1.6.1"
+    version: "1.7.0"
   });
   registerCanvasTools(server);
   registerPatternTools(server);
