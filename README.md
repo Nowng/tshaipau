@@ -1,4 +1,7 @@
-# tshaipau — 商業模式圖板引導伺服器（MCP Server）
+# tshaipau
+## 商業模式圖板引導伺服器（MCP Server）
+
+![image caption](image/icon.png)
 
 將 AI 代理升級為「商業模式圖板（Business Model Canvas, BMC）引導師與協同設計教練」的 MCP（Model Context Protocol）伺服器：以《圖解獲利世代》的九宮格圖板為共同語言，結合 Gassmann 商業模式庫與 Teixeira 脫鉤理論，讓 AI 帶領團隊走完「描繪現狀 → 震央發想 → 壓力測試 → 故事驗證」四階段循環。
 
@@ -38,15 +41,16 @@
 
 ## 開發過程與規格同步
 
-tshaipau 的開發採用 spec-driven development：每個版本先寫設計文件與實作計畫（`docs/superpowers/` 下的 specs/ 與 plans/），再以 subagent-driven-development 流程逐 task 實作（TDD：先寫失敗測試再實作），每個 task 完成後經獨立 code review 才可 close。
+tshaipau 的開發採用 spec-driven development：每個版本先寫設計文件與實作計畫（`docs/superwagui/` 下的 specs/ 與 plans/），再以 subagent-driven-development 流程逐 task 實作（TDD：先寫失敗測試再實作），每個 task 完成後經獨立 code review 才可 close。
 
-規格與實作的同步靠 wagui 工具鏈：
+規格與實作的同步靠 superwagui 工具鏈（`spwg` CLI，store 位於 `.superwagui/specs/`）：
 
-- `wg_scan` 掃描程式碼結構產生 facts；
-- 從 facts 挖掘 EARS 需求文件成 spec node，每個 node 附 source citations（檔案＋行範圍＋digest）；
-- `wg_verify_citations` 驗證引用與程式碼一致；`wg_check_drift` 偵測規格與程式碼的漂移（code 改了 spec 沒跟上會被抓出來）；
-- 每次功能落地（writeback）把實作結果寫回對應 spec node 並 confirm，保持 spec 與程式碼同步；
-- `wg_coverage` 檢查哪些程式碼結構還沒有 spec 覆蓋。
+- `spwg status`／`spwg advance` 回報管線狀態並執行 gated 階段轉換；
+- `spwg scan` 掃描程式碼結構產生 facts；
+- `spwg seed` 從 facts 挖掘 EARS 需求文件成 spec node，每個 node 附 source citations（檔案＋行範圍＋digest）；
+- `spwg verify` 驗證引用與程式碼一致，並偵測規格與程式碼的漂移（code 改了 spec 沒跟上會被抓出來）；
+- 每次功能落地（writeback）把實作結果寫回對應 spec node 並經 `spwg review confirm` 確認，保持 spec 與程式碼同步；
+- `spwg coverage` 檢查哪些程式碼結構還沒有 spec 覆蓋。
 
 一句話總結：spec 不是文件點綴，而是可驗證、可漂移偵測的單一事實來源（single source of truth）。
 
