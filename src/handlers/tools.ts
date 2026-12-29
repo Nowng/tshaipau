@@ -241,7 +241,9 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
       const session = deps.getSession(handle);
       if (!session) {
         // Unreachable with the real in-memory store; defensive.
-        throw new ToolError(4003, "Session_Expired");
+        // v1.7 (bm-req-error-message-semantics 三分流對齊): session 不存在 →
+        // Session_Not_Found（非 TTL 過期，故不用 Session_Expired）。
+        throw new ToolError(4003, "Session_Not_Found");
       }
       const canvas = createCanvas(session, input);
       session.canvas = canvas;
@@ -828,6 +830,8 @@ export function registerReportTools(
         // Idempotent guard (v1.6.1): re-finalize returns the original
         // finalized_at with a flag — finalized_at means "the moment the
         // report was finalized" and is never re-stamped by a retry.
+        // 刻意跳過 deps.touchSession：idempotent replay 不得延長 session TTL
+        //（v1.6.1 決策 A；一般路徑於下方 finalize 成功後才 touch）。
         return toolResult({
           status: "SUCCESS",
           version: session.report.version,
