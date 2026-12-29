@@ -16,7 +16,7 @@ sources:
   - path: docs/superwagui/plans/2026-12-25-v1.1-polish.md
     startLine: 1
     endLine: 172
-    digest: sha256:e0b92daaa62f88f174d9ed63062f6b727d370ecfca17e7f2a02cd50d8966bdb2
+    digest: sha256:0fa688be52d7e4ea1863a7db177c2e3f2e1b6361e47652ad5fc22a301e142a3f
     certainty: static
 edges:
   - type: related_to
@@ -62,5 +62,9 @@ review:
     by: agent
     action: note
     note: "correction-2026-12（review fix，T7；review del_my8bagtt_c5r8 Important #1）：上方 T5 note 引用 src/engine/svg_generator.ts——該檔案從未存在（0 git 歷史）；實際實作檔為 src/engine/canvas_svg.ts（bm_canvas_render SVG 字串組裝引擎）。測試計數核實：tests/canvas_svg.test.ts 現為 6 個 it() 案例、22 個 expect()——「19 tests」無可核實對應計數（6/22/23/29 皆≠19），該計數聲稱撤回；「無漂移／全部 AC 成立」結論不受路徑修正影響（AC 結論未經本次修正重新判定）。"
+  - at: 2026-12-29
+    by: agent
+    action: edit
+    note: "superwagui 整理 re-cite：plans/2026-12-25-v1.1-polish.md 標頭（line 3）與 Spec 路徑（line 11）superpowers→superwagui 用詞更新；行數不變（1–172），digest 同步更新"
 ---
 

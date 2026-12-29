@@ -1,6 +1,6 @@
 # Gassmann 55-Model KB Integration Plan (v1.1 scope)
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** Use the superwagui workflow (spwg pipeline + test-driven-development skill, task-by-task with independent review) to implement this plan. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Integrate the 55-pattern Gassmann knowledge base (with its graph edges) into `bm-orchestrator-server` as a second KB source alongside the existing 21-pattern list, and make it usable in agent conversations: source/dimension-filtered cross-library search with `neighbors` on single-pattern queries, a new `bm_pattern_neighbors` tool, edge-driven recombination with `proposed_canvas_diffs` output, CVC decoupling-stage bridging, epicenter→4D mapping with real PAT ids, and a `bm_pattern_browse` prompt.
 

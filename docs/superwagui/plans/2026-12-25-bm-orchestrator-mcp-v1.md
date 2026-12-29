@@ -1,6 +1,6 @@
 # BM Orchestrator MCP Server v1.0.0 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** Use the superwagui workflow (spwg pipeline + test-driven-development skill, task-by-task with independent review) to implement this plan. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build the `bm-orchestrator-server` — a stateful MCP server (stdio) exposing 13 business-model tools, 9-block canvas session state, a 21-pattern knowledge base, and financial simulation, per Spec v1.0.0.
 

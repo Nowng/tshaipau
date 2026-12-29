@@ -16,7 +16,7 @@ sources:
   - path: docs/superwagui/plans/2026-12-25-v1.1-polish.md
     startLine: 1
     endLine: 172
-    digest: sha256:e0b92daaa62f88f174d9ed63062f6b727d370ecfca17e7f2a02cd50d8966bdb2
+    digest: sha256:0fa688be52d7e4ea1863a7db177c2e3f2e1b6361e47652ad5fc22a301e142a3f
     certainty: static
 edges:
   - type: related_to
@@ -46,5 +46,9 @@ review:
     by: agent
     action: note
     note: "semantic-compare-2026-12（batch 1/6 canvas researcher）：結論=無漂移；全部 AC 成立（src/handlers/tools.ts:815-879）；6 batch tests；註：4002 CanvasNode_NotFound 與 batch_size>100 guard 未列於規格（非-blocking）"
+  - at: 2026-12-29
+    by: agent
+    action: edit
+    note: "superwagui 整理 re-cite：plans/2026-12-25-v1.1-polish.md 標頭（line 3）與 Spec 路徑（line 11）superpowers→superwagui 用詞更新；行數不變（1–172），digest 同步更新"
 ---
 

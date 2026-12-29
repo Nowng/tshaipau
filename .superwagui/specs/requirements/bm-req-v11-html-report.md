@@ -16,7 +16,7 @@ sources:
   - path: docs/superwagui/plans/2026-12-25-v1.1-polish.md
     startLine: 1
     endLine: 172
-    digest: sha256:e0b92daaa62f88f174d9ed63062f6b727d370ecfca17e7f2a02cd50d8966bdb2
+    digest: sha256:0fa688be52d7e4ea1863a7db177c2e3f2e1b6361e47652ad5fc22a301e142a3f
     certainty: static
 edges:
   - type: related_to
@@ -52,5 +52,9 @@ review:
     by: agent
     action: note
     note: "correction-2026-12（review fix，T7；review del_my8bagtt_c5r8 Important #1）：上方 T5 note 引用 docs/superpowers-sdd-2026-12-25-v1.1-polish-design.md——該路徑從未存在（0 git 歷史）；實際 v1.1 design record＝docs/superwagui/specs/2026-12-25-v1.1-polish-design.md（T3 前位置 docs/superpowers/specs/，與上方 re-cite note 同檔、digest 不變）。逐行核實：:14（bm_report_generate/finalize 定義）、:35（完稿語義＋不新增錯誤碼）、:91-108（報告契約節）、:125（錯誤碼 policy「不新增錯誤碼…4001 語義延伸…4003 沿用…-32602」）皆與原 note 聲稱吻合——僅路徑字串誤植；其餘引用（tools.ts:767-795/797-811、report_html.ts:177、tests/report.test.ts:7-10,151-171、README.md:288-289）經 reviewer 核實為真。結論（無漂移）不受影響。"
+  - at: 2026-12-29
+    by: agent
+    action: edit
+    note: "superwagui 整理 re-cite：plans/2026-12-25-v1.1-polish.md 標頭（line 3）與 Spec 路徑（line 11）superpowers→superwagui 用詞更新；行數不變（1–172），digest 同步更新"
 ---
 

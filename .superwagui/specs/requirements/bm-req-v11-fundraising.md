@@ -16,7 +16,7 @@ sources:
   - path: docs/superwagui/plans/2026-12-25-v1.1-polish.md
     startLine: 1
     endLine: 172
-    digest: sha256:e0b92daaa62f88f174d9ed63062f6b727d370ecfca17e7f2a02cd50d8966bdb2
+    digest: sha256:0fa688be52d7e4ea1863a7db177c2e3f2e1b6361e47652ad5fc22a301e142a3f
     certainty: static
 edges:
   - type: related_to
@@ -46,5 +46,9 @@ review:
     by: agent
     action: note
     note: "semantic-compare-2026-12（batch 2/6 simulation/finance/report researcher）：結論=無漂移；3 個月 OPEX 儲備預設 intact（fundraising_threshold_mode 預設 fixed_opex=v1.1 行為 monte_carlo.ts:169；fundraising_warning_months 預設 3；total_outflow mode 將 acquisition cost 加入 base :187-188；launch deduction 永不 entering base）；digest re-cite 主張驗證 OK；v1.2 參數化為增量——規格較 live feature 窄但主张在預設下仍成立（非漂移）；建議 follow-up spec 捕捉 fundraising_threshold_mode/fundraising_warning_months 語義使 store 反映 v1.2"
+  - at: 2026-12-29
+    by: agent
+    action: edit
+    note: "superwagui 整理 re-cite：plans/2026-12-25-v1.1-polish.md 標頭（line 3）與 Spec 路徑（line 11）superpowers→superwagui 用詞更新；行數不變（1–172），digest 同步更新"
 ---
 
