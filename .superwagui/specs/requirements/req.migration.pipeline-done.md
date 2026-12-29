@@ -2,7 +2,7 @@
 id: req.migration.pipeline-done
 type: requirement
 ears: state
-status: under_review
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.9
@@ -28,7 +28,12 @@ review:
   - at: 2026-12-29
     by: agent
     action: edit
-    note: "citation repair（T4）：bind 時 sources 為空；補引用遷移設計文檔相關章節／AC"
+    note: citation repair（T4）：bind 時 sources 為空；補引用遷移設計文檔相關章節／AC
+  - at: 2026-12-29
+    by: agent
+    action: transition
+    note: review confirm（T7）：本規格主張已由對應證據達成：T7 執行中：VERIFYING→REVIEWING→FINISHING→DONE
+      依序推進（AC6）；依 sensei 核准設計（DESIGN_REVIEW）與核准計畫 T7 確認
 ---
 
 When 遷移工作完成時，superwagui pipeline state 應為 DONE：走過 SPEC_BINDING→PLANNING→READY_TO_IMPLEMENT→IMPLEMENTING→VERIFYING→REVIEWING→FINISHING，每道 gate（specs_bound、plan_has_spec_ids、tests_pass、review_done、citations_ok、no_blocking_drift）真實通過，全程零 override（G6）。

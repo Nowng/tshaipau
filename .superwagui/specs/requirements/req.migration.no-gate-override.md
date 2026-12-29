@@ -2,7 +2,7 @@
 id: req.migration.no-gate-override
 type: requirement
 ears: unwanted
-status: under_review
+status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.9
@@ -30,7 +30,12 @@ review:
   - at: 2026-12-29
     by: agent
     action: edit
-    note: "citation repair（T4）：bind 時 sources 為空；補引用遷移設計文檔相關章節／AC"
+    note: citation repair（T4）：bind 時 sources 為空；補引用遷移設計文檔相關章節／AC
+  - at: 2026-12-29
+    by: agent
+    action: transition
+    note: review confirm（T7）：本規格主張已由對應證據達成：全程零 spwg override 記錄（AC3）；依 sensei
+      核准設計（DESIGN_REVIEW）與核准計畫 T7 確認
 ---
 
 If 遷移過程中任一 gate（含 citations_ok、no_blocking_drift）失敗，代理程式應不記錄任何 spwg override；必須修正失敗直至 gate 真綠（G3）。
