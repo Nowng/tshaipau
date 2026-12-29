@@ -466,4 +466,47 @@ describe("MCP round trips", () => {
     await client.close();
     await server.close();
   });
+
+  // v1.8 O1（bm-req-tool-canvas-create 修訂）：seeded create 於 response 附 notes
+  it("v1.8 O1: seeded create surfaces the strict-Rule-1 trap via notes", async () => {
+    const { server, client } = await connectTestClient();
+    const created = await client.callTool({
+      name: "bm_canvas_create",
+      arguments: { title: "T", industry: "I", initial_value_proposition: "seed VP" }
+    });
+    const sc = created.structuredContent as Record<string, unknown>;
+    expect(sc.status).toBe("CREATED");
+    expect(Array.isArray(sc.notes)).toBe(true);
+    const notes = (sc.notes as string[]).join(" ");
+    expect(notes).toContain("link_to_block_id");
+    expect(notes).toContain("4001");
+    expect(notes).toContain("Canvas_Logic_Conflict");
+    // Trap 為真：未處理 seed 前任何後續mutation → 4001。
+    const handle = sc.session_handle as string;
+    await expect(
+      client.callTool({
+        name: "bm_canvas_update_block",
+        arguments: {
+          session_handle: handle,
+          block_name: "CHANNELS",
+          action: "ADD",
+          items: [{ text: "x" }]
+        }
+      })
+    ).rejects.toMatchObject({ code: 4001 });
+    await client.close();
+    await server.close();
+  });
+
+  it("v1.8 O1: unseeded create has no notes field（Strict 形狀不變）", async () => {
+    const { server, client } = await connectTestClient();
+    const created = await client.callTool({
+      name: "bm_canvas_create",
+      arguments: { title: "T", industry: "I" }
+    });
+    const sc = created.structuredContent as Record<string, unknown>;
+    expect("notes" in sc).toBe(false);
+    await client.close();
+    await server.close();
+  });
 });

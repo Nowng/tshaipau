@@ -234,7 +234,7 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
   registerToolWithJsonRpcErrors(
     server,
     "bm_canvas_create",
-    "建立一個新的商業模式圖板會話（9 個空白區塊，可選填入初始價值主張）。回傳 session_handle 與 canvas_id。",
+    "建立一個新的商業模式圖板會話（9 個空白區塊，可選填入初始價值主張）。回傳 session_handle 與 canvas_id；提供 initial_value_proposition 時另回 notes，說明未連結 seed 在 strict Rule 1 下的 4001 Trap（須先 REMOVE 或以 REPLACE_ALL 處理）。",
     canvasCreateInput,
     (input) => {
       const handle = createSession();
@@ -248,19 +248,29 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
       const canvas = createCanvas(session, input);
       session.canvas = canvas;
       deps.touchSession(handle);
-      return toolResult({
+      const result: Record<string, unknown> = {
         session_handle: handle,
         canvas_id: canvas.canvas_id,
         status: "CREATED",
         message: "已成功建立商業模式圖板會話。"
-      });
+      };
+      // v1.8 (bm-req-tool-canvas-create 修訂 O1): seeded VP carries no links;
+      // strict Rule 1 makes every later mutation fail 4001 until dealt with —
+      // surface the trap in notes (only when a seed was provided; the Strict
+      // response shape is otherwise unchanged).
+      if (input.initial_value_proposition !== undefined) {
+        result.notes = [
+          "initial_value_proposition 建立的 VALUE_PROPOSITION 無 link_to_block_id；strict Rule 1 下任何後續 bm_canvas_update_block 將回 4001 Canvas_Logic_Conflict，直到以 REMOVE 移除該 seed 或以 REPLACE_ALL 換入具連結的 VP。"
+        ];
+      }
+      return toolResult(result);
     }
   );
 
   registerToolWithJsonRpcErrors(
     server,
     "bm_canvas_update_block",
-    "更新圖板區塊。二選一寫回模式：單筆模式提供 block_name/action/items（ADD / REPLACE_ALL / REMOVE）；批次模式提供 diffs（1–5 筆，每筆 {block_name, action, items}）一次寫入多個區塊。批次模式具原子性：任一筆失敗（含完整性規則 4001）時整個圖板還原為批次前狀態。任何破壞框架庫 §一.2 三條完整性規則的變更會被拒絕（4001）且不修改圖板。",
+    "更新圖板區塊。二選一寫回模式：單筆模式提供 block_name/action/items（ADD / REPLACE_ALL / REMOVE）；批次模式提供 diffs（1–5 筆，每筆 {block_name, action, items}）一次寫入多個區塊。批次模式 diffs 依序逐筆套用；每筆 diff 對前一 diff 套用後的全圖板狀態執行完整審計；任一 diff 失敗則整批回滾至批次前狀態並回 4001。批次模式具原子性：任一筆失敗（含完整性規則 4001）時整個圖板還原為批次前狀態。任何破壞框架庫 §一.2 三條完整性規則的變更會被拒絕（4001）且不修改圖板。",
     updateBlockInput,
     (input) => {
       const session = requireActiveSession(deps.getSession, input.session_handle, true);
@@ -548,7 +558,7 @@ export function registerSimulatorTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_financial_simulator",
-    "單位經濟與財務模擬（財務機制 §二）：LTV = ARPU × GrossMargin% / churn（無毛利率輸入時假設 1.0）、LTV/CAC 與 CAC 回本期；基準 LTV/CAC ≥ 3.0 健康、< 1.0 不健康、回本 < 12 個月方可 HEALTHY。缺 arpu/cac/churn 回傳 INSUFFICIENT_DATA。未知 session 回傳 4003。v1.7（bm-req-nrr）：另輸出 nrr_pct（淨收入留存率）= (1 + monthly_expansion_rate − monthly_contraction_rate − churn)^12 × 100，健康帶 ≥ 110%（財務機制 §二.4）；exp/contr 預設 0、schema 限 0..1。",
+    "單位經濟與財務模擬（財務機制 §二）：LTV = ARPU × GrossMargin% / churn（無毛利率輸入時假設 1.0）、LTV/CAC 與 CAC 回本期；基準 LTV/CAC ≥ 3.0 健康、< 1.0 不健康、回本 < 12 個月方可 HEALTHY。缺 arpu/cac/churn 回傳 INSUFFICIENT_DATA。未知 session 回傳 4003。v1.7（bm-req-nrr）：另輸出 nrr_pct（淨收入留存率）= (1 + monthly_expansion_rate − monthly_contraction_rate − churn)^12 × 100，健康帶 110–120%（財務機制 §二.4；verdict 下緣 ≥ 110%）；exp/contr 預設 0、schema 限 0..1。",
     financialSimulatorInput,
     (input) => {
       requireSession(input.session_handle);

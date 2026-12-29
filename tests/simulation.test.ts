@@ -744,3 +744,48 @@ describe("runSimulation NRR (v1.7, bm-req-nrr)", () => {
     await server.close();
   });
 });
+
+// ---------------------------------------------------------------------------
+// v1.8 — bm-req-nrr 修訂（review M1/M4，純新增）：
+//   M1 病理輸入 clamp：base = max(0, 1 + exp − contr − churn)，base < 0 → 0%；
+//   M4a schema 上限（contr > 1 → -32602）；M4b golden 數值錨定。
+// ---------------------------------------------------------------------------
+
+describe("runSimulation NRR clamp + golden (v1.8, M1/M4)", () => {
+  it("M1: churn=1 + contraction=1, exp=0 → base −1 clamp 0 → nrr_pct = 0（偶數 window 不再吐假正向留存）", () => {
+    const r = runSimulation({
+      ...BASE_SIM,
+      monthly_churn_rate: 1,
+      monthly_contraction_rate: 1,
+      monthly_expansion_rate: 0
+    });
+    expect(r.nrr_pct).toBe(0);
+  });
+
+  it("M1: churn=1 alone → nrr_pct = 0", () => {
+    const r = runSimulation({ ...BASE_SIM, monthly_churn_rate: 1 });
+    expect(r.nrr_pct).toBe(0);
+  });
+
+  it("M1: 正常路徑與 v1.7 恆等（base ≥ 0 不受 clamp 影響）", () => {
+    const r = runSimulation({ ...BASE_SIM, monthly_churn_rate: 0.05 });
+    expect(r.nrr_pct).toBeCloseTo(Math.pow(0.95, 12) * 100, 6);
+  });
+
+  it("M4b golden: churn 0.05、exp/contr 預設 → nrr_pct = 54.03600876626366", () => {
+    const r = runSimulation({ ...BASE_SIM });
+    expect(r.nrr_pct).toBeCloseTo(54.03600876626366, 6);
+  });
+
+  it("M4a: bm_simulation_run rejects monthly_contraction_rate > 1 with -32602", async () => {
+    const { client, server } = await connectSimulationClient();
+    await expect(
+      client.callTool({
+        name: "bm_simulation_run",
+        arguments: { ...BASE_SIM, monthly_contraction_rate: 1.5 }
+      })
+    ).rejects.toMatchObject({ code: ErrorCode.InvalidParams });
+    await client.close();
+    await server.close();
+  });
+});

@@ -40,23 +40,26 @@ const GROSS_MARGIN_ASSUMPTION = 1.0;
 const LTV_CAC_HEALTHY_THRESHOLD = 3.0;
 const LTV_CAC_UNHEALTHY_THRESHOLD = 1.0;
 const PAYBACK_HEALTHY_MONTHS = 12;
-/** v1.7 (bm-req-nrr): NRR 健康下緣 — 財務機制 §二.4：110–120% 為健康帶下緣；
- *  < 110% 不健康。 */
+/** v1.7 (bm-req-nrr): NRR 健康帶 — 財務機制 §二.4：110–120% 為健康帶；
+ *  verdict 下緣 < 110% 不健康。 */
 export const NRR_HEALTHY_PCT = 110;
 /** 健康帶上緣（文件用；verdict 邏輯只用下緣）。 */
 export const NRR_HEALTHY_BAND_TOP_PCT = 120;
 
 /** v1.7 (bm-req-nrr): 共用 NRR 公式 — bm_financial_simulator 與
  *  bm_simulation_run 兩個掛載點的唯一真相來源（防漂移，財務機制 §二.4）：
- *    nrr = (1 + expansion − contraction − churn)^window × 100
- *  window = 複利月數；12 = 月度口徑（runSimulation 傳 min(12, months)）。 */
+ *    nrr = max(0, 1 + expansion − contraction − churn)^window × 100
+ *  window = 複利月數；12 = 月度口徑（runSimulation 傳 min(12, months)）。
+ *  v1.8 (bm-req-nrr 修訂 M1)：base < 0 clamp 至 0 — 病理輸入（如 churn=1 且
+ *  contr=1）不再因偶數 window 產生 +100% 假正向留存；base ≥ 0 時與 v1.7 恆等。 */
 export function computeNrrPct(
   churn: number,
   expansion = 0,
   contraction = 0,
   window = 12
 ): number {
-  return Math.pow(1 + expansion - contraction - churn, window) * 100;
+  const base = Math.max(0, 1 + expansion - contraction - churn);
+  return Math.pow(base, window) * 100;
 }
 
 /** v1.7: 共用 NRR note 文字（健康帶 + 預設費率文件化）。 */
@@ -65,7 +68,7 @@ function nrrNote(nrr: number, expansion: number, contraction: number): string {
     expansion === 0 && contraction === 0
       ? "exp/contr 預設 0"
       : `exp = ${expansion}、contr = ${contraction}`;
-  return `NRR（月度）= (1 + exp − contr − churn)^12 × 100 = ${nrr.toFixed(2)}%；健康帶 ≥ ${NRR_HEALTHY_PCT}%（${NRR_HEALTHY_PCT}–${NRR_HEALTHY_BAND_TOP_PCT}% 為健康區間下緣，財務機制 §二.4）；${rates}。`;
+  return `NRR（月度）= (1 + exp − contr − churn)^12 × 100 = ${nrr.toFixed(2)}%；健康帶 ${NRR_HEALTHY_PCT}–${NRR_HEALTHY_BAND_TOP_PCT}%（verdict 下緣 ≥ ${NRR_HEALTHY_PCT}%，財務機制 §二.4）；${rates}。`;
 }
 
 export function financialSimulator(input: SimulatorInput): SimulatorResult {

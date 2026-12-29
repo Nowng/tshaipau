@@ -291,4 +291,19 @@ describe("financialSimulator NRR (v1.7, bm-req-nrr)", () => {
     await client.close();
     await server.close();
   });
+
+  // v1.8 — bm-req-nrr 修訂（review M1/M4，純新增）
+  it("v1.8 M1: churn=1 + contraction=1 → nrr_pct = 0（base clamp，不再是 +100 假正向）", () => {
+    const r = financialSimulator({
+      ...NRR_BASE,
+      monthly_churn_rate: 1,
+      monthly_contraction_rate: 1
+    });
+    expect(r.nrr_pct).toBe(0);
+  });
+
+  it("v1.8 M4b golden: churn 0.05、預設 rates → nrr_pct = 54.03600876626366", () => {
+    const r = financialSimulator({ ...NRR_BASE, monthly_churn_rate: 0.05 });
+    expect(r.nrr_pct).toBeCloseTo(54.03600876626366, 6);
+  });
 });
