@@ -79,5 +79,9 @@ review:
       (runSimulation, 39 tests). Decision (B) I-3 implemented in Task 9b
       (f8abc4c): LAUNCH_CASH_RATIO=0.3 spend deduction + initial_customers.
       2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 2/6 simulation/finance/report researcher）：結論=無漂移；36 個月預設（src/engine/monte_carlo.ts:26 DEFAULT_MONTHS=36、:143；tests/simulation.test.ts:66-68 釘住）；I-3 決策(1)(2)落實：LAUNCH_CASH_RATIO=0.3(:31)、launch customers floor(starting_cash×0.3/cac)(:159)、launch acquisition 自現金扣除(:153-166)、月度 newCustomers=floor(active/12)×cac 扣除(:174-175)；initial_customers override 支援(:159)；COGS deferred 與 recorded decision 一致（engine/schema 無 cogs 欄位）；工具描述 tools.ts:558 與主張一致；『39 tests』為歷史計數快照"
 ---
 

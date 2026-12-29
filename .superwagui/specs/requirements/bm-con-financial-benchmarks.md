@@ -26,5 +26,9 @@ review:
     note: "Task 10 writeback: benchmark thresholds/formulas implemented in
       src/engine/simulator.ts + src/engine/monte_carlo.ts; verified by
       tests/simulator.test.ts + tests/simulation.test.ts. 2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 2/6 simulation/finance/report researcher）：結論=無漂移；所有主張公式/閾值已實作：LTV=ARPU×GM%/churn、Payback=CAC/(ARPU×GM%)（src/engine/simulator.ts:29-33）；LTV/CAC≥3.0 healthy / <1.0 unhealthy(:73-79)；HEALTHY 需 payback<12 個月(:81-87)；GM=1.0 假設文件化(:28-33、tests/simulator.test.ts:28-29 asserted)；monte_carlo.ts 消費相同常數（tools.ts:558 echo LTV/CAC≥3.0+payback<12）；source digest [20-44] intact；觀察（非漂移）：source 另定義 NRR（≥110-120% healthy）何處實作（grep NRR/net_revenue 零命中）——spec 未主張 NRR 故無_false_；若惯例應涵蓋整個 source 範圍、應將節點 scope 至 §二.1-3 或記 NRR deferred"
 ---
 

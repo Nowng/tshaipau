@@ -62,5 +62,9 @@ review:
       src/engine/monte_carlo.ts sensitivityAnalysis(); verified by
       tests/simulation.test.ts. Note M-9b-2: tool description does not yet
       mention launch-cohort deduction (non-blocking carry-over). 2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 2/6 simulation/finance/report researcher）：結論=無漂移；1000 trials 預設（monte_carlo.ts:302；schema max 100000、tools.ts:585）；insolvency_risk_pct=insolventTrials/trials×100（任月 cash<0 即 insolvent）、結果形状 {trials, insolvency_risk_pct, percentiles p10/p50/p90, tornado} :246-252；seeded PRNG mulberry32 :265；tornado=3 點掃描 lo/mid/hi、outcome=末月現金、impact_range=max−min(:240-244,:302+)；DEFAULT_BASE arpu 100/opex 25000/cash 100000/36 月 :255-260；0<lo<hi 且 cac+churn  Required→-32602；M-9b-2 carryover（描述未提 launch cohort deduction）仍準確描述現狀（sampleSimulation :292 不傳 initial_customers、runSimulation 內部套用 30% 扣除）、open by design 非阻塞"
 ---
 

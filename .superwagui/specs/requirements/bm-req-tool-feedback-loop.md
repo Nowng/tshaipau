@@ -64,5 +64,9 @@ review:
       src/engine/monte_carlo.ts feedbackLoop(); verified by
       tests/simulation.test.ts describe("feedbackLoop") + MCP round-trip.
       2026-12-25.'
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 2/6 simulation/finance/report researcher）：結論=無漂移；三診斷＋閾值＋block mappings 完全一致：A（payback≥12→CHANNELS/PLG）monte_carlo.ts:396-399、B（churn>0.08→CUSTOMER_RELATIONSHIPS lock-in）:407-410、C（runway<6→KEY_ACTIVITIES+REVENUE_STREAMS）:419-422；工具描述 tools.ts:596 逐字一致；tests/simulation.test.ts:408-416；健康→空清單"
 ---
 

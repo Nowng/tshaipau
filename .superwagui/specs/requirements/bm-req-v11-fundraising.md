@@ -42,5 +42,9 @@ review:
     by: agent
     action: edit
     note: "v1.2 遷移 re-cite：docs/superpowers→docs/superwagui 路徑搬遷（T3）；digest 不變（內容相同）"
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 2/6 simulation/finance/report researcher）：結論=無漂移；3 個月 OPEX 儲備預設 intact（fundraising_threshold_mode 預設 fixed_opex=v1.1 行為 monte_carlo.ts:169；fundraising_warning_months 預設 3；total_outflow mode 將 acquisition cost 加入 base :187-188；launch deduction 永不 entering base）；digest re-cite 主張驗證 OK；v1.2 參數化為增量——規格較 live feature 窄但主张在預設下仍成立（非漂移）；建議 follow-up spec 捕捉 fundraising_threshold_mode/fundraising_warning_months 語義使 store 反映 v1.2"
 ---
 

@@ -44,5 +44,9 @@ review:
     by: agent
     action: edit
     note: "v1.2 遷移 re-cite：docs/superpowers→docs/superwagui 路徑搬遷（T3）；digest 不變（內容相同）"
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 2/6 simulation/finance/report researcher）：結論=無漂移；兩工具契約一致：bm_report_generate（tools.ts:767-795：單檔 HTML、嵌入九區塊 SVG、inline styles、zh-TW、A4 @media print、無外部資源、全文 HTML escape；version 每次 generate 遞增；generate-after-finalize→4001；unknown session/no canvas→4003）＋bm_report_finalize（tools.ts:797-811：鎖定 finalized=true+ISO finalized_at；finalize-before-generate→4001）；engine src/engine/report_html.ts（finalizeReport pure function :177）；與 v1.1 design record 一致（docs/superpowers-sdd-2026-12-25-v1.1-polish-design.md:14,35,91-108、no-new-error-code :125）；tests/report.test.ts:7-10,151-171 釘住語義；M1 carryover（double-finalize re-stamp finalized_at、無 idempotence guard）已依 review note 文件化 README.md:288-289；『17 tools』/『343/343 green』為 writeback 時刻快照（commit 30de574）、現行 22 tools——audit trail 非漂移"
 ---
 

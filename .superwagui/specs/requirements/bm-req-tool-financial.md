@@ -27,5 +27,9 @@ review:
     note: "Task 10 writeback: bm_financial_simulator (unit economics + ARR/MRR) in
       src/engine/simulator.ts; verified by tests/simulator.test.ts + positivity
       guards in tests/simulation.test.ts. 2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 2/6 simulation/finance/report researcher）：結論=漂移待拍板；單位經濟學半部成立（LTV=ARPU×GM%/churn、Payback=CAC/(ARPU×GM%)：src/engine/simulator.ts:29-33 常數＋:73-87 判斷；HEALTHY 需 LTV/CAC≥3.0 且 payback<12；churn=0→CAUTION :55-63；缺輸入→INSUFFICIENT_DATA :40-48；pricing enum bm_schemas.ts:55-60 與 v1.0.0 source 一致）；但 ARR/MRR 半部不成立：SimulatorResult 無 ARR/MRR 欄位（simulator.ts:21-27）、grep ARR src/ 僅 patterns.json 靜態文字、工具描述（tools.ts:515-517）已不提 ARR/MRR——經常性收入建模已移轉 bm_simulation_run（monthly mrr=active×arpu，monte_carlo.ts runSimulation）、ARR 全代碼無計算。待拍板：(a) re-scope 規格（title/writeback 移除 ARR/MRR、經常性收入主張改指 bm_simulation_run、可選 ARR 記 deferred、v1.0.0 source [233-249] 加註解或 supersession）或 (b) 視 ARR/MRR 為 lost feature 立檔案"
 ---
 
