@@ -1,0 +1,12 @@
+{
+  "state": "IDLE",
+  "ctx": {
+    "designApproved": false,
+    "specIds": [],
+    "tasks": [],
+    "overrides": [],
+    "testsPassed": true,
+    "citationsPassed": false,
+    "driftPassed": false
+  }
+}

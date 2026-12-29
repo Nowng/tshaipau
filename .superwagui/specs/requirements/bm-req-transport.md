@@ -41,5 +41,20 @@ review:
     by: agent
     action: note
     note: "semantic-compare-2026-12（batch 5/6 platform researcher）：結論=漂移待拍板；Streamable HTTP/SSE 未實現（src/+tests 0 命中；D-1 三次延期：reports/v1.0-implementation-report.md:42,47,58 → docs/superwagui/specs/2026-12-25-v1.1-polish-design.md:20）；僅 stdio（src/index.ts:3,7）；serverInfo 過時（規格 bm-orchestrator-server 1.0.0 vs 代碼 tshaipau 1.2.0，src/server.ts:58-59）；JSON-RPC 語意成立（src/handlers/tools.ts:150-176）"
+  - at: 2026-12-29
+    by: agent
+    action: transition
+    note: "v1.6 Task A writeback — drift resolved (D-1 closed): Streamable HTTP
+      transport implemented (src/index.ts resolveOptions/main --transport http;
+      src/server.ts startHttpServer — one McpServer per Mcp-Session-Id;
+      tests/transport-http.test.ts 10 tests; full suite 453 passed; commits
+      7fa860b). Legacy SSE intentionally NOT implemented (deprecated in MCP
+      spec; deferred ×3 per review history above). 2026-12-29."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "serverInfo naming: spec source says bm-orchestrator-server 1.0.0,
+      code reports tshaipau 1.6.0 (src/server.ts:66) — deliberate package
+      rename (tshaipau); code kept as-is per v1.6 design §A. 2026-12-29."
 ---
 
