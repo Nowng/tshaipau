@@ -1,0 +1,63 @@
+{
+  "state": "DONE",
+  "ctx": {
+    "designApproved": true,
+    "specIds": [
+      "bm-req-report-finalize-guard",
+      "bm-req-error-message-semantics",
+      "bm-req-v11-packaging",
+      "bm-req-v11-html-report"
+    ],
+    "tasks": [
+      {
+        "task_id": "T1",
+        "title": "finalize 冪等護衛：handler 層守衛＋idempotent 回傳（原 finalized_at＋already_finalized: true）",
+        "files": [
+          "src/handlers/tools.ts",
+          "tests/report.test.ts"
+        ],
+        "spec_ids": [
+          "bm-req-report-finalize-guard"
+        ],
+        "verification": "RED：report.test.ts 新增 double-finalize 断言（第二次回傳原 finalized_at、already_finalized: true、时间戳不变）→GREEN；全 suite 绿"
+      },
+      {
+        "task_id": "T2",
+        "title": "錯誤訊息語義细化：4003 三分流（Session_Not_Found/Session_Expired/Session_No_Canvas）＋4001 report 分流（Report_Already_Finalized/Report_Not_Generated）＋共用 requireActiveSession helper；code 不新增",
+        "files": [
+          "src/handlers/tools.ts",
+          "tests/e2e.test.ts",
+          "tests/canvas.test.ts",
+          "tests/composite_stress.test.ts",
+          "tests/report.test.ts"
+        ],
+        "spec_ids": [
+          "bm-req-error-message-semantics"
+        ],
+        "verification": "RED：六处断言同步改＋新增分流断言 →GREEN；canvas 批次冲突 message 不变；全 suite 绿"
+      },
+      {
+        "task_id": "T3",
+        "title": "版本 1.6.0→1.6.1＋README carryover 段落改寫＋bundle 重建＋v11-packaging title 更新",
+        "files": [
+          "package.json",
+          "src/server.ts",
+          "README.md",
+          "bin/tshaipau-mcp.mjs",
+          "tests/server.test.ts",
+          ".superwagui/specs/requirements/bm-req-v11-packaging.md"
+        ],
+        "spec_ids": [
+          "bm-req-v11-packaging",
+          "bm-req-v11-html-report"
+        ],
+        "verification": "版號断言 1.6.1；bundle smoke（packaging 測試）；README 无未protect残述；spwg verify（citations＋drift）绿"
+      }
+    ],
+    "overrides": [],
+    "testsPassed": true,
+    "citationsPassed": true,
+    "driftPassed": true,
+    "reviewDone": true
+  }
+}
