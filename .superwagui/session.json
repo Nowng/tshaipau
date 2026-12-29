@@ -1,5 +1,5 @@
 {
-  "state": "REVIEWING",
+  "state": "DONE",
   "ctx": {
     "designApproved": true,
     "specIds": [
@@ -57,6 +57,7 @@
     "overrides": [],
     "testsPassed": true,
     "citationsPassed": true,
-    "driftPassed": true
+    "driftPassed": true,
+    "reviewDone": true
   }
 }
