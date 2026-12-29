@@ -748,6 +748,10 @@ export interface ReportToolDeps {
  * conflicts raise 4001 "Canvas_Logic_Conflict": generating after the report
  * has been finalized, or finalizing without a prior generate.
  *
+ * Idempotent re-finalize (v1.6.1, fixes the M1 carryover): finalizing an
+ * already-finalized report returns the original finalized_at with
+ * already_finalized: true — finalized_at is never re-stamped.
+ *
  * Wired into src/server.ts alongside the other register functions.
  */
 export function registerReportTools(
@@ -795,12 +799,23 @@ export function registerReportTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_report_finalize",
-    "完稿商業模式圖板 HTML 報告（v1.1）：鎖定目前已產生的報告（finalized=true）並記錄完稿時間 finalized_at；完稿後不可再生成新版本（回傳 4001）。尚未產生報告時完稿回傳 4001。輸出 { status, version, finalized_at }。未知 session 回傳 4003。",
+    "完稿商業模式圖板 HTML 報告（v1.1）：鎖定目前已產生的報告（finalized=true）並記錄完稿時間 finalized_at；完稿後不可再生成新版本（回傳 4001）。尚未產生報告時完稿回傳 4001。對已完稿報告重複完稿為冪等：回傳原 finalized_at 與 already_finalized: true，不重新標記時間。輸出 { status, version, finalized_at, already_finalized? }。未知 session 回傳 4003。",
     reportFinalizeInput,
     (input) => {
       const session = requireSession(input.session_handle);
       if (session.report === undefined) {
         throw new ToolError(4001, "Canvas_Logic_Conflict");
+      }
+      if (session.report.finalized) {
+        // Idempotent guard (v1.6.1): re-finalize returns the original
+        // finalized_at with a flag — finalized_at means "the moment the
+        // report was finalized" and is never re-stamped by a retry.
+        return toolResult({
+          status: "SUCCESS",
+          version: session.report.version,
+          finalized_at: session.report.finalized_at,
+          already_finalized: true
+        });
       }
       session.report = finalizeReport(session.report);
       deps.touchSession(input.session_handle);

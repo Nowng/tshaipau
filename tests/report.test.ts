@@ -293,6 +293,42 @@ describe("bm_report_generate / bm_report_finalize (tool level)", () => {
     }
   });
 
+  it("re-finalize is idempotent: original finalized_at + already_finalized: true, no re-stamp", async () => {
+    const { handle } = seededSession();
+    const { server, client } = await connectTestClient();
+    try {
+      await client.callTool({
+        name: "bm_report_generate",
+        arguments: { session_handle: handle }
+      });
+      const first = await client.callTool({
+        name: "bm_report_finalize",
+        arguments: { session_handle: handle }
+      });
+      const firstStructured = first.structuredContent as Record<string, unknown>;
+      const firstAt = firstStructured.finalized_at as string;
+      // First finalize carries no idempotence flag (shape unchanged).
+      expect(firstStructured.already_finalized).toBeUndefined();
+
+      // Gap so a re-stamp would necessarily produce a different ISO string.
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      const second = await client.callTool({
+        name: "bm_report_finalize",
+        arguments: { session_handle: handle }
+      });
+      const secondStructured = second.structuredContent as Record<string, unknown>;
+      expect(secondStructured.status).toBe("SUCCESS");
+      expect(secondStructured.already_finalized).toBe(true);
+      expect(secondStructured.finalized_at).toBe(firstAt);
+
+      const session = getSession(handle);
+      expect(session?.report?.finalized_at).toBe(firstAt);
+    } finally {
+      await client.close();
+      await server.close();
+    }
+  });
+
   it("surfaces 4003 for unknown sessions on both tools", async () => {
     const { server, client } = await connectTestClient();
     try {
