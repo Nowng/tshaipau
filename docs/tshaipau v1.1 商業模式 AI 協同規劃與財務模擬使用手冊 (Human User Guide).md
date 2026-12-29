@@ -9,7 +9,7 @@ tshaipau 是一套結合《圖解獲利世代》（BMC 9 格圖板）、Gassmann
 
 當您與連動 tshaipau 的 AI Agent 對話時，完整的商業模式開發會經歷以下 4 大階段循環：  
  \[階段一：描繪現狀 (Draw)\] ➔ \[階段二：震央發想 (Ideate)\] ➔ \[階段三：壓力測試 (Stress-test)\] ➔ \[階段四：驗證與報告 (Act/Export)\]  
-   \- 繪製 9 格 BMC 圖板        \- 55 模式檢索與對抗重組      \- CVC 脫鉤與 5 大極端情境       \- 36M 財務與蒙地卡羅模擬  
+   \- 繪製 9 格 BMC 圖板        \- 55 模式檢索與對抗重組      \- CVC 脫鉤與 6 大極端情境       \- 36M 財務與蒙地卡羅模擬  
    \- 蘇格拉底式引導問答        \- 批次套用 Canvas Diffs     \- 評估破孔與防禦機制            \- SVG 圖板與 HTML 報告鎖定
 
 ## 二、 三大實戰案例與 Prompt 逐步操作指南
@@ -41,7 +41,7 @@ tshaipau 是一套結合《圖解獲利世代》（BMC 9 格圖板）、Gassmann
 3. 「我覺得目前單純按月收費太普通了。請幫我在 55 模式庫中搜尋適合 SaaS 的商業模式，特別是包含『免費增值 (Freemium)』或『剃刀與刀片 (Razor & Blade)』的概念。看看有沒有合適的圖譜強補邊或對抗邊，幫我進行模式重組，產出 3 套原型，並將最推薦的方案批次更新到我們的圖板中。」  
 4. **AI Agent 背後執行的動作**：  
 5. 呼叫 bm\_pattern\_search(query: "Freemium") 取得模式資訊與 neighbors 關聯邊。  
-6. 呼叫 bm\_pattern\_recombine(base\_pattern\_ids: \["PAT\_18\_FREEMIUM", "PAT\_39\_RAZOR\_AND\_BLADE"\]) 進行交叉重組。  
+6. 呼叫 bm\_pattern\_recombine(base\_pattern\_ids: \["PAT\_18", "PAT\_39"\]) 進行交叉重組。  
 7. 取得傳回的 proposed\_canvas\_diffs，一次性呼叫 bm\_canvas\_update\_block 批次寫回圖板。
 
 #### 步驟 3：量化財務推算與蒙地卡羅風險模擬 (Financial Simulation)
@@ -52,7 +52,7 @@ tshaipau 是一套結合《圖解獲利世代》（BMC 9 格圖板）、Gassmann
 2. 💬 **使用者 Prompt**：  
 3. 「我們目前有 50 萬台幣初始資金。假設獲客成本 CAC 為 5,000 元，每戶月收益 ARPU 為 1,500 元，月流失率 Churn 為 4%，每月固定營運費用 OPEX 為 6 萬元。請幫我執行 36 個月的財務滾動推算與蒙地卡羅風險模擬，告訴我 LTV/CAC 比率、回本週期、破產機率，以及什麼時候需要進行下一輪融資？」  
 4. **AI Agent 背後執行的動作**：  
-5. 呼叫 bm\_simulation\_run 執行 36 個月滾動推算與 1,000 次蒙地卡羅試驗。  
+5. 呼叫 bm\_simulation\_run 執行 36 個月滾動推算，再呼叫 bm\_sensitivity\_analysis 執行 1,000 次蒙地卡羅風險試驗。  
 6. 檢查 unit\_economics（判斷 LTV/CAC ≥ 3.0 與 Payback \< 12 個月）。  
 7. 讀取 recommended\_fundraising\_month（當現金降至 3 個月 OPEX 安全水位時發出警告）。
 
@@ -91,10 +91,10 @@ tshaipau 是一套結合《圖解獲利世代》（BMC 9 格圖板）、Gassmann
 
 1. **您可以這樣發送 Prompt**：  
 2. 💬 **使用者 Prompt**：  
-3. 「現在請扮演我們的競爭對手（紅隊），對我們目前的圖板發動極限壓力測試！請分別注入『同業惡性價格戰 (Competitor\_Price\_War)』與『供應鏈原物料大漲 (Supply\_Chain\_Disruption)』兩個情境（嚴重度設為 4），看看我們的成本結構與收益流會受到什麼打擊？」  
+3. 「現在請扮演我們的競爭對手（紅隊），對我們目前的圖板發動極限壓力測試！請分別注入『同業惡性價格戰 (COMPETITOR\_PRICE\_WAR)』與『供應鏈原物料大漲 (SUPPLY\_CHAIN\_SHOCK)』兩個情境（嚴重度設為 4），看看我們的成本結構與收益流會受到什麼打擊？」  
 4. **AI Agent 背後執行的動作**：  
-5. 呼叫 bm\_scenario\_stress\_test(scenario\_type: "Competitor\_Price\_War", severity: 4)。  
-6. 呼叫 bm\_scenario\_stress\_test(scenario\_type: "Supply\_Chain\_Disruption", severity: 4)。  
+5. 呼叫 bm\_scenario\_stress\_test(scenario\_type: "COMPETITOR\_PRICE\_WAR", severity: 4)。  
+6. 呼叫 bm\_scenario\_stress\_test(scenario\_type: "SUPPLY\_CHAIN\_SHOCK", severity: 4)。  
 7. 回傳圖板脆弱度報告與受打擊區塊。
 
 #### 步驟 3：套用 D2C 與以租代買轉型 (Recombine & Pivot)
@@ -123,7 +123,7 @@ tshaipau 是一套結合《圖解獲利世代》（BMC 9 格圖板）、Gassmann
 2. 💬 **使用者 Prompt**：  
 3. 「我們的 App 目前有 10,000 名用戶，但每月流失率高達 8%！每月廣告收入 ARPU 只有 20 元，CAC 卻要 300 元，固定月營運費 15 萬元，手上現金只剩 40 萬元。請幫我算算我們還能活多久？並做龍捲風敏感度分析，告訴我哪一個變數是致命傷？」  
 4. **AI Agent 背後執行的動作**：  
-5. 呼叫 bm\_simulation\_run 進行推算與蒙地卡羅模擬。  
+5. 呼叫 bm\_simulation\_run 進行 36 個月滾動推算。  
 6. 呼叫 bm\_sensitivity\_analysis 產出龍捲風圖（識別 Churn Rate 為最高敏感變數）。  
 7. 發現 LTV/CAC \< 1.0 且 first\_negative\_month 極短，發出財務危機警告。
 
