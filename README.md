@@ -59,10 +59,10 @@ tshaipau 的開發採用 spec-driven development：每個版本先寫設計文�
 ### 前置需求
 
 - **Node.js ≥ 20**（於 Node 22 測試通過）與 **npm**
-- 一個支援 MCP stdio 伺服器（stdio transport）的用戶端（Claude Desktop、pi 或其他）
-- Docker（僅第三途徑需要）
+- 一個支援 MCP 伺服器的用戶端（stdio 或 Streamable HTTP transport；Claude Desktop、pi 或其他）
+- Docker（僅第二途徑需要）
 
-本套件以 `tshaipau` 為套件名與執行檔名（bin），提供三種安裝途徑：
+本套件以 `tshaipau` 為套件名與執行檔名（bin），提供四種安裝途徑：
 
 ### 途徑一：npx 直接執行
 
@@ -143,6 +143,40 @@ docker build -t tshaipau .
    ```bash
    npm start            # 以 stdio 執行 node dist/index.js
    ```
+
+### 途徑四：pi install（pi coding agent，v1.6）
+
+pi 原生安裝 —— 一行指令，無需手動 build：
+
+```bash
+pi install git:github.com/Nowng/tshaipau
+# 或本地路徑
+pi install /absolute/path/to/tshaipau
+```
+
+pi 會讀取 repo 根目錄的 `mcp.json`（`pi.mcp` 段）註冊 `tshaipau` MCP server，並透過 `pi.skills` glob 載入 `skills/*/SKILL.md`（4 個技能：bm-canvas-diagnosis、bm-decoupling-stress-test、bm-financial-validation、bm-ideation-recombination）。
+
+實作說明：註冊的 command 指向 committed 零依賴 bundle `bin/tshaipau-mcp.mjs`（esbuild 內聯 MCP SDK／zod，`node20` target）。pi install 只 clone 不等價於 `npm install`，故 bundle 需提交進 repo；KB JSON 資料檔（`src/data/*.json`）不內嵌，由 bundle 執行時自 repo 內解析（第三候選路徑 `../src/data/`）。原始碼变更後需重跑 `npm run bundle` 更新 bundle（packaging 測試會以版號 freshness 抓出過期 bundle）。
+
+### Transport 模式（v1.6）
+
+伺服器預設以 **stdio** transport 啟動（向后兼容，既有用戶端設定不變）。亦可選擇 **Streamable HTTP** transport：
+
+```bash
+# CLI flags（優先）
+node dist/index.js --transport http --host 127.0.0.1 --port 3000
+
+# 或環境變數（flags 未給時生效）
+TSHAIPAU_TRANSPORT=http TSHAIPAU_HOST=0.0.0.0 TSHAIPAU_PORT=8080 node dist/index.js
+
+# 或 committed pi bundle（相同 flags／env，不需 node_modules）
+node bin/tshaipau-mcp.mjs --transport http
+```
+
+- 每個 `Mcp-Session-Id` 一個獨立 `McpServer` instance（session 生命週期由 SDK 管理，DELETE 終止；用戶端未送 DELETE 即消失時，session 保留至程序結束——無週期性清扫，見 design §A 已知風險）。
+- 預設 bind `127.0.0.1:3000`；**HTTP 模式無認證／授權** —— bind 非 loopback 位址時會在 stderr 輸出警告，請置於防火牆／reverse proxy 之後。
+- Legacy SSE transport 未實作（MCP spec 已 deprecated）。
+- 用戶端連線位址即伺服器 base URL（如 `http://127.0.0.1:3000`；路由依 `Mcp-Session-Id` header，URL 路徑不具意義）。POST initialize 回應後，後續請求須帶該 header。
 
 ## 安裝故障排除
 
@@ -430,8 +464,9 @@ VC_SEED／VC_SERIES_A／ANGEL_INVESTOR／CORPORATE_BOARD，非法值回 -32602�
 ```bash
 npm install
 npm run build   # tsc → dist/
-npm test        # vitest，共 430 支測試
+npm test        # vitest，共 453 支測試
 npm start       # 以 stdio 執行伺服器
+npm run bundle  # 重建 bin/tshaipau-mcp.mjs（pi install 途徑用；原始碼变更後必跑）
 ```
 
 架構：`src/server.ts`（MCP 接線）· `src/handlers/`（工具、prompts 與 MCP resources）·

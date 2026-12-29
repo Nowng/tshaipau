@@ -1,9 +1,82 @@
 {
-  "state": "CLARIFYING",
+  "state": "DONE",
   "ctx": {
-    "designApproved": false,
-    "specIds": [],
-    "tasks": [],
-    "overrides": []
+    "designApproved": true,
+    "specIds": [
+      "bm-dd-arr-mrr-lost-feature",
+      "bm-req-gassmann55-kb",
+      "bm-req-v12-fundraising-waterline",
+      "bm-req-transport",
+      "bm-req-v11-packaging",
+      "bm-req-v11-docs"
+    ],
+    "tasks": [
+      {
+        "task_id": "T1",
+        "title": "A: Streamable HTTP transport — --transport stdio|http ＋ TSHAIPAU_TRANSPORT env（flag 優先，node:util parseArgs）；裸 node:http ＋ SDK StreamableHTTPServerTransport（stateful Mcp-Session-Id、每 transport session 一個 McpServer instance）；預設 127.0.0.1:3000、--host/--port ＋ env 覆蓋、非 loopback 警告；零新 runtime 依賴；RED 先行：tests/transport-http.test.ts（ephemeral port fetch POST initialize→200＋Mcp-Session-Id、帶 session header tools/list、stdio 預設回归）；README transport 文件（living doc）",
+        "files": [
+          "src/index.ts",
+          "src/server.ts",
+          "tests/transport-http.test.ts",
+          "README.md"
+        ],
+        "spec_ids": [
+          "bm-req-transport"
+        ],
+        "verification": "pnpm test"
+      },
+      {
+        "task_id": "T2",
+        "title": "D: pi 一道指令安裝 — package.json pi 段 {mcp:./mcp.json, skills:[./skills/*/SKILL.md]} ＋ keywords pi-package；新 mcp.json（command 指向 bin/tshaipau-mcp.mjs）；committed 零依賴 esbuild bundle bin/tshaipau-mcp.mjs（shebang、bundle script、esbuild devDep）；readDataFile 加第三候選 ../src/data/（bundle-in-repo-clone 佈局）；packaging 測試：pi 段 schema、mcp.json 有效性、skills glob 4 檔、bundle 存在＋shebang＋版號 freshness、smoke spawn stdio initialize ＋ exerciser 資料工具（bm_pattern_search／bm_pattern_browse 回非空）",
+        "files": [
+          "package.json",
+          "mcp.json",
+          "bin/tshaipau-mcp.mjs",
+          "src/engine/pattern_db.ts",
+          "tests/packaging.test.ts"
+        ],
+        "spec_ids": [
+          "bm-req-v11-packaging"
+        ],
+        "verification": "pnpm test"
+      },
+      {
+        "task_id": "T3",
+        "title": "E: 版號 1.2.0→1.6.0 — package.json version、src/server.ts serverInfo、tests/packaging.test.ts:25-26,50-53、tests/server.test.ts:34 斷言；README（living doc）；docs/ 與 specs review notes 的歷史 1.2.0 引用不動（audit trail）",
+        "files": [
+          "package.json",
+          "src/server.ts",
+          "tests/packaging.test.ts",
+          "tests/server.test.ts",
+          "README.md"
+        ],
+        "spec_ids": [
+          "bm-req-v11-packaging",
+          "bm-req-v11-docs"
+        ],
+        "verification": "pnpm test"
+      },
+      {
+        "task_id": "T4",
+        "title": "週期收尾：spwg verify 全綠（tests＋citations＋drift）→ 3 新節點 transition confirmed（forward path：citations 已補、實作存在於現有程式碼）→ bm-req-transport 記 2 條 review entry（D-1 writeback 漂移解除；serverInfo 命名刻意改名不改代碼）→ REVIEWING → FINISHING",
+        "files": [
+          ".superwagui/specs/design/bm-dd-arr-mrr-lost-feature.md",
+          ".superwagui/specs/requirements/bm-req-gassmann55-kb.md",
+          ".superwagui/specs/requirements/bm-req-v12-fundraising-waterline.md",
+          ".superwagui/specs/requirements/bm-req-transport.md"
+        ],
+        "spec_ids": [
+          "bm-dd-arr-mrr-lost-feature",
+          "bm-req-gassmann55-kb",
+          "bm-req-v12-fundraising-waterline"
+        ],
+        "verification": "node /mnt/md0/raid0_home/sensei/.pi/agent/git/github.com/Nowng/superwagui/bin/spwg.mjs verify"
+      }
+    ],
+    "overrides": [],
+    "testsPassed": true,
+    "citationsPassed": true,
+    "driftPassed": true,
+    "reviewDone": true
   }
 }

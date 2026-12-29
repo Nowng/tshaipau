@@ -1,4 +1,11 @@
+import { randomUUID } from "node:crypto";
+import {
+  createServer as createHttpServer,
+  type IncomingMessage,
+  type ServerResponse
+} from "node:http";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import {
   ErrorCode,
   ListResourcesRequestSchema,
@@ -56,7 +63,7 @@ import {
 export function createServer(): McpServer {
   const server = new McpServer({
     name: "tshaipau",
-    version: "1.2.0"
+    version: "1.6.0"
   });
   registerCanvasTools(server);
   registerPatternTools(server);
@@ -92,4 +99,130 @@ export function createServer(): McpServer {
   });
 
   return server;
+}
+
+/** Result handle returned by {@link startHttpServer}. */
+export interface HttpServerHandle {
+  /** Base URL actually listened on (ephemeral port resolved when port=0). */
+  url: string;
+  /** Actual TCP port listened on. */
+  port: number;
+  /** Stop accepting and close all open connections. */
+  close: () => Promise<void>;
+}
+
+/**
+ * v1.6 Task A: Streamable HTTP transport (design §A「transport 雙模式」).
+ *
+ * Stateful mode: one StreamableHTTPServerTransport + one McpServer instance
+ * per transport session, keyed by the `Mcp-Session-Id` header. The business
+ * session store (src/engine/session.ts) stays global by design decision —
+ * HTTP transport sessions and business sessions are distinct concepts.
+ *
+ * `enableJsonResponse: true` — POST responses are plain JSON; this server is
+ * a request/response tool server and needs no server-initiated SSE streams.
+ *
+ * Legacy SSE transport is deliberately NOT implemented (deferred ×3 per
+ * review history on bm-req-transport); see the spec's review entries.
+ */
+export async function startHttpServer(
+  opts: { host?: string; port?: number } = {}
+): Promise<HttpServerHandle> {
+  const host = opts.host ?? "127.0.0.1";
+  const port = opts.port ?? 3000;
+  const transports = new Map<string, StreamableHTTPServerTransport>();
+
+  const httpServer = createHttpServer((req, res) => {
+    void routeRequest(req, res).catch((err: unknown) => {
+      console.error("[tshaipau] http request failed:", err);
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader("content-type", "application/json");
+        res.end(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            error: { code: -32603, message: "Internal error" },
+            id: null
+          })
+        );
+      }
+    });
+  });
+
+  async function routeRequest(
+    req: IncomingMessage,
+    res: ServerResponse
+  ): Promise<void> {
+    const sessionId = req.headers["mcp-session-id"];
+
+    if (typeof sessionId === "string" && sessionId.length > 0) {
+      const transport = transports.get(sessionId);
+      if (!transport) {
+        res.statusCode = 404;
+        res.setHeader("content-type", "application/json");
+        res.end(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            error: { code: -32001, message: "Session not found" },
+            id: null
+          })
+        );
+        return;
+      }
+      await transport.handleRequest(req, res);
+      return;
+    }
+
+    if (req.method !== "POST") {
+      // GET/DELETE without a session header: nothing to route to.
+      res.statusCode = 400;
+      res.setHeader("content-type", "application/json");
+      res.end(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          error: { code: -32000, message: "Bad Request: missing Mcp-Session-Id" },
+          id: null
+        })
+      );
+      return;
+    }
+
+    // POST without a session header: initialize candidate. The SDK rejects
+    // non-initialize requests (400) and leaves sessionId unset, so the
+    // throwaway server/transport pair is simply garbage-collected.
+    const server = createServer();
+    const transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: () => randomUUID(),
+      enableJsonResponse: true,
+      onsessionclosed: (sid: string) => {
+        transports.delete(sid);
+      }
+    });
+    await server.connect(transport);
+    await transport.handleRequest(req, res);
+    if (transport.sessionId) {
+      transports.set(transport.sessionId, transport);
+    }
+  }
+
+  await new Promise<void>((resolve, reject) => {
+    httpServer.once("error", reject);
+    httpServer.listen(port, host, () => resolve());
+  });
+
+  const address = httpServer.address();
+  const actualPort =
+    typeof address === "object" && address !== null ? address.port : port;
+  const hostForUrl = host.includes(":") ? `[${host}]` : host;
+
+  return {
+    url: `http://${hostForUrl}:${actualPort}`,
+    port: actualPort,
+    close: async () => {
+      httpServer.closeAllConnections();
+      await new Promise<void>((resolve) => {
+        httpServer.close(() => resolve());
+      });
+    }
+  };
 }

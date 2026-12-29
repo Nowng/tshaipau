@@ -6,7 +6,7 @@ status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.9
-title: 開源啟動體驗：npx tshaipau bin + Docker（version 1.1.0→1.2.0）
+title: 開源啟動體驗：npx tshaipau bin + Docker（version 1.6.0）
 sources:
   - path: docs/superwagui/specs/2026-12-25-v1.1-polish-design.md
     startLine: 1
@@ -61,5 +61,13 @@ review:
     by: agent
     action: edit
     note: "superwagui 整理 re-cite：plans/2026-12-25-v1.1-polish.md 標頭（line 3）與 Spec 路徑（line 11）superpowers→superwagui 用詞更新；行數不變（1–172），digest 同步更新"
+  - at: 2026-12-29
+    by: agent
+    action: edit
+    note: "v1.6 §E 版號（sensei 核准 m02394）：標題版本移轉 1.1.0→1.2.0 更新為 1.2.0→1.6.0（package.json:3、src/server.ts serverInfo、tests 版號斷言於實作週期同步）"
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "v1.6 §E 落地：title 定稿「（version 1.6.0）」（package.json:3、src/server.ts:66 serverInfo、tests/packaging.test.ts、tests/server.test.ts:34 均已實作同步；commit 9c3da31）"
 ---
 
