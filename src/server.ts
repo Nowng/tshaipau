@@ -44,6 +44,7 @@ import {
  *                                  bm_epicenter_ideation
  *   - registerSimulatorTools     → bm_scenario_stress_test, bm_financial_simulator
  *   - registerSimulationTools    → bm_simulation_run, bm_sensitivity_analysis,
+ *                                  bm_cash_percentiles (v1.8 T5),
  *                                  bm_simulation_feedback_loop
  *   - registerHypothesisTools    → bm_hypothesis_matrix, bm_storyboard_narrative
  *   - registerCanvasRenderTools  → bm_canvas_render (v1.1 Task 3)
@@ -54,7 +55,7 @@ import {
  *   - registerPitchDeckTools     → bm_pitch_deck_generate (v1.2 Task 6)
  *   - registerPrompts            → bm_workshop_facilitator, bm_disruption_audit,
  *                                  bm_pivot_strategy, bm_pattern_browse
- * Total: 24 tools + 4 prompts.
+ * Total: 25 tools + 4 prompts.
  *
  * v1.2 Task 3 adds native MCP resources (not counted as tools): per live
  * session, canvas svg/json snapshots and — only when one exists — the latest

@@ -363,9 +363,67 @@ const rangeTuple = z
   .refine(([lo, hi]) => lo < hi && lo > 0, "range must satisfy 0 < lo < hi");
 export const sensitivityInput = z.object({
   variable_ranges: z.object({ cac: rangeTuple, churn: rangeTuple }),
-  trials: z.number().int().positive().max(100000).default(1000)
+  trials: z.number().int().positive().max(100000).default(1000),
+  /** v1.8 (bm-req-tool-sensitivity): explicit seed — pass-through to the
+   *  engine; omitted = time-seeded (behavioral identity with v1.7). */
+  seed: z.number().int().optional(),
+  /** v1.8 (bm-req-tool-sensitivity): optional overrides for the financial
+   *  params the schema otherwise pins to engine defaults (arpu 100, opex
+   *  25000, starting_cash 100000, months 36). Constraints mirror
+   *  simulationRunInput; omitted = engine defaults (behavioral identity). */
+  base: z
+    .object({
+      arpu: z.number().positive().optional(),
+      fixed_opex_monthly: z.number().min(0).optional(),
+      starting_cash: z.number().positive().optional(),
+      months: z.number().int().min(1).max(1200).optional()
+    })
+    .optional()
 });
 export type SensitivityInput = z.infer<typeof sensitivityInput>;
+
+/** v1.8 (bm-req-cash-percentiles): { low, high } sampling bounds for one
+ *  cash variable. Non-churn cash variables follow rangeTuple's positive
+ *  convention (0 < low < high); churn is bounded to the rate domain
+ *  (0 ≤ low < high ≤ 1). Invalid ranges surface as -32602 at parse time
+ *  (same carry-over I-2/M-4 pattern as sensitivityInput). */
+const positiveCashRange = z
+  .object({ low: z.number(), high: z.number() })
+  .refine((r) => r.low > 0 && r.low < r.high, "range must satisfy 0 < low < high");
+const churnCashRange = z
+  .object({ low: z.number(), high: z.number() })
+  .refine(
+    (r) => r.low >= 0 && r.low < r.high && r.high <= 1,
+    "churn range must satisfy 0 ≤ low < high ≤ 1"
+  );
+
+/** bm_cash_percentiles (v1.8 T5, bm-req-cash-percentiles): pure explicit
+ *  params (design §5-7) — no session_handle. Parameters WITH a
+ *  variable_ranges entry are uniformly sampled per trial; parameters WITHOUT
+ *  one stay fixed at the explicit baseline value. Optional seed makes the
+ *  sampling deterministic (omitted = time-seeded, same production behavior
+ *  as bm_sensitivity_analysis). */
+export const cashPercentilesInput = z.object({
+  cac: z.number().positive(),
+  arpu: z.number().positive(),
+  monthly_churn_rate: z.number().min(0).max(1),
+  fixed_opex_monthly: z.number().min(0),
+  starting_cash: z.number().positive(),
+  months: z.number().int().min(1).max(1200).default(36),
+  monthly_expansion_rate: z.number().min(0).max(1).optional(),
+  monthly_contraction_rate: z.number().min(0).max(1).optional(),
+  variable_ranges: z
+    .object({
+      cac: positiveCashRange.optional(),
+      arpu: positiveCashRange.optional(),
+      churn: churnCashRange.optional(),
+      opex: positiveCashRange.optional()
+    })
+    .optional(),
+  trials: z.number().int().positive().max(100000).default(1000),
+  seed: z.number().int().optional()
+});
+export type CashPercentilesInput = z.infer<typeof cashPercentilesInput>;
 
 /** bm_simulation_feedback_loop. No inputSchema in Spec (added by decision
  *  bm-dd-simulation-tools); results shape mirrors Task 7's feedbackLoop inputs. */

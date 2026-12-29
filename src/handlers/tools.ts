@@ -78,6 +78,7 @@ import {
   type CompositeFinancialBaseline
 } from "../engine/composite_stress.js";
 import {
+  cashPercentiles,
   feedbackLoop,
   runSimulation,
   sensitivityAnalysis
@@ -91,6 +92,7 @@ import {
   canvasRenderInput,
   canvasRollbackInput,
   canvasSnapshotInput,
+  cashPercentilesInput,
   compositeStressInput,
   decouplingAnalysisInput,
   epicenterIdeationInput,
@@ -603,8 +605,10 @@ export interface SimulationToolDeps {
 }
 
 /**
- * Register the simulation trio (Task 7 of the BM orchestrator plan, Skill 4):
- * bm_simulation_run, bm_sensitivity_analysis, bm_simulation_feedback_loop.
+ * Register the simulation family (Task 7 of the BM orchestrator plan, Skill
+ * 4; v1.8 T5 adds bm_cash_percentiles after bm_sensitivity_analysis):
+ * bm_simulation_run, bm_sensitivity_analysis, bm_cash_percentiles,
+ * bm_simulation_feedback_loop.
  *
  * Wired into src/server.ts by Task 9.
  */
@@ -639,10 +643,26 @@ export function registerSimulationTools(
   registerToolWithJsonRpcErrors(
     server,
     "bm_sensitivity_analysis",
-    "蒙特卡洛敏感性分析（Skill 4 第二步）：在給定 cac/churn 區間內均勻採樣（mulberry32 種子隨機數，預設 1000 次試驗、上限 100000 次），回傳破產風險百分比（任一月現金 < 0）、逐月現金 P10/P50/P90 百分位，以及標示現金流最危險變量的 tornado 影響幅度。無效區間（須滿足 0 < lo < hi）回傳 -32602。除 cac/churn 區間與試驗次數外，其餘財務參數為引擎預設常量且不可由調用方設定：arpu 100、月固定支出 25000、期初現金 100000（引擎內部先按期初現金的 30% 投入 launch cohort 獲客並自現金扣除，t=0 實際可用約 70000，破產風險與 tornado 均以此基線計算）、模擬期間 36 個月。本工具無狀態，不需 session。",
+    "蒙特卡洛敏感性分析（Skill 4 第二步）：在給定 cac/churn 區間內均勻採樣（mulberry32 種子隨機數，預設 1000 次試驗、上限 100000 次），回傳破產風險百分比（任一月現金 < 0）、逐月現金 P10/P50/P90 百分位，以及標示現金流最危險變量的 tornado 影響幅度。無效區間（須滿足 0 < lo < hi）回傳 -32602。除 cac/churn 區間與試驗次數外，其餘財務參數預設為引擎常量：arpu 100、月固定支出 25000、期初現金 100000（引擎內部先按期初現金的 30% 投入 launch cohort 獲客並自現金扣除，t=0 實際可用約 70000，破產風險與 tornado 均以此基線計算）、模擬期間 36 個月。v1.8（bm-req-tool-sensitivity）起可選 base 覆蓋（arpu／fixed_opex_monthly／starting_cash／months），未提供時行為與舊版恆等；可選 seed（整數）：提供時取樣確定性可重現，未提供時沿用時間種子（production 行為不變）。本工具無狀態，不需 session。",
     sensitivityInput,
     (input) => {
-      const result = sensitivityAnalysis(input);
+      // v1.8 (bm-req-tool-sensitivity): seed/base pass-through — omitted
+      // seed/base keep the v1.7 behavior (time-seeded, engine-default base).
+      const result = sensitivityAnalysis(input, input.seed);
+      return toolResult({ status: "SUCCESS", ...result });
+    }
+  );
+
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_cash_percentiles",
+    "蒙地卡羅現金百分位（v1.8 T5，Skill 4 延伸）：對可選 variable_ranges 內的參數（cac／arpu／churn／opex，各 {low, high}；cac／arpu／opex 區間須滿足 0 < low < high，churn 須滿足 0 ≤ low < high ≤ 1）於每次試驗自區間均勻採樣（mulberry32 種子隨機數），未給區間的參數固定為顯式輸入值；每試驗跑一次與 bm_simulation_run 同規則的滾動 projection（launch cohort 按期初現金 30% 扣款、每月 active/12 獲客），收集逐月現金序列後輸出跨試驗的 P10／P50／P90 百分位（線性插值；三陣列長度＝months，各元素＝該月現金跨試驗百分位）與 insolvency_risk_pct（倒閉定義與 bm_sensitivity_analysis 鏡像：任一月現金 < 0）。預設 1000 次試驗（上限 100000）、months 預設 36（1..1200）。可選 seed（整數）：提供時輸出完全可重現，未提供時沿用時間種子。純顯式參數工具（design §5-7）：無 session_handle、不需 session。無效區間／無效輸入回傳 -32602。",
+    cashPercentilesInput,
+    (input) => {
+      // v1.8 (bm-req-cash-percentiles): pure explicit-params tool — no
+      // session_handle; seed passes through to the engine (omitted =
+      // time-seeded, same production behavior as sensitivity).
+      const result = cashPercentiles(input, input.seed);
       return toolResult({ status: "SUCCESS", ...result });
     }
   );

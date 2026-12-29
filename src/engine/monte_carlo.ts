@@ -3,6 +3,8 @@
  *
  *   runSimulation       — deterministic monthly rolling projection (default 36)
  *   sensitivityAnalysis — seeded Monte Carlo over CAC/churn ranges
+ *   cashPercentiles     — v1.8 (bm-req-cash-percentiles): seeded Monte Carlo
+ *                         over per-parameter ranges → monthly cash percentiles
  *   feedbackLoop        — canvas diagnostics A/B/C against healthy thresholds
  *
  * Documented acquisition assumptions (plan Task 7, amended Task 9b): the
@@ -334,30 +336,46 @@ function sampleSimulation(params: SensitivityParams, cac: number, churn: number)
   });
 }
 
-export function sensitivityAnalysis(
-  input: SensitivityParams,
-  seed?: number
-): SensitivityResult {
-  const trials = input.trials ?? DEFAULT_TRIALS;
-  const rng = mulberry32(seed ?? Math.floor(Date.now() % 4294967296));
-  const { cac: cacRange, churn: churnRange } = input.variable_ranges;
-  const base = resolveBase(input.base);
+/**
+ * v1.8 (bm-req-cash-percentiles): shared trial-sweep loop — the "trial loop
+ * pattern" extracted from sensitivityAnalysis. Runs one simulation per trial
+ * (caller-supplied sampler; it consumes the shared mulberry32 stream in a
+ * fixed order) and collects the per-trial monthly cash_balance trajectories.
+ * Insolvency definition mirrors sensitivity: any month with cash_balance < 0.
+ */
+interface TrialSweepResult {
+  /** One row per trial: the monthly cash_balance series. */
+  trajectories: number[][];
+  /** Trials whose projection hits cash_balance < 0 in any month. */
+  insolventTrials: number;
+}
 
-  // Per-trial monthly cash trajectories (one row per trial).
+function runTrialSweep(
+  trials: number,
+  simulateTrial: () => SimulationRunResult
+): TrialSweepResult {
   const trajectories: number[][] = [];
   let insolventTrials = 0;
-
   for (let i = 0; i < trials; i++) {
-    const cac = cacRange[0] + rng() * (cacRange[1] - cacRange[0]);
-    const churn = churnRange[0] + rng() * (churnRange[1] - churnRange[0]);
-    const result = sampleSimulation(input, cac, churn);
+    const result = simulateTrial();
     trajectories.push(result.monthly.map((m) => m.cash_balance));
     if (result.monthly.some((m) => m.cash_balance < 0)) {
       insolventTrials += 1;
     }
   }
+  return { trajectories, insolventTrials };
+}
 
-  const months = base.months;
+/**
+ * v1.8 (bm-req-cash-percentiles): per-month percentile columns across the
+ * trial sweep — shared by sensitivityAnalysis and cashPercentiles. For each
+ * month the cross-trial cash column is sorted, then p10/p50/p90 are extracted
+ * with the existing linear-interpolation percentile().
+ */
+function cashPercentileColumns(
+  trajectories: number[][],
+  months: number
+): { p10: number[]; p50: number[]; p90: number[] } {
   const p10: number[] = [];
   const p50: number[] = [];
   const p90: number[] = [];
@@ -367,6 +385,30 @@ export function sensitivityAnalysis(
     p50.push(percentile(column, 0.5));
     p90.push(percentile(column, 0.9));
   }
+  return { p10, p50, p90 };
+}
+
+export function sensitivityAnalysis(
+  input: SensitivityParams,
+  seed?: number
+): SensitivityResult {
+  const trials = input.trials ?? DEFAULT_TRIALS;
+  const rng = mulberry32(seed ?? Math.floor(Date.now() % 4294967296));
+  const { cac: cacRange, churn: churnRange } = input.variable_ranges;
+  const base = resolveBase(input.base);
+
+  // v1.8: the trial loop and the per-month percentile columns are now the
+  // shared runTrialSweep / cashPercentileColumns helpers (also used by
+  // cashPercentiles). The rng consumption order (cac first, then churn per
+  // trial) is unchanged, so seeded outputs stay bit-identical to v1.7.
+  const { trajectories, insolventTrials } = runTrialSweep(trials, () => {
+    const cac = cacRange[0] + rng() * (cacRange[1] - cacRange[0]);
+    const churn = churnRange[0] + rng() * (churnRange[1] - churnRange[0]);
+    return sampleSimulation(input, cac, churn);
+  });
+
+  const months = base.months;
+  const { p10, p50, p90 } = cashPercentileColumns(trajectories, months);
 
   // Tornado: deterministic 3-point sweep per variable (low/mid/high) with the
   // other variable held at its midpoint; outcome = final-month cash balance.
@@ -399,6 +441,101 @@ export function sensitivityAnalysis(
     insolvency_risk_pct: (insolventTrials / trials) * 100,
     percentiles: { p10, p50, p90 },
     tornado
+  };
+}
+
+// ---------------------------------------------------------------------------
+// cashPercentiles (v1.8 — bm-req-cash-percentiles)
+// ---------------------------------------------------------------------------
+
+/** { low, high } sampling bounds for one cash variable (same shape as the
+ *  tool schema's variable_ranges entries). */
+export interface CashRange {
+  low: number;
+  high: number;
+}
+
+export interface CashVariableRanges {
+  cac?: CashRange;
+  arpu?: CashRange;
+  churn?: CashRange;
+  opex?: CashRange;
+}
+
+export interface CashPercentilesParams {
+  cac: number;
+  arpu: number;
+  monthly_churn_rate: number;
+  fixed_opex_monthly: number;
+  starting_cash: number;
+  /** Projection horizon; defaults to 36 months (schema default 36). */
+  months?: number;
+  monthly_expansion_rate?: number;
+  monthly_contraction_rate?: number;
+  /** Parameters WITH a range are uniformly sampled per trial; parameters
+   *  WITHOUT one stay fixed at the explicit baseline value. */
+  variable_ranges?: CashVariableRanges;
+  trials?: number;
+}
+
+export interface CashPercentilesResult {
+  trials: number;
+  insolvency_risk_pct: number;
+  /** Per-month cash percentiles across trials (month 1 … months); each array
+   *  has exactly `months` entries. */
+  percentiles: { p10: number[]; p50: number[]; p90: number[] };
+}
+
+/**
+ * v1.8 (bm-req-cash-percentiles): Monte Carlo cash percentiles. Pure explicit
+ * params (design §5-7) — no session. Parameters with a variable_ranges entry
+ * are sampled uniformly in [low, high] per trial from the shared mulberry32
+ * stream (fixed sampling order cac → arpu → churn → opex); parameters without
+ * one stay fixed at the explicit baseline value. Each trial runs one
+ * runSimulation (same rolling projection as bm_simulation_run), then the
+ * per-month cash_balance columns are reduced to p10/p50/p90 with the existing
+ * linear-interpolation percentile(). Insolvency mirrors sensitivityAnalysis:
+ * any month with cash_balance < 0. Omitted seed = time-seeded (same
+ * production behavior as sensitivityAnalysis).
+ */
+export function cashPercentiles(
+  input: CashPercentilesParams,
+  seed?: number
+): CashPercentilesResult {
+  const trials = input.trials ?? DEFAULT_TRIALS;
+  const months = input.months ?? DEFAULT_MONTHS;
+  const rng = mulberry32(seed ?? Math.floor(Date.now() % 4294967296));
+  const ranges = input.variable_ranges ?? {};
+
+  const { trajectories, insolventTrials } = runTrialSweep(trials, () => {
+    const cac = ranges.cac
+      ? ranges.cac.low + rng() * (ranges.cac.high - ranges.cac.low)
+      : input.cac;
+    const arpu = ranges.arpu
+      ? ranges.arpu.low + rng() * (ranges.arpu.high - ranges.arpu.low)
+      : input.arpu;
+    const churn = ranges.churn
+      ? ranges.churn.low + rng() * (ranges.churn.high - ranges.churn.low)
+      : input.monthly_churn_rate;
+    const opex = ranges.opex
+      ? ranges.opex.low + rng() * (ranges.opex.high - ranges.opex.low)
+      : input.fixed_opex_monthly;
+    return runSimulation({
+      cac,
+      arpu,
+      monthly_churn_rate: churn,
+      fixed_opex_monthly: opex,
+      starting_cash: input.starting_cash,
+      months,
+      monthly_expansion_rate: input.monthly_expansion_rate,
+      monthly_contraction_rate: input.monthly_contraction_rate
+    });
+  });
+
+  return {
+    trials,
+    insolvency_risk_pct: (insolventTrials / trials) * 100,
+    percentiles: cashPercentileColumns(trajectories, months)
   };
 }
 

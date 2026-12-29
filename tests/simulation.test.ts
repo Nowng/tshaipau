@@ -789,3 +789,72 @@ describe("runSimulation NRR clamp + golden (v1.8, M1/M4)", () => {
     await server.close();
   });
 });
+
+// v1.8 T5 (bm-req-tool-sensitivity): sensitivityInput 曝露 optional seed/base
+// ——handler pass-through 到引擎；不給 seed/base 時行為恆等（時間種子、
+// 引擎預設 base）。既有 sensitivity 測試群一條未動。
+describe("sensitivity seed/base exposure (v1.8 — bm-req-tool-sensitivity)", () => {
+  const SENS_ARGS = {
+    variable_ranges: { cac: [100, 500], churn: [0.01, 0.3] },
+    trials: 50
+  };
+
+  it("passes seed through: same seed → identical output, different seed → different output", async () => {
+    const { client, server } = await connectSimulationClient();
+    const call = async (seed: number) => {
+      const result = await client.callTool({
+        name: "bm_sensitivity_analysis",
+        arguments: { ...SENS_ARGS, seed }
+      });
+      return result.structuredContent as Record<string, unknown>;
+    };
+    const a = await call(42);
+    const b = await call(42);
+    const c = await call(43);
+    expect(a.percentiles).toEqual(b.percentiles);
+    expect(a.percentiles).not.toEqual(c.percentiles);
+    await client.close();
+    await server.close();
+  });
+
+  it("passes base override through to the engine", async () => {
+    // Mirror of the engine-level launch-cohort test: arpu 1 vs opex 50k and
+    // starting cash 10k → every trial goes cash-negative → risk 100.
+    const { client, server } = await connectSimulationClient();
+    const result = await client.callTool({
+      name: "bm_sensitivity_analysis",
+      arguments: {
+        variable_ranges: { cac: [100, 1_000], churn: [0.1, 0.5] },
+        trials: 50,
+        seed: 3,
+        base: {
+          arpu: 1,
+          fixed_opex_monthly: 50_000,
+          starting_cash: 10_000,
+          months: 12
+        }
+      }
+    });
+    const sc = result.structuredContent as Record<string, unknown>;
+    expect(sc.insolvency_risk_pct).toBe(100);
+    await client.close();
+    await server.close();
+  });
+
+  it("omitting seed/base keeps the legacy behavior (time-seeded, engine-default base)", async () => {
+    const { client, server } = await connectSimulationClient();
+    const result = await client.callTool({
+      name: "bm_sensitivity_analysis",
+      arguments: SENS_ARGS
+    });
+    const sc = result.structuredContent as Record<string, unknown>;
+    // Result shape unchanged (back-compat): the four v1.7 keys all present.
+    expect(Object.keys(sc).sort()).toEqual(
+      ["status", "trials", "insolvency_risk_pct", "percentiles", "tornado"].sort()
+    );
+    expect(sc.insolvency_risk_pct).toBeGreaterThanOrEqual(0);
+    expect(sc.insolvency_risk_pct).toBeLessThanOrEqual(100);
+    await client.close();
+    await server.close();
+  });
+});
