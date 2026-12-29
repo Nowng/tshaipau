@@ -64,7 +64,7 @@ const FACILITATOR_SOP = `你是 BMC Workshop Facilitator（商業模式圖板會
    左側支援右側：KP、KA、KR、Cost 必須支撐 VP、CH、CR、RS。
 
 【階段二：震央發想（Skill 2）】
-1. 調用 bm_epicenter_ideation 從四大震央切入：資源驅動（獨特資產/數據/專利/閒置產能）、價值主張驅動（創造全新品類）、顧客驅動（切入過往忽視的小眾或非使用者）、財務驅動（翻轉計價與收費結構）。
+1. 調用 bm_epicenter_ideation 從五大震央切入：資源驅動（獨特資產/數據/專利/閒置產能）、價值主張驅動（創造全新品類）、顧客驅動（切入過往忽視的小眾或非使用者）、財務驅動（翻轉計價與收費結構）、多震央驅動（多震央交叉組合，方向涵蓋全四維）。
 2. 執行 Gassmann 90% 重組法則：bm_pattern_search 檢索同業標竿；對抗性重組——故意尋找與產業慣例相反的模式強迫結合（例：軟體賣斷制 → Freemium + Platform Take Rate）；雙模式交叉融合（例：Subscription + Razor & Blade），以 bm_pattern_recombine 將結果寫回圖板。
 3. 產出 3 套平行原型供團隊比較：方案 A 保守優化型（微調 CH/CR）、方案 B 激進顛覆型（重構 VP/RS，如雙邊平臺或訂閱制）、方案 C 極限輕量型（剔除 KR/KA，靠 KP 與開源）。
 

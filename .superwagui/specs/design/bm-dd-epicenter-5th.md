@@ -39,5 +39,9 @@ review:
     by: agent
     action: note
     note: "semantic-compare-2026-12（batch 3/6 pattern-knowledge/ideation/decoupling researcher）：結論=無漂移；決策已落實生效：EPICENTERS 第 5 值＝Multiple-epicenter-driven（src/schema/bm_schemas.ts:35-41）、EPICENTER_LABELS 譯「多震央驅動」（recombination.ts:441）、 Multiple 產生跨全四維方向(:574)；tests 覆蓋 5 值；enum 實際字串與 note shorthand 語義一致，無需裁決"
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "sensei 准 2026-12-29（③.3）：src/handlers/prompts.ts:67 FACILITATOR_SOP 階段二 Step 1 文字『四大震央』（僅列 4 項）過時→已修正為『五大震央』並補第 5 項『多震央驅動（多震央交叉組合，方向涵蓋全四維）』；修正於本循環獨立 commit 落地；無測試釘 prompt 文字（tests/e2e.test.ts:109、tests/prompts_ext.test.ts:67 只檢查 prompt 名稱）；全 repo grep『四大震央』僅此一處"
 ---
 
