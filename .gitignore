@@ -1,3 +1,5 @@
 node_modules/
 dist/
 facts/
+.superwagui/facts.json
+.superwagui/.scan-cache.json

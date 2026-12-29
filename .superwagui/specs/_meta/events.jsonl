@@ -1,0 +1,12 @@
+{"at":"2026-12-29T04:29:23.585Z","specId":"req.migration.store-relocation","action":"create","by":"agent","note":"bound from approved design docs/superwagui/specs/2026-12-29-superwagui-spec-migration-design.md"}
+{"at":"2026-12-29T04:29:23.590Z","specId":"req.migration.verification-green","action":"create","by":"agent","note":"bound from approved design docs/superwagui/specs/2026-12-29-superwagui-spec-migration-design.md"}
+{"at":"2026-12-29T04:29:23.594Z","specId":"req.migration.no-gate-override","action":"create","by":"agent","note":"bound from approved design docs/superwagui/specs/2026-12-29-superwagui-spec-migration-design.md"}
+{"at":"2026-12-29T04:29:23.599Z","specId":"req.migration.artifact-archival","action":"create","by":"agent","note":"bound from approved design docs/superwagui/specs/2026-12-29-superwagui-spec-migration-design.md"}
+{"at":"2026-12-29T04:29:23.603Z","specId":"req.migration.peripheral-docs","action":"create","by":"agent","note":"bound from approved design docs/superwagui/specs/2026-12-29-superwagui-spec-migration-design.md"}
+{"at":"2026-12-29T04:29:23.608Z","specId":"req.migration.pipeline-done","action":"create","by":"agent","note":"bound from approved design docs/superwagui/specs/2026-12-29-superwagui-spec-migration-design.md"}
+{"at":"2026-12-29T04:29:23.610Z","specId":"req.migration.semantic-comparison","action":"create","by":"agent","note":"bound from approved design docs/superwagui/specs/2026-12-29-superwagui-spec-migration-design.md"}
+{"at":"2026-12-29T04:29:40.175Z","specId":"req.migration.store-relocation","action":"link","by":"agent"}
+{"at":"2026-12-29T04:29:40.182Z","specId":"req.migration.store-relocation","action":"link","by":"agent"}
+{"at":"2026-12-29T04:29:40.185Z","specId":"req.migration.verification-green","action":"link","by":"agent"}
+{"at":"2026-12-29T04:29:40.189Z","specId":"req.migration.no-gate-override","action":"link","by":"agent"}
+{"at":"2026-12-29T04:29:40.193Z","specId":"req.migration.peripheral-docs","action":"link","by":"agent"}

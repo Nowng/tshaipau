@@ -1,0 +1,130 @@
+{
+  "state": "IMPLEMENTING",
+  "ctx": {
+    "designApproved": true,
+    "specIds": [
+      "req.migration.store-relocation",
+      "req.migration.verification-green",
+      "req.migration.no-gate-override",
+      "req.migration.artifact-archival",
+      "req.migration.peripheral-docs",
+      "req.migration.pipeline-done",
+      "req.migration.semantic-comparison"
+    ],
+    "tasks": [
+      {
+        "task_id": "T1",
+        "title": "Phase 0 歸檔：stress/demo 產物移入 archive/（tracked 檔用 git mv、untracked 用 mv，不刪除任何內容）；.superwagui/facts.json 與 session.json 留原位",
+        "files": [
+          "archive/superwagui-stress-trial-2026-12/",
+          "archive/superpowers-sdd-2026-12/",
+          ".superwagui/specs/specs/",
+          ".superwagui/stress-candidates.json",
+          ".superwagui/replacement-04.md",
+          ".superwagui/plan.json",
+          ".superpowers/sdd/",
+          "specs/_meta/"
+        ],
+        "spec_ids": [
+          "req.migration.artifact-archival"
+        ],
+        "verification": "test -d archive/superwagui-stress-trial-2026-12 && test -d archive/superpowers-sdd-2026-12 && test ! -e .superwagui/specs/specs && test ! -e specs/_meta && test -e .superwagui/facts.json && test -e .superwagui/session.json && test \"$(ls specs/requirements | wc -l)\" -eq 32"
+      },
+      {
+        "task_id": "T2",
+        "title": "Phase 1 store 遷移：git mv 40 份舊規格（32 requirements 含 4 constraint／5 design／3 impl，依 TYPE_DIRS 映射）至 .superwagui/specs/{requirements,design,impl}/，移除舊 specs/ 空殼；.gitignore 加 .superwagui/facts.json 與 .superwagui/.scan-cache.json；於 migration/superwagui-spec-store 分支（主工作區、不開 worktree——.superwagui/ 為 untracked，worktree 看不見）commit store 基線：含 7 份 req.migration.*、session.json、歸檔產物；README 工作區改動不觸碰",
+        "files": [
+          "specs/requirements/",
+          "specs/design/",
+          "specs/impl/",
+          ".superwagui/specs/requirements/",
+          ".superwagui/specs/design/",
+          ".superwagui/specs/impl/",
+          ".gitignore",
+          ".superwagui/session.json"
+        ],
+        "spec_ids": [
+          "req.migration.store-relocation"
+        ],
+        "verification": "test ! -d specs && test \"$(find .superwagui/specs/requirements .superwagui/specs/design .superwagui/specs/impl -name '*.md' | wc -l)\" -eq 47 && node /mnt/md0/raid0_home/sensei/.pi/agent/git/github.com/Nowng/superwagui/bin/spwg.mjs doctor"
+      },
+      {
+        "task_id": "T3",
+        "title": "Phase 3 外圍文件（依設計決定：先於 Phase 2 基線 verify 執行）：git mv docs/superpowers/{specs,plans} → docs/superwagui/{specs,plans}；改寫 README spec-sync 段（wg_* → spwg 指令 status/advance/seed/review/verify/coverage、新 store 路徑、docs/superwagui/ 路徑；commit 連同使用者既有標題/圖示改動一併提交並於 commit message 註明）；立即機械 re-cite 6 份規格共 12 條 docs 路徑 sources（path 更新＋digest 重算＋review entry「v1.2 遷移 re-cite」）；grep 使用手冊與 skills/ 確認無 wg_* 殘留（設計文檔自身的 wg_* 提及為遷移記錄，屬例外）",
+        "files": [
+          "docs/superpowers/",
+          "docs/superwagui/",
+          "README.md",
+          ".superwagui/specs/requirements/bm-req-v11-canvas-svg.md",
+          ".superwagui/specs/requirements/bm-req-v11-html-report.md",
+          ".superwagui/specs/requirements/bm-req-v11-batch-update.md",
+          ".superwagui/specs/requirements/bm-req-v11-fundraising.md",
+          ".superwagui/specs/requirements/bm-req-v11-packaging.md",
+          ".superwagui/specs/requirements/bm-req-v11-docs.md"
+        ],
+        "spec_ids": [
+          "req.migration.peripheral-docs",
+          "req.migration.semantic-comparison"
+        ],
+        "verification": "test ! -d docs/superpowers && test -d docs/superwagui/specs && test -d docs/superwagui/plans && ! grep -n 'wg_' README.md && ! grep -rn 'path: docs/superpowers' .superwagui/specs/"
+      },
+      {
+        "task_id": "T4",
+        "title": "Phase 2 基線：spwg scan 重掃 facts → spwg verify --test-cmd 'npm test'；收集 citation 失敗（digest_mismatch/line_range/missing_file）與 drift 清單；機械性失敗全數修正（重新定位現行位置、更新 sources path/startLine/endLine/digest、附 review entry）；設計實測基線應全綠（sources 零代碼引用、digest 全吻合），任何失敗即場修正",
+        "files": [
+          ".superwagui/facts.json",
+          ".superwagui/specs/"
+        ],
+        "spec_ids": [
+          "req.migration.semantic-comparison"
+        ],
+        "verification": "node /mnt/md0/raid0_home/sensei/.pi/agent/git/github.com/Nowng/superwagui/bin/spwg.mjs verify --test-cmd 'npm test'"
+      },
+      {
+        "task_id": "T5",
+        "title": "Phase 2 逐項語意比對：40 份舊規格逐份對照 v1.2 現行代碼／測試（按 domain 分批），每份附 review entry（標記 'semantic-compare-2026-12'，註記比對日期、執行者與結論：無漂移／措辭更新／漂移待拍板）；語意漂移項逐 domain 批次回報 sensei 拍板（措辭更新／supersede／reject 依 Q2=(iii)：status 不動、rejection 理由記入 review entry）；拍板結果套用後重跑 verify 確認綠",
+        "files": [
+          ".superwagui/specs/requirements/",
+          ".superwagui/specs/design/",
+          ".superwagui/specs/impl/",
+          "src/",
+          "tests/"
+        ],
+        "spec_ids": [
+          "req.migration.semantic-comparison"
+        ],
+        "verification": "test \"$(grep -rl 'semantic-compare-2026-12' .superwagui/specs/requirements .superwagui/specs/design .superwagui/specs/impl --include='*.md' | wc -l)\" -eq 40 && node /mnt/md0/raid0_home/sensei/.pi/agent/git/github.com/Nowng/superwagui/bin/spwg.mjs verify --test-cmd 'npm test'"
+      },
+      {
+        "task_id": "T6",
+        "title": "最終驗證全綠：spwg verify --test-cmd 'npm test' exit 0（tests＋citations＋drift）；含 T5 拍板產物（supersede 新规格、措辭更新）在內的最終狀態確認；全程未記錄任何 gate override（AC3，過程約束——不執行 spwg override）",
+        "files": [
+          ".superwagui/specs/",
+          ".superwagui/facts.json"
+        ],
+        "spec_ids": [
+          "req.migration.verification-green",
+          "req.migration.no-gate-override"
+        ],
+        "verification": "node /mnt/md0/raid0_home/sensei/.pi/agent/git/github.com/Nowng/superwagui/bin/spwg.mjs verify --test-cmd 'npm test'"
+      },
+      {
+        "task_id": "T7",
+        "title": "pipeline 收尾：7 份 req.migration.* 補設計文檔 citation 後 review confirm → VERIFYING（verify 綠）→ REVIEWING（migration diff code review、record review）→ FINISHING（分支收尾）→ advance DONE；向 sensei 逐項確認 AC1–AC7 結果",
+        "files": [
+          ".superwagui/session.json",
+          ".superwagui/specs/requirements/"
+        ],
+        "spec_ids": [
+          "req.migration.pipeline-done",
+          "req.migration.no-gate-override"
+        ],
+        "verification": "node /mnt/md0/raid0_home/sensei/.pi/agent/git/github.com/Nowng/superwagui/bin/spwg.mjs status 2>&1 | grep -q DONE"
+      }
+    ],
+    "overrides": [],
+    "testsPassed": true,
+    "citationsPassed": true,
+    "driftPassed": true
+  }
+}
