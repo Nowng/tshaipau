@@ -15,9 +15,9 @@ sources:
     digest: sha256:f340a7da970c37bc67f3a6531132f07945c67ad2c74c57bc3cb45eec65490323
     certainty: static
   - path: README.md
-    startLine: 322
-    endLine: 323
-    digest: sha256:713003e7e446a7f5e3372c7cf73e0d15b35ca9d1dc19b06530e637e353ab5ee2
+    startLine: 323
+    endLine: 325
+    digest: sha256:e7af6d2a87b91785a3976d3219e8764561f9ae9047554f32a211c6abb9a80c06
     certainty: static
   - path: docs/superwagui/specs/2026-12-29-v1.6.1-finalize-guard-design.md
     startLine: 37
@@ -25,9 +25,9 @@ sources:
     digest: sha256:224f4f64ab9971e2f3fe1153da0b0e82b6c90bef799778a10c7eb6afb554792f
     certainty: static
   - path: src/handlers/tools.ts
-    startLine: 744
-    endLine: 814
-    digest: sha256:8ebbe1159dc5b038f61615da271dbaea2a402dca19c08128ed791ff8f4ae3cf4
+    startLine: 777
+    endLine: 845
+    digest: sha256:a33c911b5fc1a3009c43396f640ff3a6165652dac72fab63043b50269e83ff5a
     certainty: static
   - path: src/engine/report_html.ts
     startLine: 177
@@ -42,6 +42,36 @@ review:
   - at: 2026-12-29
     by: agent
     action: transition
+  - at: 2026-12-29
+    by: agent
+    action: create
+  - at: 2026-12-29
+    by: agent
+    action: transition
+  - at: 2026-12-29
+    by: agent
+    action: edit
+    note: "re-cite after T2/T3 implementation line shifts: README 322-323→323-325
+      (troubleshooting table +1 row pushed the carryover note down; citation now
+      spans the full idempotency note); src/handlers/tools.ts 744-814→763-845
+      (report section boundaries: finalize doc line → end of
+      registerReportTools; content now includes the v1.6.1 idempotent guard and
+      cause-split docs)."
+  - at: 2026-12-29
+    by: agent
+    action: edit
+    note: "re-cite: README 323-325 + tools.ts 763-845 (post-T2/T3 line shifts)"
+  - at: 2026-12-29
+    by: agent
+    action: edit
+    note: "align tools.ts citation to the fact-indexed registerReportTools range
+      777-845: the drift backend matches citations against scan facts
+      (function-level ranges); the doc-comment prefix 763-776 is not
+      fact-indexed, so citing 763-845 could never match a fact range."
+  - at: 2026-12-29
+    by: agent
+    action: edit
+    note: re-cite tools.ts 777-845 (fact-indexed function range)
 ---
 
 When bm_report_finalize is called again on an already finalized report, the system shall return the original finalized_at timestamp together with an already_finalized: true flag, and shall not re-stamp finalized_at.

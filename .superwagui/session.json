@@ -54,6 +54,9 @@
         "verification": "版號断言 1.6.1；bundle smoke（packaging 測試）；README 无未protect残述；spwg verify（citations＋drift）绿"
       }
     ],
-    "overrides": []
+    "overrides": [],
+    "testsPassed": true,
+    "citationsPassed": true,
+    "driftPassed": true
   }
 }
