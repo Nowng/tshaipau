@@ -1,0 +1,38 @@
+[
+  {
+    "task_id": "T1",
+    "title": "Wire engine core",
+    "files": [
+      "src/engine/index.ts"
+    ],
+    "spec_ids": [
+      "req.stress.05",
+      "req.stress.06"
+    ],
+    "verification": "vitest run"
+  },
+  {
+    "task_id": "T2",
+    "title": "Harden composite stress",
+    "files": [
+      "src/engine/composite_stress.ts"
+    ],
+    "spec_ids": [
+      "req.stress.07",
+      "req.stress.08"
+    ],
+    "verification": "vitest run"
+  },
+  {
+    "task_id": "T3",
+    "title": "Polish handlers",
+    "files": [
+      "src/handlers/index.ts"
+    ],
+    "spec_ids": [
+      "req.stress.09",
+      "req.stress.10"
+    ],
+    "verification": "vitest run"
+  }
+]

@@ -1,0 +1,282 @@
+[
+  {
+    "id": "req.stress.01",
+    "type": "requirement",
+    "ears": "ubiquitous",
+    "statement": "The system shall always enforce arrow_function@112 consistently across all invocations.",
+    "sources": [
+      {
+        "path": "scripts/parse-gassmann55.mjs",
+        "startLine": 112,
+        "endLine": 112,
+        "digest": "sha256:6af63d5c3fd566fe6c6d1ac9d50c370b008dd166cf8d5b6b5c166414c2155949"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.02",
+    "type": "requirement",
+    "ears": "event",
+    "statement": "When stripCitations is invoked, the system shall perform its defined behavior exactly once.",
+    "sources": [
+      {
+        "path": "scripts/parse-gassmann55.mjs",
+        "startLine": 115,
+        "endLine": 120,
+        "digest": "sha256:c93a19895b4cd9dfc302591ba592d9b9b2a03a259477be9712459433b628fc42"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.03",
+    "type": "requirement",
+    "ears": "state",
+    "statement": "While arrow_function@134 is active, the system shall preserve its invariants.",
+    "sources": [
+      {
+        "path": "src/engine/composite_stress.ts",
+        "startLine": 134,
+        "endLine": 134,
+        "digest": "sha256:7f451fe2ba2eb034921fe5df9a185c81df3367ffadd3bc3bba5b8f7c591bc8eb"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.04",
+    "type": "requirement",
+    "ears": "unwanted",
+    "statement": "If arrow_function@135 fails, the system shall report the error and remain stable.",
+    "sources": [
+      {
+        "path": "src/engine/composite_stress.ts",
+        "startLine": 135,
+        "endLine": 135,
+        "digest": "sha256:17e660d1e736db39d3631b1824cfead855a7d8f50404d708da713598c694bf67"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.05",
+    "type": "requirement",
+    "ears": "optional",
+    "statement": "Where unitEconomics is enabled, the system shall apply its optional behavior.",
+    "sources": [
+      {
+        "path": "src/engine/monte_carlo.ts",
+        "startLine": 110,
+        "endLine": 140,
+        "digest": "sha256:007f48e88a440081c15bbf7f873b5d7be959abaf2075843b4af657b1723b284c"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.06",
+    "type": "requirement",
+    "ears": "ubiquitous",
+    "statement": "The system shall always enforce runSimulation consistently across all invocations.",
+    "sources": [
+      {
+        "path": "src/engine/monte_carlo.ts",
+        "startLine": 142,
+        "endLine": 214,
+        "digest": "sha256:b8a3aebc30bdf5bf7199c12553c8ad40680b3859e93cf60d1bb0ca89e9e833b0"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.07",
+    "type": "requirement",
+    "ears": "event",
+    "statement": "When resolveBasePatternRefs is invoked, the system shall perform its defined behavior exactly once.",
+    "sources": [
+      {
+        "path": "src/engine/recombination.ts",
+        "startLine": 134,
+        "endLine": 164,
+        "digest": "sha256:63ba98b1b3b09c4ea7e519cdec6a0fe007ac09b52db02b9474e4d01fc5130ce8"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.08",
+    "type": "requirement",
+    "ears": "state",
+    "statement": "While arrow_function@139 is active, the system shall preserve its invariants.",
+    "sources": [
+      {
+        "path": "src/engine/recombination.ts",
+        "startLine": 139,
+        "endLine": 163,
+        "digest": "sha256:5efe41cce2967cd64153697bc4f6e05b1a1b7bc6fb420673df8d0cef246b001e"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.09",
+    "type": "requirement",
+    "ears": "unwanted",
+    "statement": "If createSession fails, the system shall report the error and remain stable.",
+    "sources": [
+      {
+        "path": "src/engine/session.ts",
+        "startLine": 60,
+        "endLine": 64,
+        "digest": "sha256:67c726fdd460e9dee512fd2b26e498f4d1abf0882f6f59a09b3d4d1ae4a9a3e2"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.10",
+    "type": "requirement",
+    "ears": "optional",
+    "statement": "Where getSession is enabled, the system shall apply its optional behavior.",
+    "sources": [
+      {
+        "path": "src/engine/session.ts",
+        "startLine": 66,
+        "endLine": 68,
+        "digest": "sha256:717ea1f273ac06782e81d1a02bf2b468df0b7cf0f809bec81c280c832eddd505"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.11",
+    "type": "requirement",
+    "ears": "ubiquitous",
+    "statement": "The system shall always enforce patIdNumber consistently across all invocations.",
+    "sources": [
+      {
+        "path": "src/handlers/prompts.ts",
+        "startLine": 25,
+        "endLine": 27,
+        "digest": "sha256:aa1cd0869d4a1960fdf80fe4cbbe9a805491c4b83d126f8c42a5d6a24e90f496"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.12",
+    "type": "requirement",
+    "ears": "event",
+    "statement": "When renderPatternBrowse is invoked, the system shall perform its defined behavior exactly once.",
+    "sources": [
+      {
+        "path": "src/handlers/prompts.ts",
+        "startLine": 36,
+        "endLine": 53,
+        "digest": "sha256:7ad7f25476dddcf3b254e3e65899726d571ba411b9fb5f7178a4150135d6a273"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.13",
+    "type": "requirement",
+    "ears": "state",
+    "statement": "While arrow_function@118 is active, the system shall preserve its invariants.",
+    "sources": [
+      {
+        "path": "src/schema/bm_schemas.ts",
+        "startLine": 118,
+        "endLine": 142,
+        "digest": "sha256:bc8cb8bf1793357666cbca3621faca165b83b305cb1ea51e8641c3e2d21bc2b7"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.14",
+    "type": "requirement",
+    "ears": "unwanted",
+    "statement": "If arrow_function@276 fails, the system shall report the error and remain stable.",
+    "sources": [
+      {
+        "path": "src/schema/bm_schemas.ts",
+        "startLine": 276,
+        "endLine": 276,
+        "digest": "sha256:b0bcbf37dcafb196e8ce5d3768c780b7249d896af01d54696a20632c08dc4f95"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.15",
+    "type": "requirement",
+    "ears": "optional",
+    "statement": "Where newCanvas is enabled, the system shall apply its optional behavior.",
+    "sources": [
+      {
+        "path": "tests/canvas.test.ts",
+        "startLine": 15,
+        "endLine": 25,
+        "digest": "sha256:6f62ed37b3c8e7dfb0bdb6ef67db16e65ba09bcff5975ada0977eb2e6ea9bc3f"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.16",
+    "type": "requirement",
+    "ears": "ubiquitous",
+    "statement": "The system shall always enforce expectToolError consistently across all invocations.",
+    "sources": [
+      {
+        "path": "tests/canvas.test.ts",
+        "startLine": 27,
+        "endLine": 37,
+        "digest": "sha256:3d87954e860177e05200aad2c5ca0c41d94aca7c9b811ec5d0f8a20974559b53"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.17",
+    "type": "requirement",
+    "ears": "event",
+    "statement": "When connectE2eClient is invoked, the system shall perform its defined behavior exactly once.",
+    "sources": [
+      {
+        "path": "tests/e2e.test.ts",
+        "startLine": 72,
+        "endLine": 92,
+        "digest": "sha256:b9a6d8cabcd53b14a49fc90eba41398cea868a410a7b0f3351bae48b38b1ee93"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.18",
+    "type": "requirement",
+    "ears": "state",
+    "statement": "While arrow_function@94 is active, the system shall preserve its invariants.",
+    "sources": [
+      {
+        "path": "tests/e2e.test.ts",
+        "startLine": 94,
+        "endLine": 258,
+        "digest": "sha256:339ea0649913cbdf263f754b495fc75977562ccd34fb5b18527c035e8d353267"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.19",
+    "type": "requirement",
+    "ears": "unwanted",
+    "statement": "If makeCanvas fails, the system shall report the error and remain stable.",
+    "sources": [
+      {
+        "path": "tests/hypothesis.test.ts",
+        "startLine": 24,
+        "endLine": 38,
+        "digest": "sha256:14c0179edbbea04b106a04939c7f2951de29e6ae716dad498a40e47c5fdfed59"
+      }
+    ]
+  },
+  {
+    "id": "req.stress.20",
+    "type": "requirement",
+    "ears": "optional",
+    "statement": "Where arrow_function@27 is enabled, the system shall apply its optional behavior.",
+    "sources": [
+      {
+        "path": "tests/hypothesis.test.ts",
+        "startLine": 27,
+        "endLine": 30,
+        "digest": "sha256:dab6a3c69414cce44325172a2dbfb9f9ea1e54a6d535a23dc2ae865883d47fb3"
+      }
+    ]
+  }
+]

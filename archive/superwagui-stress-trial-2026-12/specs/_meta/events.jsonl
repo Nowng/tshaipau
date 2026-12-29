@@ -1,0 +1,47 @@
+{"at":"2026-12-27T09:00:22.178Z","specId":"(store)","action":"source_root_set","by":"open","note":"sourceRoot -> /mnt/md0/raid0_home/sensei/works/tshaipau"}
+{"at":"2026-12-27T09:00:22.183Z","specId":"req.stress.01","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.185Z","specId":"req.stress.02","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.186Z","specId":"req.stress.03","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.186Z","specId":"req.stress.04","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.187Z","specId":"req.stress.05","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.187Z","specId":"req.stress.06","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.187Z","specId":"req.stress.07","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.188Z","specId":"req.stress.08","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.188Z","specId":"req.stress.09","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.189Z","specId":"req.stress.10","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.190Z","specId":"req.stress.11","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.190Z","specId":"req.stress.12","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.191Z","specId":"req.stress.13","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.191Z","specId":"req.stress.14","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.191Z","specId":"req.stress.15","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.192Z","specId":"req.stress.16","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.192Z","specId":"req.stress.17","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.192Z","specId":"req.stress.18","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.192Z","specId":"req.stress.19","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:22.193Z","specId":"req.stress.20","action":"create","by":"stress"}
+{"at":"2026-12-27T09:00:36.470Z","specId":"req.stress.01","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:36.644Z","specId":"req.stress.02","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:36.796Z","specId":"req.stress.03","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:36.930Z","specId":"req.stress.04","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:37.053Z","specId":"req.stress.05","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:37.175Z","specId":"req.stress.06","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:37.300Z","specId":"req.stress.07","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:37.421Z","specId":"req.stress.08","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:37.538Z","specId":"req.stress.09","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:37.658Z","specId":"req.stress.10","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:37.783Z","specId":"req.stress.11","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:37.904Z","specId":"req.stress.12","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:38.025Z","specId":"req.stress.13","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:38.146Z","specId":"req.stress.14","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:38.272Z","specId":"req.stress.15","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:38.395Z","specId":"req.stress.16","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:38.514Z","specId":"req.stress.17","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:38.635Z","specId":"req.stress.18","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:38.756Z","specId":"req.stress.19","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:38.880Z","specId":"req.stress.20","action":"transition","by":"stress","from":"under_review","to":"confirmed"}
+{"at":"2026-12-27T09:00:39.009Z","specId":"req.stress.01","action":"transition","by":"stress","note":"stress: reversing earlier decision","from":"confirmed","to":"under_review"}
+{"at":"2026-12-27T09:00:39.139Z","specId":"req.stress.02","action":"transition","by":"stress","note":"stress: reversing earlier decision","from":"confirmed","to":"under_review"}
+{"at":"2026-12-27T09:00:39.268Z","specId":"req.stress.03","action":"transition","by":"stress","note":"stress: reversing earlier decision","from":"confirmed","to":"under_review"}
+{"at":"2026-12-27T09:01:05.654Z","specId":"req.stress.04r","action":"create","by":"stress"}
+{"at":"2026-12-27T09:01:05.655Z","specId":"req.stress.04","action":"link","by":"agent"}
+{"at":"2026-12-27T09:01:05.657Z","specId":"req.stress.04","action":"transition","by":"stress","note":"stress: replaced by revised requirement","from":"confirmed","to":"superseded"}
