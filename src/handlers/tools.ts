@@ -102,6 +102,35 @@ import {
   type BLOCK_KEY
 } from "../schema/bm_schemas.js";
 
+/**
+ * Shared session gate (v1.6.1, bm-req-error-message-semantics): the error
+ * code stays 4003 (v1.1 policy — no new codes), but the message is split by
+ * cause so callers can branch on it:
+ *   handle not in store  → Session_Not_Found
+ *   TTL expired (> 24h)  → Session_Expired
+ *   canvas === null      → Session_No_Canvas — only checked when
+ *                          requireCanvas is true; tools that legitimately
+ *                          work without a canvas (e.g. bm_composite_stress_test)
+ *                          pass requireCanvas=false.
+ */
+function requireActiveSession(
+  getSession: (handle: string) => SessionState | null,
+  handle: string,
+  requireCanvas = false
+): SessionState {
+  const session = getSession(handle);
+  if (session === null) {
+    throw new ToolError(4003, "Session_Not_Found");
+  }
+  if (isExpired(session)) {
+    throw new ToolError(4003, "Session_Expired");
+  }
+  if (requireCanvas && session.canvas === null) {
+    throw new ToolError(4003, "Session_No_Canvas");
+  }
+  return session;
+}
+
 /** Minimal deps seam so tests could inject a different session store. */
 export interface CanvasToolDeps {
   getSession: typeof getSession;
@@ -232,29 +261,32 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
     "更新圖板區塊。二選一寫回模式：單筆模式提供 block_name/action/items（ADD / REPLACE_ALL / REMOVE）；批次模式提供 diffs（1–5 筆，每筆 {block_name, action, items}）一次寫入多個區塊。批次模式具原子性：任一筆失敗（含完整性規則 4001）時整個圖板還原為批次前狀態。任何破壞框架庫 §一.2 三條完整性規則的變更會被拒絕（4001）且不修改圖板。",
     updateBlockInput,
     (input) => {
-      const session = deps.getSession(input.session_handle);
-      if (!session || isExpired(session) || session.canvas === null) {
-        // Expired or never-canvas session: 4003 per plan error table.
-        throw new ToolError(4003, "Session_Expired");
+      const session = requireActiveSession(deps.getSession, input.session_handle, true);
+      // The shared gate (requireCanvas=true) already threw Session_No_Canvas;
+      // this re-check only narrows the type for the canvas writes below
+      // (same defensive pattern as bm_canvas_create).
+      const canvas = session.canvas;
+      if (canvas === null) {
+        throw new ToolError(4003, "Session_No_Canvas");
       }
       if (input.diffs !== undefined) {
         // Batch write-back mode (v1.1 Task 1): atomic across all diffs.
-        const blocks = applyBatchDiff(session.canvas, input.diffs);
+        const blocks = applyBatchDiff(canvas, input.diffs);
         deps.touchSession(input.session_handle);
         return toolResult({
           session_handle: input.session_handle,
-          canvas_id: session.canvas.canvas_id,
+          canvas_id: canvas.canvas_id,
           status: "UPDATED",
           blocks
         });
       }
       // Legacy single-block mode — updateBlockInput's schema guarantees all
       // three fields when `diffs` is absent (mutual exclusion enforced there).
-      const items = updateBlock(session.canvas, input.block_name!, input.action!, input.items!);
+      const items = updateBlock(canvas, input.block_name!, input.action!, input.items!);
       deps.touchSession(input.session_handle);
       return toolResult({
         session_handle: input.session_handle,
-        canvas_id: session.canvas.canvas_id,
+        canvas_id: canvas.canvas_id,
         block_name: input.block_name,
         action: input.action,
         status: "UPDATED",
@@ -269,10 +301,13 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
     "為目前圖板建立命名快照（v1.2）：深拷貝目前 9 個區塊內容存入 session，相同 label 再次快照會覆寫舊快照（最新內容蓋過舊的）。輸出 { snapshot_id, snapshot_label, created_at, block_item_counts, status: 'SNAPSHOT_CREATED' }，snapshot_id 形如 snap_＋8 位十六進位。未知 session 或 session 尚無圖板回傳 4003。",
     canvasSnapshotInput,
     (input) => {
-      const session = deps.getSession(input.session_handle);
-      if (!session || isExpired(session) || session.canvas === null) {
-        // Expired or never-canvas session: 4003 per plan error table.
-        throw new ToolError(4003, "Session_Expired");
+      const session = requireActiveSession(deps.getSession, input.session_handle, true);
+      // The shared gate (requireCanvas=true) already threw Session_No_Canvas;
+      // this re-check only narrows the type for the canvas reads below
+      // (same defensive pattern as bm_canvas_create).
+      const canvas = session.canvas;
+      if (canvas === null) {
+        throw new ToolError(4003, "Session_No_Canvas");
       }
       // Deep copy so later canvas mutations never alias the snapshot.
       // structuredClone is used directly instead of canvas_manager's
@@ -281,7 +316,7 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
         snapshot_id: `snap_${randomBytes(4).toString("hex")}`,
         label: input.snapshot_label,
         created_at: new Date().toISOString(),
-        blocks: structuredClone(session.canvas.blocks)
+        blocks: structuredClone(canvas.blocks)
       };
       if (input.description !== undefined) {
         snapshot.description = input.description;
@@ -308,10 +343,13 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
     "以命名快照還原圖板（v1.2）：原子替換 session.canvas.blocks 為快照內容的深拷貝副本並更新 metadata.updated_at；快照保留，可重複回滾。還原後再修改圖板不會汙染快照。未知 snapshot_label 回傳 JSON-RPC 錯誤 4002 Snapshot_NotFound；未知 session 或 session 尚無圖板回傳 4003。輸出 { session_handle, restored_snapshot_label, restored_at, status: 'CANVAS_RESTORED' }。",
     canvasRollbackInput,
     (input) => {
-      const session = deps.getSession(input.session_handle);
-      if (!session || isExpired(session) || session.canvas === null) {
-        // Expired or never-canvas session: 4003 per plan error table.
-        throw new ToolError(4003, "Session_Expired");
+      const session = requireActiveSession(deps.getSession, input.session_handle, true);
+      // The shared gate (requireCanvas=true) already threw Session_No_Canvas;
+      // this re-check only narrows the type for the canvas writes below
+      // (same defensive pattern as bm_canvas_create).
+      const canvas = session.canvas;
+      if (canvas === null) {
+        throw new ToolError(4003, "Session_No_Canvas");
       }
       // getSnapshot guards with Object.hasOwn, so prototype-chain labels
       // ("toString", "constructor", …) resolve to undefined instead of an
@@ -326,8 +364,8 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
       // Atomic replace with a fresh deep copy so the stored snapshot stays
       // pristine for repeated rollbacks.
       const restoredAt = new Date().toISOString();
-      session.canvas.blocks = structuredClone(snapshot.blocks);
-      session.canvas.metadata.updated_at = restoredAt;
+      canvas.blocks = structuredClone(snapshot.blocks);
+      canvas.metadata.updated_at = restoredAt;
       deps.touchSession(input.session_handle);
       return toolResult({
         status: "CANVAS_RESTORED",
@@ -395,7 +433,8 @@ export function registerPatternTools(server: McpServer): void {
  * bm_pattern_recombine, bm_decoupling_analysis, bm_epicenter_ideation.
  *
  * All three require a live session handle; unknown or expired handles
- * surface ToolError(4003, "Session_Expired") via the shared override.
+ * surface ToolError(4003) — message split by cause since v1.6.1
+ * (Session_Not_Found / Session_Expired) — via the shared override.
  * Wired into src/server.ts by Task 9.
  */
 export interface RecombinationToolDeps {
@@ -408,10 +447,7 @@ export function registerRecombinationTools(
   deps: RecombinationToolDeps = { getSession, touchSession }
 ): void {
   function requireSession(handle: string) {
-    const session = deps.getSession(handle);
-    if (!session || isExpired(session)) {
-      throw new ToolError(4003, "Session_Expired");
-    }
+    requireActiveSession(deps.getSession, handle);
   }
 
   registerToolWithJsonRpcErrors(
@@ -484,10 +520,7 @@ export function registerSimulatorTools(
   deps: SimulatorToolDeps = { getSession, touchSession }
 ): void {
   function requireSession(handle: string) {
-    const session = deps.getSession(handle);
-    if (!session || isExpired(session)) {
-      throw new ToolError(4003, "Session_Expired");
-    }
+    requireActiveSession(deps.getSession, handle);
   }
 
   registerToolWithJsonRpcErrors(
@@ -563,10 +596,7 @@ export function registerSimulationTools(
       // Destructuring keeps the cached params free of the transport field.
       const { session_handle, ...params } = input;
       if (session_handle !== undefined) {
-        const session = deps.getSession(session_handle);
-        if (!session || isExpired(session)) {
-          throw new ToolError(4003, "Session_Expired");
-        }
+        const session = requireActiveSession(deps.getSession, session_handle);
         const result = runSimulation(params);
         session.last_simulation_params = params;
         session.last_simulation_result = result;
@@ -597,10 +627,7 @@ export function registerSimulationTools(
     "模擬反饋迴路診斷（Skill 4 第三步）：診斷 A（CAC 回本 ≥ 12 個月）→【通路 CHANNELS】轉向 PLG 產品驅動增長；診斷 B（月流失率 > 8%）→【顧客關係 CUSTOMER_RELATIONSHIPS】導入 Lock-in 鎖入機制；診斷 C（runway < 6 個月）→【關鍵活動 KEY_ACTIVITIES】外包調降固定成本或【收益流 REVENUE_STREAMS】加入前置開辦費；健康時回傳空診斷數組。未知 session 回傳 4003。",
     feedbackLoopInput,
     (input) => {
-      const session = deps.getSession(input.session_handle);
-      if (!session || isExpired(session)) {
-        throw new ToolError(4003, "Session_Expired");
-      }
+      requireActiveSession(deps.getSession, input.session_handle);
       const result = feedbackLoop(input.results);
       deps.touchSession(input.session_handle);
       return toolResult({
@@ -623,8 +650,8 @@ export interface HypothesisToolDeps {
  * bm_hypothesis_matrix, bm_storyboard_narrative.
  *
  * Both tools read the session's canvas, so they are session-gated like the
- * Task 5/6/7 tools: unknown/expired session — or a session that has no canvas
- * yet — raises 4003 "Session_Expired".
+ * Task 5/6/7 tools: raises 4003 with a cause-split message since v1.6.1
+ * (Session_Not_Found / Session_Expired / Session_No_Canvas).
  *
  * Wired into src/server.ts by Task 9.
  */
@@ -633,14 +660,10 @@ export function registerHypothesisTools(
   deps: HypothesisToolDeps = { getSession, touchSession }
 ): void {
   function requireCanvas(handle: string): Canvas {
-    const session = deps.getSession(handle);
-    if (!session || isExpired(session)) {
-      throw new ToolError(4003, "Session_Expired");
-    }
-    if (session.canvas === null) {
-      throw new ToolError(4003, "Session_Expired");
-    }
-    return session.canvas;
+    // requireCanvas=true guarantees a non-null canvas on return: the shared
+    // gate throws Session_No_Canvas otherwise, so the non-null assertion is
+    // unreachable in practice.
+    return requireActiveSession(deps.getSession, handle, true).canvas!;
   }
 
   registerToolWithJsonRpcErrors(
@@ -689,8 +712,8 @@ export interface CanvasRenderToolDeps {
  * Register the canvas render tool (v1.1 Task 3 of the polish plan):
  * bm_canvas_render — renders the session canvas as a nine-block SVG document.
  *
- * Session-gated like the hypothesis pair: unknown/expired session — or a
- * session that has no canvas yet — raises 4003 "Session_Expired".
+ * Session-gated like the hypothesis pair: raises 4003 with a cause-split
+ * message since v1.6.1 (Session_Not_Found / Session_Expired / Session_No_Canvas).
  *
  * Wired into src/server.ts alongside the other register functions.
  */
@@ -699,14 +722,10 @@ export function registerCanvasRenderTools(
   deps: CanvasRenderToolDeps = { getSession, touchSession }
 ): void {
   function requireCanvas(handle: string): Canvas {
-    const session = deps.getSession(handle);
-    if (!session || isExpired(session)) {
-      throw new ToolError(4003, "Session_Expired");
-    }
-    if (session.canvas === null) {
-      throw new ToolError(4003, "Session_Expired");
-    }
-    return session.canvas;
+    // requireCanvas=true guarantees a non-null canvas on return: the shared
+    // gate throws Session_No_Canvas otherwise, so the non-null assertion is
+    // unreachable in practice.
+    return requireActiveSession(deps.getSession, handle, true).canvas!;
   }
 
   registerToolWithJsonRpcErrors(
@@ -743,10 +762,11 @@ export interface ReportToolDeps {
  * report (embedded SVG, inline CSS, 繁中 labels, A4 print-ready);
  * bm_report_finalize — locks the generated report.
  *
- * Session-gated like the canvas render tool: unknown/expired session — or a
- * session that has no canvas yet — raises 4003 "Session_Expired". Logic
- * conflicts raise 4001 "Canvas_Logic_Conflict": generating after the report
- * has been finalized, or finalizing without a prior generate.
+ * Session-gated like the canvas render tool: raises 4003 with a cause-split
+ * message since v1.6.1 (Session_Not_Found / Session_Expired / Session_No_Canvas).
+ * Logic conflicts raise 4001 with split messages since v1.6.1: generating
+ * after the report has been finalized → "Report_Already_Finalized";
+ * finalizing without a prior generate → "Report_Not_Generated".
  *
  * Idempotent re-finalize (v1.6.1, fixes the M1 carryover): finalizing an
  * already-finalized report returns the original finalized_at with
@@ -759,11 +779,7 @@ export function registerReportTools(
   deps: ReportToolDeps = { getSession, touchSession }
 ): void {
   function requireSession(handle: string): SessionState {
-    const session = deps.getSession(handle);
-    if (!session || isExpired(session) || session.canvas === null) {
-      throw new ToolError(4003, "Session_Expired");
-    }
-    return session;
+    return requireActiveSession(deps.getSession, handle, true);
   }
 
   registerToolWithJsonRpcErrors(
@@ -774,7 +790,7 @@ export function registerReportTools(
     (input) => {
       const session = requireSession(input.session_handle);
       if (session.report?.finalized) {
-        throw new ToolError(4001, "Canvas_Logic_Conflict");
+        throw new ToolError(4001, "Report_Already_Finalized");
       }
       const version = (session.report?.version ?? 0) + 1;
       const generatedAt = new Date().toISOString();
@@ -804,7 +820,7 @@ export function registerReportTools(
     (input) => {
       const session = requireSession(input.session_handle);
       if (session.report === undefined) {
-        throw new ToolError(4001, "Canvas_Logic_Conflict");
+        throw new ToolError(4001, "Report_Not_Generated");
       }
       if (session.report.finalized) {
         // Idempotent guard (v1.6.1): re-finalize returns the original
@@ -860,11 +876,9 @@ export function registerCompositeStressTools(
   }
 ): void {
   function requireSession(handle: string): SessionState {
-    const session = deps.getSession(handle);
-    if (!session || isExpired(session)) {
-      throw new ToolError(4003, "Session_Expired");
-    }
-    return session;
+    // No canvas gate: composite stress legitimately runs on canvas-less
+    // sessions (pinned by tests/composite_stress.test.ts).
+    return requireActiveSession(deps.getSession, handle);
   }
 
   registerToolWithJsonRpcErrors(
@@ -975,10 +989,7 @@ export function registerMultiRevenueTools(
     multiRevenueInput,
     (input) => {
       const { session_handle, ...params } = input;
-      const session = deps.getSession(session_handle);
-      if (!session || isExpired(session)) {
-        throw new ToolError(4003, "Session_Expired");
-      }
+      const session = requireActiveSession(deps.getSession, session_handle);
       const result = multiRevenueSimulation(params);
       // Cache write is best-effort (brief Step 4): a throwing session store
       // must never break the tool response.
@@ -1019,11 +1030,7 @@ export function registerPitchDeckTools(
     pitchDeckInput,
     (input) => {
       const { session_handle, ...opts } = input;
-      const session = deps.getSession(session_handle);
-      if (!session || isExpired(session) || session.canvas === null) {
-        // Expired, unknown, or canvas-less session: 4003 per plan error table.
-        throw new ToolError(4003, "Session_Expired");
-      }
+      const session = requireActiveSession(deps.getSession, session_handle, true);
       const deck = generatePitchDeck(session, opts);
       deps.touchSession(session_handle);
       return toolResult({

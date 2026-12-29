@@ -320,10 +320,10 @@ describe("MCP round trips", () => {
     await server.close();
   });
 
-  it("unknown session handle surfaces JSON-RPC error 4003 Session_Expired", async () => {
+  it("unknown session handle surfaces JSON-RPC error 4003 Session_Not_Found (v1.6.1 split)", async () => {
     const { server, client } = await connectTestClient();
-    await expect(
-      client.callTool({
+    const err = await client
+      .callTool({
         name: "bm_canvas_update_block",
         arguments: {
           session_handle: "bmsess_00000000-0000-4000-8000-000000000000",
@@ -332,7 +332,37 @@ describe("MCP round trips", () => {
           items: [{ text: "官網" }]
         }
       })
-    ).rejects.toMatchObject({ code: 4003 });
+      .then(
+        () => null,
+        (e: unknown) => e
+      );
+    expect(err).toMatchObject({ code: 4003 });
+    expect((err as Error).message).toContain("Session_Not_Found");
+    await client.close();
+    await server.close();
+  });
+
+  it("session without a canvas surfaces 4003 Session_No_Canvas (v1.6.1 split)", async () => {
+    const { server, client } = await connectTestClient();
+    // A live session created directly in the store: exists, not expired,
+    // canvas === null (bm_canvas_create was never called for it).
+    const handle = createSession();
+    const err = await client
+      .callTool({
+        name: "bm_canvas_update_block",
+        arguments: {
+          session_handle: handle,
+          block_name: "CHANNELS",
+          action: "ADD",
+          items: [{ text: "官網" }]
+        }
+      })
+      .then(
+        () => null,
+        (e: unknown) => e
+      );
+    expect(err).toMatchObject({ code: 4003 });
+    expect((err as Error).message).toContain("Session_No_Canvas");
     await client.close();
     await server.close();
   });
@@ -346,8 +376,8 @@ describe("MCP round trips", () => {
     const handle = (created.structuredContent as Record<string, unknown>).session_handle as string;
     const session = getSession(handle)!;
     session.createdAt = Date.now() - 25 * 60 * 60 * 1000; // push past the 24h TTL
-    await expect(
-      client.callTool({
+    const err = await client
+      .callTool({
         name: "bm_canvas_update_block",
         arguments: {
           session_handle: handle,
@@ -356,7 +386,12 @@ describe("MCP round trips", () => {
           items: [{ text: "官網" }]
         }
       })
-    ).rejects.toMatchObject({ code: 4003 });
+      .then(
+        () => null,
+        (e: unknown) => e
+      );
+    expect(err).toMatchObject({ code: 4003 });
+    expect((err as Error).message).toContain("Session_Expired");
     await client.close();
     await server.close();
   });

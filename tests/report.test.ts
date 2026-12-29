@@ -5,8 +5,8 @@
  *   - generate → html contains `<svg`, the 9 block titles, an inline `<style>`,
  *     and no external resource references (no http(s) src/href);
  *   - version increments on each generate (second generate → 2);
- *   - generate after finalize → 4001 Canvas_Logic_Conflict;
- *   - finalize without a prior generate → 4001 Canvas_Logic_Conflict;
+ *   - generate after finalize → 4001 Report_Already_Finalized (v1.6.1 split);
+ *   - finalize without a prior generate → 4001 Report_Not_Generated (v1.6.1 split);
  *   - finalize → finalized=true + ISO finalized_at;
  *   - unknown session → 4003 for both tools;
  *   - item text with HTML-special characters is escaped (no unescaped <script>).
@@ -216,7 +216,7 @@ describe("bm_report_generate / bm_report_finalize (tool level)", () => {
     }
   });
 
-  it("rejects generate after finalize with 4001 Canvas_Logic_Conflict", async () => {
+  it("rejects generate after finalize with 4001 Report_Already_Finalized", async () => {
     const { handle } = seededSession();
     const { server, client } = await connectTestClient();
     try {
@@ -238,14 +238,14 @@ describe("bm_report_generate / bm_report_finalize (tool level)", () => {
           (e: unknown) => e
         );
       expect(err).toMatchObject({ code: 4001 });
-      expect((err as Error).message).toContain("Canvas_Logic_Conflict");
+      expect((err as Error).message).toContain("Report_Already_Finalized");
     } finally {
       await client.close();
       await server.close();
     }
   });
 
-  it("rejects finalize without a prior generate with 4001 Canvas_Logic_Conflict", async () => {
+  it("rejects finalize without a prior generate with 4001 Report_Not_Generated", async () => {
     const { handle } = seededSession();
     const { server, client } = await connectTestClient();
     try {
@@ -259,7 +259,7 @@ describe("bm_report_generate / bm_report_finalize (tool level)", () => {
           (e: unknown) => e
         );
       expect(err).toMatchObject({ code: 4001 });
-      expect((err as Error).message).toContain("Canvas_Logic_Conflict");
+      expect((err as Error).message).toContain("Report_Not_Generated");
     } finally {
       await client.close();
       await server.close();
@@ -329,21 +329,31 @@ describe("bm_report_generate / bm_report_finalize (tool level)", () => {
     }
   });
 
-  it("surfaces 4003 for unknown sessions on both tools", async () => {
+  it("surfaces 4003 Session_Not_Found for unknown sessions on both tools (v1.6.1 split)", async () => {
     const { server, client } = await connectTestClient();
     try {
-      await expect(
-        client.callTool({
+      const errGen = await client
+        .callTool({
           name: "bm_report_generate",
           arguments: { session_handle: BOGUS_HANDLE }
         })
-      ).rejects.toMatchObject({ code: 4003 });
-      await expect(
-        client.callTool({
+        .then(
+          () => null,
+          (e: unknown) => e
+        );
+      expect(errGen).toMatchObject({ code: 4003 });
+      expect((errGen as Error).message).toContain("Session_Not_Found");
+      const errFin = await client
+        .callTool({
           name: "bm_report_finalize",
           arguments: { session_handle: BOGUS_HANDLE }
         })
-      ).rejects.toMatchObject({ code: 4003 });
+        .then(
+          () => null,
+          (e: unknown) => e
+        );
+      expect(errFin).toMatchObject({ code: 4003 });
+      expect((errFin as Error).message).toContain("Session_Not_Found");
     } finally {
       await client.close();
       await server.close();

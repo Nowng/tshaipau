@@ -390,23 +390,35 @@ describe("bm_composite_stress_test tool", () => {
     await server.close();
   });
 
-  it("unknown and expired session handles surface 4003 Session_Expired", async () => {
+  it("unknown and expired session handles surface 4003 with cause-split messages (v1.6.1)", async () => {
     const { client, server } = await connectTestClient();
-    await expect(
-      client.callTool({
+    const errUnknown = await client
+      .callTool({
         name: "bm_composite_stress_test",
         arguments: { session_handle: BOGUS_HANDLE, scenarios: [PRICE_WAR_S3, CHURN_S3] }
       })
-    ).rejects.toMatchObject({ code: 4003 });
+      .then(
+        () => null,
+        (e: unknown) => e
+      );
+    expect(errUnknown).toMatchObject({ code: 4003 });
+    expect((errUnknown as Error).message).toContain("Session_Not_Found");
 
+    // Expired session without a canvas: composite has no canvas gate, so
+    // the expiry cause wins → Session_Expired (not Session_No_Canvas).
     const handle = createSession();
     getSession(handle)!.createdAt -= 24 * 60 * 60 * 1000 + 1;
-    await expect(
-      client.callTool({
+    const errExpired = await client
+      .callTool({
         name: "bm_composite_stress_test",
         arguments: { session_handle: handle, scenarios: [PRICE_WAR_S3, CHURN_S3] }
       })
-    ).rejects.toMatchObject({ code: 4003 });
+      .then(
+        () => null,
+        (e: unknown) => e
+      );
+    expect(errExpired).toMatchObject({ code: 4003 });
+    expect((errExpired as Error).message).toContain("Session_Expired");
     await client.close();
     await server.close();
   });

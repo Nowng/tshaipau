@@ -185,10 +185,11 @@ node bin/tshaipau-mcp.mjs --transport http
 | `npm install` 在 engines / crypto 失敗 | Node 版本太舊。請升級到 ≥ 20（`node --version`）。 |
 | `Cannot find module '../dist/index.js'` | 尚未建置。請先執行 `npm run build`。 |
 | 用戶端顯示伺服器「failed to start」 | `args` 路徑必須是**絕對路徑**。相對路徑會讓多數 MCP 用戶端啟動失敗。 |
-| 工具回傳 `4003 Session_Expired` | 圖板會話存於記憶體且 TTL 為 24 小時，伺服器重啟後即消失。請重新呼叫 `bm_canvas_create`。 |
+| 工具回傳 `4003 Session_Not_Found`／`Session_Expired`／`Session_No_Canvas` | 會話存於記憶體：代號不存在（伺服器重啟後消失、或打錯）→ `Session_Not_Found`；TTL 24 小時過期 → `Session_Expired`；會話存在但尚未建立圖板 → `Session_No_Canvas`。前兩者請重新呼叫 `bm_canvas_create`；後者先完成圖板建立再重試。 |
 | `bm_pattern_search` 回傳 `4002 Pattern_NotFound` | 知識庫共 76 個模式（21 大清單 + 55 Gassmann），無符合結果視為設計上的錯誤。請放寬 `query`，或改用 `source`／`dimension`／`pat_id` 過濾。 |
 | `-32602 Invalid params` | 輸入未通過 schema 驗證（例如 `severity` 超出 1–5、重組模式少於 2 個、數值區間無效）。請檢查該工具的參數 schema。 |
 | `4001 Canvas_Logic_Conflict` | 該變更會破壞三條完整性規則之一，圖板不會被修改。請調整內容後重試。 |
+| `4001 Report_Already_Finalized`／`Report_Not_Generated` | 報告流程衝突（v1.6.1 分流）：已完稿後又呼叫 `bm_report_generate` → `Report_Already_Finalized`；尚未產生報告就呼叫 `bm_report_finalize` → `Report_Not_Generated`。請依序先 generate 再 finalize（重複 finalize 為冪等、安全）。 |
 
 ## MCP 工具與技能簡介
 

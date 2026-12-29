@@ -14,7 +14,8 @@
  *      bm_pattern_browse index);
  *   3. bm_canvas_create → bm_canvas_update_block round-trips;
  *   4. bad params surface JSON-RPC -32602; unknown sessions surface 4003
- *      with the unified "Session_Expired" message (Spec §五);
+ *      with "Session_Not_Found" — v1.6.1 splits 4003 messages by cause
+ *      (Spec §五);
  *   5. carry-over guards from the Task 7 review: sensitivity range
  *      validation (I-2), months/trials caps (M-4), negative payback (M-3)
  *      all surface -32602.
@@ -170,7 +171,7 @@ describe("e2e: full server wiring (Task 9)", () => {
     await server.close();
   });
 
-  it("unknown session surfaces 4003 with the unified Session_Expired message", async () => {
+  it("unknown session surfaces 4003 Session_Not_Found (v1.6.1 cause-split)", async () => {
     const { server, client } = await connectE2eClient();
     const err = await client
       .callTool({
@@ -182,7 +183,7 @@ describe("e2e: full server wiring (Task 9)", () => {
         (e: unknown) => e
       );
     expect(err).toMatchObject({ code: 4003 });
-    expect((err as Error).message).toContain("Session_Expired");
+    expect((err as Error).message).toContain("Session_Not_Found");
     await client.close();
     await server.close();
   });
