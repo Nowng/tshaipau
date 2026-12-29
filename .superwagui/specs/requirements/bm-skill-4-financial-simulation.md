@@ -42,5 +42,9 @@ review:
       bm_financial_simulator/bm_simulation_run/bm_sensitivity_analysis; verified
       by tests/e2e.test.ts + tests/simulator.test.ts + tests/simulation.test.ts.
       2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 4/6 skills researcher）：結論=無漂移；10/10 步驟（skills/bm-financial-validation/SKILL.md）；7 tests；v1.2 composite_stress_test 為加法擴展"
 ---
 

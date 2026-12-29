@@ -29,5 +29,9 @@ review:
     note: "Task 10 writeback: bm_canvas_update_block ADD/REPLACE_ALL/REMOVE in
       src/engine/canvas_manager.ts; verified by tests/canvas.test.ts
       (updateBlock mechanics + integrity audit). 2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 1/6 canvas researcher）：結論=無漂移；4 操作語意成立（src/handlers/tools.ts:193-306）；v1.1 batch_update、v1.2 snapshot/rollback 為加法擴展；14 tests"
 ---
 

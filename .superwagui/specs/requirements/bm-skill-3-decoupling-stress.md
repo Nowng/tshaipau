@@ -35,5 +35,9 @@ review:
       bm_decoupling_analysis/bm_scenario_stress_test; verified by
       tests/e2e.test.ts + tests/recombination.test.ts + tests/stress.test.ts.
       2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 4/6 skills researcher）：結論=無漂移；6/6 步驟（skills/bm-decoupling-stress/SKILL.md）；7 tests 通過（note『11/11』為過時計數）"
 ---
 

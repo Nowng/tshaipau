@@ -27,5 +27,9 @@ review:
     note: "Task 10 writeback: bm_canvas_create in src/engine/canvas_manager.ts +
       src/handlers/tools.ts; verified by tests/canvas.test.ts (createCanvas +
       MCP round trips) + tests/e2e.test.ts. 2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 1/6 canvas researcher）：結論=無漂移；v1.0 建立語意未變；v1.1 auto-layout 為加法且非破壞（src/handlers/tools.ts:116-191）；7 tests"
 ---
 

@@ -29,5 +29,9 @@ review:
     action: transition
     note: 決策 4＝直接補：Skill 3 關聯工具補 bm_canvas_update_block。已更新
       bm-skill-3-decoupling-stress。
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 1/6 canvas researcher）：結論=無漂移；設計決策與實作一致（src/handlers/tools.ts:193-306,815-912）；10 tests"
 ---
 

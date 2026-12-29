@@ -34,5 +34,9 @@ review:
       prompt (描繪現狀 stage) + tools bm_canvas_create/bm_canvas_update_block;
       verified by tests/e2e.test.ts prompts/list + tests/canvas.test.ts.
       2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 4/6 skills researcher）：結論=無漂移；9/9 步驟實現（skills/bm-canvas-diagnosis/SKILL.md）；5 tests 通過（review note『6/6』為過時計數）"
 ---
 

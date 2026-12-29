@@ -29,5 +29,9 @@ review:
     by: sensei
     action: transition
     note: 決策 5＝照此定位：商業模式AI教練.md 舊工具命名由 v1.0.0 Spec 取代，該檔定位為歷史構想文件。
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 4/6 skills researcher）：結論=historical（決策記錄已由 v1.0.0 Spec 與衍生工具規格吸收、無 live 主張依赖）；D-5 已閉：src/ 零 legacy 工具名（grep 複驗）、三項全部 resolve"
 ---
 

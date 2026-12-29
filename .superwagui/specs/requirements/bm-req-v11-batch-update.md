@@ -42,5 +42,9 @@ review:
     by: agent
     action: edit
     note: "v1.2 遷移 re-cite：docs/superpowers→docs/superwagui 路徑搬遷（T3）；digest 不變（內容相同）"
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 1/6 canvas researcher）：結論=無漂移；全部 AC 成立（src/handlers/tools.ts:815-879）；6 batch tests；註：4002 CanvasNode_NotFound 與 batch_size>100 guard 未列於規格（非-blocking）"
 ---
 

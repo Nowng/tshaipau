@@ -25,5 +25,9 @@ review:
     note: "Task 10 writeback: bm_hypothesis_matrix (riskiest assumptions from
       empty/thin canvas) in src/engine/hypothesis.ts hypothesisMatrix();
       verified by tests/hypothesis.test.ts + MCP round trips. 2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 3/6 pattern-knowledge/ideation/decoupling researcher）：結論=無漂移；hypothesisMatrix()（src/engine/hypothesis.ts:101）；THIN_THRESHOLD=2(:57)、BASELINE_POOL 保底≥3(:76)；empty/thin 規則與規格描述一致；tests/hypothesis.test.ts 釘住 empty canvas≥3、full canvas 不崩潰、MCP round-trip、未知 session→4003；工具註冊 src/handlers/tools.ts:648"
 ---
 

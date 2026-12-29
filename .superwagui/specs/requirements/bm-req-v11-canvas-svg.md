@@ -54,5 +54,9 @@ review:
     by: agent
     action: edit
     note: "v1.2 遷移 re-cite：docs/superpowers→docs/superwagui 路徑搬遷（T3）；digest 不變（內容相同）"
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 1/6 canvas researcher）：結論=無漂移；全部 AC 成立（src/engine/svg_generator.ts）；19 tests"
 ---
 

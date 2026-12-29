@@ -43,5 +43,9 @@ review:
     note: 決策 1＝選項 A：新增 bm_simulation_run / bm_sensitivity_analysis /
       bm_simulation_feedback_loop 三支工具（已建立 bm-req-tool-simulation-run /
       -sensitivity / -feedback-loop）；bm_financial_simulator 保留做基準單位經濟學運算。
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 4/6 skills researcher）：結論=無漂移；D-3 已閉：simulation/feedback/stress 工具如設計實現、無 financial.ts（src/engine/）"
 ---
 

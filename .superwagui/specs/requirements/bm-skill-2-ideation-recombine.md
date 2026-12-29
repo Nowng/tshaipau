@@ -34,5 +34,9 @@ review:
       bm_pivot_strategy prompts; tools
       bm_epicenter_ideation/bm_pattern_recombine; verified by tests/e2e.test.ts
       + tests/recombination.test.ts. 2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 4/6 skills researcher）：結論=無漂移；8/8 步驟（skills/bm-ideation-recombine/SKILL.md）；5 tests；步驟 5 實際以 bm_multi_revenue_simulation 做三情境比較（新工具、同意图）"
 ---
 

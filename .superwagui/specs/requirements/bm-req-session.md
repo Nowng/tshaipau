@@ -30,5 +30,9 @@ review:
     note: "Task 10 writeback: implemented by src/engine/session.ts (bmsess_<uuid>
       handle, 24h TTL, in-memory); verified by tests/session.test.ts (12 tests)
       + tests/e2e.test.ts round-trip. 2026-12-25 v1.0 run."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 5/6 platform researcher）：結論=無漂移；uuid session／24h 嚴格 TTL／滑動窗口／过期 4003 全部成立（src/engine/session.ts:54-72）；12 tests 與 review note 一致"
 ---
 

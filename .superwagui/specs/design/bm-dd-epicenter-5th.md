@@ -35,5 +35,9 @@ review:
     action: transition
     note: 決策 2＝加：bm_epicenter_ideation enum 加入第 5 值 Multiple（多震央驅動）。已更新至
       bm-req-tool-epicenter。
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 3/6 pattern-knowledge/ideation/decoupling researcher）：結論=無漂移；決策已落實生效：EPICENTERS 第 5 值＝Multiple-epicenter-driven（src/schema/bm_schemas.ts:35-41）、EPICENTER_LABELS 譯「多震央驅動」（recombination.ts:441）、 Multiple 產生跨全四維方向(:574)；tests 覆蓋 5 值；enum 實際字串與 note shorthand 語義一致，無需裁決"
 ---
 

@@ -30,5 +30,9 @@ review:
     note: "Task 10 writeback: bm_pattern_search in src/engine/pattern_db.ts over
       src/data/patterns.json; verified by tests/pattern_db.test.ts
       (loadPatterns/searchPatterns + MCP round trips). 2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 3/6 pattern-knowledge/ideation/decoupling researcher）：結論=措辭更新；searchPatterns 檢索語義全部成立（src/engine/pattern_db.ts:212；query/category/decoupling_stage 三 filter 保留；空結果→4002 Pattern_NotFound 絕不回空陣列）；過時點：現為雙庫（source 參數 biglist21/gassmann55/all 預設 all）、無參預設回 76 筆而非 21（tests/pattern_search_ext.test.ts 釘住）、+source/dimension/pat_id 增量可選參數（src/schema/bm_schemas.ts:146）；向後相容；v1.1 變更同樣無 store spec 覆蓋"
 ---
 

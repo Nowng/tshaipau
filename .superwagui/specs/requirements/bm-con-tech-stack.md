@@ -25,5 +25,9 @@ review:
     note: "Task 10 writeback: TypeScript + @modelcontextprotocol/sdk per
       package.json/tsconfig.json; npm run build clean, 216/216 vitest tests
       across 11 files. 2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 5/6 platform researcher）：結論=無漂移；TS ^7.1.2／SDK ^1.32.3／zod ^4.6.7／vitest ^5.1.2／Node 22 如規格（package.json:19-23、Dockerfile）；review note『216/216 tests, 11 files』過時（現 33 files）"
 ---
 

@@ -27,5 +27,9 @@ review:
     note: "Task 10 writeback: BusinessModelCanvas 9-block schema in
       src/schema/bm_schemas.ts; verified by tests/schema.test.ts +
       tests/canvas.test.ts (MCP round trips). 2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 1/6 canvas researcher）：結論=措辭更新；Schema 結構與實作一致（src/engine/canvas_schema.ts）；計數過時：node_types 17→20（src/engine/constants.ts:277-297）、demo canvas 13 nodes/12 edges→19/22（demo/canvas.json）"
 ---
 

@@ -37,5 +37,9 @@ review:
       HTTP/SSE NOT implemented — plan v1.0 scope is stdio only; deferred to a
       later phase. Recorded in reports/v1.0-implementation-report.md.
       2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 5/6 platform researcher）：結論=漂移待拍板；Streamable HTTP/SSE 未實現（src/+tests 0 命中；D-1 三次延期：reports/v1.0-implementation-report.md:42,47,58 → docs/superwagui/specs/2026-12-25-v1.1-polish-design.md:20）；僅 stdio（src/index.ts:3,7）；serverInfo 過時（規格 bm-orchestrator-server 1.0.0 vs 代碼 tshaipau 1.2.0，src/server.ts:58-59）；JSON-RPC 語意成立（src/handlers/tools.ts:150-176）"
 ---
 

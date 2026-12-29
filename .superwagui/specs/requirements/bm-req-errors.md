@@ -26,5 +26,9 @@ review:
       / 4002 Pattern_NotFound / 4003 Session_Expired in src/engine/errors.ts;
       verified by tests/session.test.ts (ToolError) + tests/e2e.test.ts (bad
       params → JSON-RPC error). 2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 5/6 platform researcher）：結論=無漂移；4001/4002/4003 碼與觸發點如規格（src/engine/errors.ts:5-12 等）；註：4002 复用為 Snapshot_NotFound（src/handlers/tools.ts:324）、resource-not-found 映射 -32602（src/server.ts:78-80），均非-blocking"
 ---
 

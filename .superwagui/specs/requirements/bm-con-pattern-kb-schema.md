@@ -25,5 +25,9 @@ review:
     note: "Task 10 writeback: 9-field pattern schema + 21 patterns in
       src/data/patterns.json + src/engine/pattern_db.ts; verified by
       tests/pattern_db.test.ts (loadPatterns/searchPatterns). 2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 3/6 pattern-knowledge/ideation/decoupling researcher）：結論=措辭更新；9 欄位 Schema 與 21 模式清單全部成立（src/data/patterns.json 每筆 9 key＝src/engine/pattern_db.ts:59 interface Pattern；tests/pattern_db.test.ts 釘住 21 筆與類別計數）；但知識庫已擴為雙庫 76 模式：src/data/gassmann55.json（55 卡、8 欄位 schema）v1.1 整合、無 store spec 覆蓋——待 sensei 拍板（補 spec 節點並更新本規格範圍描述）；保真註記：risk_implementation_barriers 為合成欄位（pattern_db.ts docblock 明言非逐字轉錄）"
 ---
 

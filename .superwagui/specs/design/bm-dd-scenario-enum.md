@@ -48,5 +48,9 @@ review:
   - at: 2026-12-25
     by: agent
     action: edit
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 4/6 skills researcher）：結論=無漂移；D-4 已閉：enum 定義於 src/engine/types.ts:12-17，與決策一致"
 ---
 

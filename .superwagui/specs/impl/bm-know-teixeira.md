@@ -31,5 +31,9 @@ review:
     note: "Task 10 writeback: Teixeira CVC 5-stage decoupling analysis implemented
       in src/engine/recombination.ts decouplingAnalysis(); verified by
       tests/recombination.test.ts. 2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 3/6 pattern-knowledge/ideation/decoupling researcher）：結論=無漂移；note 規範性主張（CVC 5 階分析已實作、已驗證）完全成立（與 bm-req-tool-decoupling 同組證據：recombination.ts:400＋tests/recombination.test.ts）；標題『3 類活動、漏損公式』自 v1.0 起從未入代碼或輸入 schema（COST_TYPES＝Financial/Time/Effort，bm_schemas.ts:64），非回歸；若欲實作屬新需求（先走 CLARIFYING 並補 spec）"
 ---
 

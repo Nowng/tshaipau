@@ -31,5 +31,9 @@ review:
     note: "Task 10 writeback: Gassmann 4D + 90% recombination rule implemented in
       src/engine/recombination.ts; verified by tests/recombination.test.ts
       (recombine/resolveBasePatterns). 2026-12-25."
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 3/6 pattern-knowledge/ideation/decoupling researcher）：結論=無漂移；90% 法則逐字入碼（src/engine/recombination.ts:251-254 三法則＝對抗性/相似性/雙模式交叉）；4D＝Who/What/How/Why 為一級維度（bm_schemas.ts:31 DIMENSIONS、gassmann55.json dimension 欄位、EPICENTER_DIMENSIONS、dimension filter）；『創新須改≥2 維』動態制約未編碼屬設計選擇非漂移（如需強制檢查屬新功能、需走 pipeline）"
 ---
 

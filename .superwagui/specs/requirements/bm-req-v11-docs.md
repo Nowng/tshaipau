@@ -48,5 +48,9 @@ review:
     by: agent
     action: edit
     note: "v1.2 遷移 re-cite：docs/superpowers→docs/superwagui 路徑搬遷（T3）；digest 不變（內容相同）"
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 6/6 packaging researcher）：結論=措辭更新；README 繁中／skills 英中對照成立（443 行、4 份 SKILL.md）；工具數 14→17 過時→22（src/handlers/tools.ts 22 個註冊點、README.md:165-186）"
 ---
 

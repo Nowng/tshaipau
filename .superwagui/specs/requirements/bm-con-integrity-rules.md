@@ -30,5 +30,9 @@ review:
     note: 'Task 10 writeback: three integrity laws (VP↔CS, KA/KR bidirectional id
       match) implemented in src/engine/canvas_manager.ts audit; verified by
       tests/canvas.test.ts "canvas integrity audit". 2026-12-25.'
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "semantic-compare-2026-12（batch 1/6 canvas researcher）：結論=無漂移；8/8 完整性規則成立（src/engine/canvas_manager.ts:70-341,451）；43 tests 通過（review note『39+』為歷史計數）"
 ---
 
