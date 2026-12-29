@@ -1,0 +1,465 @@
+{
+  "generatedAt": "2026-12-29T07:47:00.599Z",
+  "nodes": [
+    {
+      "id": "bm-con-financial-benchmarks",
+      "type": "constraint",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-con-integrity-rules",
+      "type": "constraint",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-con-pattern-kb-schema",
+      "type": "constraint",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-con-tech-stack",
+      "type": "constraint",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-req-canvas-schema",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "derives_from",
+          "to": "bm-con-pattern-kb-schema"
+        }
+      ]
+    },
+    {
+      "id": "bm-req-errors",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-req-prompts",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-req-session",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-req-tool-canvas-create",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "derives_from",
+          "to": "bm-req-session"
+        }
+      ]
+    },
+    {
+      "id": "bm-req-tool-canvas-update",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "derives_from",
+          "to": "bm-req-session"
+        },
+        {
+          "type": "derives_from",
+          "to": "bm-req-canvas-schema"
+        }
+      ]
+    },
+    {
+      "id": "bm-req-tool-decoupling",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-req-tool-epicenter",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-req-tool-feedback-loop",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "derives_from",
+          "to": "bm-dd-simulation-tools"
+        },
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-canvas-update"
+        }
+      ]
+    },
+    {
+      "id": "bm-req-tool-financial",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "related_to",
+          "to": "bm-dd-simulation-tools"
+        }
+      ]
+    },
+    {
+      "id": "bm-req-tool-hypothesis",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-req-tool-pattern-recombine",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-req-tool-pattern-search",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-req-tool-sensitivity",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "derives_from",
+          "to": "bm-dd-simulation-tools"
+        }
+      ]
+    },
+    {
+      "id": "bm-req-tool-simulation-run",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "derives_from",
+          "to": "bm-dd-simulation-tools"
+        }
+      ]
+    },
+    {
+      "id": "bm-req-tool-storyboard",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-req-tool-stress",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-req-transport",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "derives_from",
+          "to": "bm-con-tech-stack"
+        }
+      ]
+    },
+    {
+      "id": "bm-req-v11-batch-update",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-canvas-update"
+        }
+      ]
+    },
+    {
+      "id": "bm-req-v11-canvas-svg",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "related_to",
+          "to": "bm-skill-1-canvas-diagnosis"
+        }
+      ]
+    },
+    {
+      "id": "bm-req-v11-docs",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "related_to",
+          "to": "bm-req-prompts"
+        }
+      ]
+    },
+    {
+      "id": "bm-req-v11-fundraising",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-simulation-run"
+        }
+      ]
+    },
+    {
+      "id": "bm-req-v11-html-report",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-storyboard"
+        }
+      ]
+    },
+    {
+      "id": "bm-req-v11-packaging",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "derives_from",
+          "to": "bm-con-tech-stack"
+        }
+      ]
+    },
+    {
+      "id": "bm-skill-1-canvas-diagnosis",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-canvas-create"
+        },
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-canvas-update"
+        },
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-pattern-search"
+        },
+        {
+          "type": "derives_from",
+          "to": "bm-con-integrity-rules"
+        }
+      ]
+    },
+    {
+      "id": "bm-skill-2-ideation-recombine",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-epicenter"
+        },
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-pattern-search"
+        },
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-pattern-recombine"
+        },
+        {
+          "type": "derives_from",
+          "to": "bm-know-gassmann"
+        }
+      ]
+    },
+    {
+      "id": "bm-skill-3-decoupling-stress",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-skill-4-financial-simulation",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-financial"
+        },
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-hypothesis"
+        },
+        {
+          "type": "derives_from",
+          "to": "bm-con-financial-benchmarks"
+        },
+        {
+          "type": "related_to",
+          "to": "bm-dd-simulation-tools"
+        },
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-simulation-run"
+        },
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-sensitivity"
+        },
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-feedback-loop"
+        }
+      ]
+    },
+    {
+      "id": "req.migration.artifact-archival",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "req.migration.no-gate-override",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "related_to",
+          "to": "req.migration.pipeline-done"
+        }
+      ]
+    },
+    {
+      "id": "req.migration.peripheral-docs",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "related_to",
+          "to": "req.migration.verification-green"
+        }
+      ]
+    },
+    {
+      "id": "req.migration.pipeline-done",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "req.migration.semantic-comparison",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "req.migration.store-relocation",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "related_to",
+          "to": "req.migration.semantic-comparison"
+        },
+        {
+          "type": "related_to",
+          "to": "req.migration.artifact-archival"
+        }
+      ]
+    },
+    {
+      "id": "req.migration.verification-green",
+      "type": "requirement",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "related_to",
+          "to": "req.migration.pipeline-done"
+        }
+      ]
+    },
+    {
+      "id": "bm-dd-epicenter-5th",
+      "type": "design-decision",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-dd-legacy-tool-names",
+      "type": "design-decision",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-dd-scenario-enum",
+      "type": "design-decision",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-dd-simulation-tools",
+      "type": "design-decision",
+      "status": "confirmed",
+      "edges": [
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-simulation-run"
+        },
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-sensitivity"
+        },
+        {
+          "type": "related_to",
+          "to": "bm-req-tool-feedback-loop"
+        }
+      ]
+    },
+    {
+      "id": "bm-dd-skill3-canvas-update",
+      "type": "design-decision",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-know-gassmann",
+      "type": "impl-note",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-know-teixeira",
+      "type": "impl-note",
+      "status": "confirmed",
+      "edges": []
+    },
+    {
+      "id": "bm-know-vc-terms",
+      "type": "impl-note",
+      "status": "under_review",
+      "edges": []
+    }
+  ]
+}
