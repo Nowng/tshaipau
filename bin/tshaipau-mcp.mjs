@@ -39137,6 +39137,54 @@ var updateBlockInput = external_exports.object({
     });
   }
 });
+var VPC_BLOCK_KEYS = [
+  "CUSTOMER_JOBS",
+  "PAINS",
+  "GAINS",
+  "CUSTOMER_SEGMENTS",
+  "PRODUCTS_SERVICES",
+  "PAIN_RELIEVERS",
+  "GAIN_CREATORS"
+];
+var vpcItemSchema = canvasItemSchema.extend({
+  job_type: external_exports.enum(["functional", "social", "emotional"]).optional()
+});
+var vpcDiffSchema = external_exports.object({
+  block_name: external_exports.enum(VPC_BLOCK_KEYS),
+  action: external_exports.enum(CANVAS_ACTIONS),
+  items: external_exports.array(vpcItemSchema)
+});
+var vpcUpdateBlockInput = external_exports.object({
+  session_handle: external_exports.string(),
+  block_name: external_exports.enum(VPC_BLOCK_KEYS).optional(),
+  action: external_exports.enum(CANVAS_ACTIONS).optional(),
+  items: external_exports.array(vpcItemSchema).optional(),
+  diffs: external_exports.array(vpcDiffSchema).min(1).max(5).optional()
+}).superRefine((val, ctx) => {
+  const legacyGiven = val.block_name !== void 0 || val.action !== void 0 || val.items !== void 0;
+  if (val.diffs !== void 0) {
+    if (legacyGiven) {
+      ctx.addIssue({
+        code: "custom",
+        message: "diffs \u8207 block_name/action/items \u70BA\u4E8C\u9078\u4E00\u6A21\u5F0F\uFF0C\u4E0D\u53EF\u540C\u6642\u63D0\u4F9B"
+      });
+    }
+    return;
+  }
+  if (!legacyGiven) {
+    ctx.addIssue({
+      code: "custom",
+      message: "\u9700\u63D0\u4F9B diffs\uFF08\u6279\u6B21\u6A21\u5F0F\uFF09\u6216 block_name/action/items\uFF08\u55AE\u7B46\u6A21\u5F0F\uFF09\u5176\u4E00"
+    });
+    return;
+  }
+  if (val.block_name === void 0 || val.action === void 0 || val.items === void 0) {
+    ctx.addIssue({
+      code: "custom",
+      message: "\u55AE\u7B46\u6A21\u5F0F\u9700\u540C\u6642\u63D0\u4F9B block_name\u3001action\u3001items"
+    });
+  }
+});
 var patternSearchInput = external_exports.object({
   query: external_exports.string().optional(),
   category: external_exports.enum(CATEGORIES).optional(),
@@ -39223,7 +39271,43 @@ var simulationRunInput = external_exports.object({
 var rangeTuple = external_exports.tuple([external_exports.number(), external_exports.number()]).refine(([lo, hi]) => lo < hi && lo > 0, "range must satisfy 0 < lo < hi");
 var sensitivityInput = external_exports.object({
   variable_ranges: external_exports.object({ cac: rangeTuple, churn: rangeTuple }),
-  trials: external_exports.number().int().positive().max(1e5).default(1e3)
+  trials: external_exports.number().int().positive().max(1e5).default(1e3),
+  /** v1.8 (bm-req-tool-sensitivity): explicit seed — pass-through to the
+   *  engine; omitted = time-seeded (behavioral identity with v1.7). */
+  seed: external_exports.number().int().optional(),
+  /** v1.8 (bm-req-tool-sensitivity): optional overrides for the financial
+   *  params the schema otherwise pins to engine defaults (arpu 100, opex
+   *  25000, starting_cash 100000, months 36). Constraints mirror
+   *  simulationRunInput; omitted = engine defaults (behavioral identity). */
+  base: external_exports.object({
+    arpu: external_exports.number().positive().optional(),
+    fixed_opex_monthly: external_exports.number().min(0).optional(),
+    starting_cash: external_exports.number().positive().optional(),
+    months: external_exports.number().int().min(1).max(1200).optional()
+  }).optional()
+});
+var positiveCashRange = external_exports.object({ low: external_exports.number(), high: external_exports.number() }).refine((r) => r.low > 0 && r.low < r.high, "range must satisfy 0 < low < high");
+var churnCashRange = external_exports.object({ low: external_exports.number(), high: external_exports.number() }).refine(
+  (r) => r.low >= 0 && r.low < r.high && r.high <= 1,
+  "churn range must satisfy 0 \u2264 low < high \u2264 1"
+);
+var cashPercentilesInput = external_exports.object({
+  cac: external_exports.number().positive(),
+  arpu: external_exports.number().positive(),
+  monthly_churn_rate: external_exports.number().min(0).max(1),
+  fixed_opex_monthly: external_exports.number().min(0),
+  starting_cash: external_exports.number().positive(),
+  months: external_exports.number().int().min(1).max(1200).default(36),
+  monthly_expansion_rate: external_exports.number().min(0).max(1).optional(),
+  monthly_contraction_rate: external_exports.number().min(0).max(1).optional(),
+  variable_ranges: external_exports.object({
+    cac: positiveCashRange.optional(),
+    arpu: positiveCashRange.optional(),
+    churn: churnCashRange.optional(),
+    opex: positiveCashRange.optional()
+  }).optional(),
+  trials: external_exports.number().int().positive().max(1e5).default(1e3),
+  seed: external_exports.number().int().optional()
 });
 var feedbackLoopInput = external_exports.object({
   session_handle: external_exports.string(),
@@ -39420,6 +39504,75 @@ function applyBatchDiff(canvas, diffs) {
     throw new ToolError(4001, "Canvas_Logic_Conflict");
   }
 }
+function cloneVpcBlocks(blocks) {
+  const copy = {};
+  for (const key of VPC_BLOCK_KEYS) {
+    copy[key] = blocks[key].map((item) => ({ ...item, tags: item.tags ? [...item.tags] : void 0 }));
+  }
+  return copy;
+}
+function createVpcCanvas(session) {
+  const blocks = {};
+  for (const key of VPC_BLOCK_KEYS) {
+    blocks[key] = [];
+  }
+  return {
+    vpc_id: randomUUID(),
+    session_handle: session.handle,
+    blocks,
+    updated_at: (/* @__PURE__ */ new Date()).toISOString()
+  };
+}
+function updateVpcBlock(vpc, blockKey, action, items2) {
+  const snapshot = cloneVpcBlocks(vpc.blocks);
+  const previousUpdatedAt = vpc.updated_at;
+  try {
+    if (action === "REMOVE") {
+      const target = vpc.blocks[blockKey];
+      const existing = idsOf(target);
+      for (const item of items2) {
+        if (item.id === void 0 || !existing.has(item.id)) {
+          throw new ToolError(4001, "Canvas_Logic_Conflict");
+        }
+      }
+      const removing = new Set(items2.map((item) => item.id));
+      vpc.blocks[blockKey] = target.filter((item) => item.id === void 0 || !removing.has(item.id));
+    } else if (action === "ADD") {
+      vpc.blocks[blockKey] = [
+        ...vpc.blocks[blockKey],
+        ...items2.map((item) => item.id === void 0 ? { ...item, id: randomUUID() } : item)
+      ];
+    } else {
+      vpc.blocks[blockKey] = items2.map((item) => item.id === void 0 ? { ...item, id: randomUUID() } : item);
+    }
+    vpc.updated_at = (/* @__PURE__ */ new Date()).toISOString();
+    return vpc.blocks[blockKey];
+  } catch (err) {
+    vpc.blocks = snapshot;
+    vpc.updated_at = previousUpdatedAt;
+    if (err instanceof ToolError) {
+      throw err;
+    }
+    throw new ToolError(4001, "Canvas_Logic_Conflict");
+  }
+}
+function applyVpcBatchDiff(vpc, diffs) {
+  const snapshot = cloneVpcBlocks(vpc.blocks);
+  const previousUpdatedAt = vpc.updated_at;
+  try {
+    for (const diff of diffs) {
+      updateVpcBlock(vpc, diff.block_name, diff.action, diff.items);
+    }
+    return cloneVpcBlocks(vpc.blocks);
+  } catch (err) {
+    vpc.blocks = snapshot;
+    vpc.updated_at = previousUpdatedAt;
+    if (err instanceof ToolError) {
+      throw err;
+    }
+    throw new ToolError(4001, "Canvas_Logic_Conflict");
+  }
+}
 
 // src/engine/canvas_svg.ts
 var DEFAULT_WIDTH = 1200;
@@ -39510,8 +39663,90 @@ function renderCanvasSvg(canvas, opts = {}) {
   return parts.join("\n");
 }
 
-// src/engine/hypothesis.ts
+// src/engine/vpc_svg.ts
+var DEFAULT_WIDTH2 = 1200;
+var MARGIN2 = 20;
+var COL_GAP2 = 10;
+var ROW_GAP2 = 10;
+var TITLE_BAR_HEIGHT2 = 28;
+var BLOCK_PAD2 = 8;
+var ITEM_LINE_HEIGHT2 = 18;
+var MAX_ITEMS_PER_BLOCK2 = 6;
+var BLOCK_HEIGHT2 = TITLE_BAR_HEIGHT2 + BLOCK_PAD2 * 2 + (MAX_ITEMS_PER_BLOCK2 + 1) * ITEM_LINE_HEIGHT2;
+var VALUE_COL = [
+  "PRODUCTS_SERVICES",
+  "PAIN_RELIEVERS",
+  "GAIN_CREATORS"
+];
+var CUSTOMER_COL = ["CUSTOMER_JOBS", "PAINS", "GAINS"];
 var BLOCK_LABELS2 = {
+  CUSTOMER_JOBS: "\u9867\u5BA2\u4EFB\u52D9",
+  PAINS: "\u75DB\u9EDE",
+  GAINS: "\u6536\u76CA",
+  CUSTOMER_SEGMENTS: "\u76EE\u6A19\u5BA2\u7FA4",
+  PRODUCTS_SERVICES: "\u7522\u54C1\u8207\u670D\u52D9",
+  PAIN_RELIEVERS: "\u75DB\u9EDE\u7DE9\u89E3\u65B9\u6848",
+  GAIN_CREATORS: "\u6536\u76CA\u5275\u5EFA\u65B9\u6848"
+};
+var JOB_TYPE_PREFIXES = {
+  functional: "\u3010\u529F\u80FD\u3011",
+  social: "\u3010\u793E\u4EA4\u3011",
+  emotional: "\u3010\u60C5\u611F\u3011"
+};
+var FILL_EMPTY2 = "#eeeeee";
+var FILL_FILLED2 = "#d4edda";
+var FILL_TITLE_BAR2 = "#f5f5f5";
+var STROKE2 = "#999999";
+function renderBlock2(vpc, key, x, y, w, h) {
+  const items2 = vpc.blocks[key];
+  const hasContent = items2.length > 0;
+  const bodyFill = hasContent ? FILL_FILLED2 : FILL_EMPTY2;
+  const shown = items2.slice(0, MAX_ITEMS_PER_BLOCK2);
+  const lines = [
+    "<g>",
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${bodyFill}" stroke="${STROKE2}" />`,
+    `<rect x="${x}" y="${y}" width="${w}" height="${TITLE_BAR_HEIGHT2}" fill="${FILL_TITLE_BAR2}" stroke="${STROKE2}" />`,
+    `<text x="${x + BLOCK_PAD2}" y="${y + 18}" font-size="12" font-weight="bold">${escapeXml(`${BLOCK_LABELS2[key]} ${key}`)}</text>`
+  ];
+  shown.forEach((item, i) => {
+    const prefix = item.job_type !== void 0 ? JOB_TYPE_PREFIXES[item.job_type] : "";
+    const baseline = y + TITLE_BAR_HEIGHT2 + BLOCK_PAD2 + (i + 0.75) * ITEM_LINE_HEIGHT2;
+    lines.push(
+      `<text x="${x + BLOCK_PAD2}" y="${baseline}" font-size="11">${escapeXml(`${prefix}${item.text}`)}</text>`
+    );
+  });
+  if (items2.length > MAX_ITEMS_PER_BLOCK2) {
+    const baseline = y + TITLE_BAR_HEIGHT2 + BLOCK_PAD2 + (MAX_ITEMS_PER_BLOCK2 + 0.75) * ITEM_LINE_HEIGHT2;
+    lines.push(
+      `<text x="${x + BLOCK_PAD2}" y="${baseline}" font-size="11">\u22EF \u5171 ${items2.length} \u9805</text>`
+    );
+  }
+  lines.push("</g>");
+  return lines.join("\n");
+}
+function renderVpcSvg(vpc) {
+  const width = DEFAULT_WIDTH2;
+  const colWidth = (width - MARGIN2 * 2 - COL_GAP2 * 2) / 3;
+  const stackHeight = BLOCK_HEIGHT2 * 3 + ROW_GAP2 * 2;
+  const height = MARGIN2 * 2 + stackHeight;
+  const parts = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Arial, 'Noto Sans TC', sans-serif">`
+  ];
+  const colX = (col) => MARGIN2 + col * (colWidth + COL_GAP2);
+  const rowY = (row) => MARGIN2 + row * (BLOCK_HEIGHT2 + ROW_GAP2);
+  VALUE_COL.forEach((key, i) => {
+    parts.push(renderBlock2(vpc, key, colX(0), rowY(i), colWidth, BLOCK_HEIGHT2));
+  });
+  CUSTOMER_COL.forEach((key, i) => {
+    parts.push(renderBlock2(vpc, key, colX(1), rowY(i), colWidth, BLOCK_HEIGHT2));
+  });
+  parts.push(renderBlock2(vpc, "CUSTOMER_SEGMENTS", colX(2), MARGIN2, colWidth, stackHeight));
+  parts.push("</svg>");
+  return parts.join("\n");
+}
+
+// src/engine/hypothesis.ts
+var BLOCK_LABELS3 = {
   CUSTOMER_SEGMENTS: "\u76EE\u6A19\u5BA2\u7FA4",
   VALUE_PROPOSITION: "\u50F9\u503C\u4E3B\u5F35",
   CHANNELS: "\u901A\u8DEF",
@@ -39679,7 +39914,7 @@ var PERSPECTIVE_LABELS = {
   Internal_Alignment: "\u5167\u90E8\u5C0D\u9F4A"
 };
 function talkingPoint(key, texts) {
-  const label = BLOCK_LABELS2[key];
+  const label = BLOCK_LABELS3[key];
   const first = texts[0];
   const extra = texts.length > 1 ? ` \u7B49 ${texts.length} \u9805` : "";
   return `${label}\uFF1A${first}${extra}`;
@@ -40143,7 +40378,7 @@ var REPORT_BLOCK_ORDER = [
   ...REPORT_TOP_ROW,
   ...REPORT_BOTTOM_ROW
 ];
-var BLOCK_LABELS3 = {
+var BLOCK_LABELS4 = {
   KEY_PARTNERS: "\u95DC\u9375\u5925\u4F34",
   KEY_ACTIVITIES: "\u95DC\u9375\u6D3B\u52D5",
   VALUE_PROPOSITION: "\u50F9\u503C\u4E3B\u5F35",
@@ -40184,11 +40419,19 @@ function renderSection(canvas, key) {
   const listItems = items2.length === 0 ? `        <li>${EMPTY_BLOCK_TEXT}</li>` : items2.map((item) => `        <li>${escapeHtml(item.text)}</li>`).join("\n");
   return [
     `    <article class="block">`,
-    `      <h3>${BLOCK_LABELS3[key]} ${key}</h3>`,
+    `      <h3>${BLOCK_LABELS4[key]} ${key}</h3>`,
     "      <ul>",
     listItems,
     "      </ul>",
     "    </article>"
+  ].join("\n");
+}
+function renderVpcSection(vpc) {
+  return [
+    '  <section class="canvas vpc">',
+    "    <h2>\u50F9\u503C\u4E3B\u5F35\u5716\u677F\uFF08VPC\uFF09</h2>",
+    renderVpcSvg(vpc),
+    "  </section>"
   ].join("\n");
 }
 function generateReportHtml(session) {
@@ -40225,6 +40468,10 @@ function generateReportHtml(session) {
     "  <main>",
     sections,
     "  </main>",
+    // v1.8 T4 (bm-req-vpc-render): purely additive — the VPC section is
+    // present only when the session carries a VPC; without one the HTML is
+    // byte-identical to the v1.7 output (design goal 4).
+    ...session.vpc !== void 0 ? [renderVpcSection(session.vpc)] : [],
     "  <footer>",
     `    <p>session\uFF1A${escapeHtml(session.handle)}</p>`,
     "  </footer>",
@@ -40289,11 +40536,12 @@ var PAYBACK_HEALTHY_MONTHS = 12;
 var NRR_HEALTHY_PCT = 110;
 var NRR_HEALTHY_BAND_TOP_PCT = 120;
 function computeNrrPct(churn, expansion = 0, contraction = 0, window = 12) {
-  return Math.pow(1 + expansion - contraction - churn, window) * 100;
+  const base = Math.max(0, 1 + expansion - contraction - churn);
+  return Math.pow(base, window) * 100;
 }
 function nrrNote(nrr, expansion, contraction) {
   const rates = expansion === 0 && contraction === 0 ? "exp/contr \u9810\u8A2D 0" : `exp = ${expansion}\u3001contr = ${contraction}`;
-  return `NRR\uFF08\u6708\u5EA6\uFF09= (1 + exp \u2212 contr \u2212 churn)^12 \xD7 100 = ${nrr.toFixed(2)}%\uFF1B\u5065\u5EB7\u5E36 \u2265 ${NRR_HEALTHY_PCT}%\uFF08${NRR_HEALTHY_PCT}\u2013${NRR_HEALTHY_BAND_TOP_PCT}% \u70BA\u5065\u5EB7\u5340\u9593\u4E0B\u7DE3\uFF0C\u8CA1\u52D9\u6A5F\u5236 \xA7\u4E8C.4\uFF09\uFF1B${rates}\u3002`;
+  return `NRR\uFF08\u6708\u5EA6\uFF09= (1 + exp \u2212 contr \u2212 churn)^12 \xD7 100 = ${nrr.toFixed(2)}%\uFF1B\u5065\u5EB7\u5E36 ${NRR_HEALTHY_PCT}\u2013${NRR_HEALTHY_BAND_TOP_PCT}%\uFF08verdict \u4E0B\u7DE3 \u2265 ${NRR_HEALTHY_PCT}%\uFF0C\u8CA1\u52D9\u6A5F\u5236 \xA7\u4E8C.4\uFF09\uFF1B${rates}\u3002`;
 }
 function financialSimulator(input2) {
   const {
@@ -40671,23 +40919,19 @@ function sampleSimulation(params, cac, churn) {
     months: base.months
   });
 }
-function sensitivityAnalysis(input2, seed) {
-  const trials = input2.trials ?? DEFAULT_TRIALS;
-  const rng = mulberry32(seed ?? Math.floor(Date.now() % 4294967296));
-  const { cac: cacRange, churn: churnRange } = input2.variable_ranges;
-  const base = resolveBase(input2.base);
+function runTrialSweep(trials, simulateTrial) {
   const trajectories = [];
   let insolventTrials = 0;
   for (let i = 0; i < trials; i++) {
-    const cac = cacRange[0] + rng() * (cacRange[1] - cacRange[0]);
-    const churn = churnRange[0] + rng() * (churnRange[1] - churnRange[0]);
-    const result = sampleSimulation(input2, cac, churn);
+    const result = simulateTrial();
     trajectories.push(result.monthly.map((m) => m.cash_balance));
     if (result.monthly.some((m) => m.cash_balance < 0)) {
       insolventTrials += 1;
     }
   }
-  const months = base.months;
+  return { trajectories, insolventTrials };
+}
+function cashPercentileColumns(trajectories, months) {
   const p10 = [];
   const p50 = [];
   const p90 = [];
@@ -40697,6 +40941,20 @@ function sensitivityAnalysis(input2, seed) {
     p50.push(percentile(column, 0.5));
     p90.push(percentile(column, 0.9));
   }
+  return { p10, p50, p90 };
+}
+function sensitivityAnalysis(input2, seed) {
+  const trials = input2.trials ?? DEFAULT_TRIALS;
+  const rng = mulberry32(seed ?? Math.floor(Date.now() % 4294967296));
+  const { cac: cacRange, churn: churnRange } = input2.variable_ranges;
+  const base = resolveBase(input2.base);
+  const { trajectories, insolventTrials } = runTrialSweep(trials, () => {
+    const cac = cacRange[0] + rng() * (cacRange[1] - cacRange[0]);
+    const churn = churnRange[0] + rng() * (churnRange[1] - churnRange[0]);
+    return sampleSimulation(input2, cac, churn);
+  });
+  const months = base.months;
+  const { p10, p50, p90 } = cashPercentileColumns(trajectories, months);
   const mid = (range) => (range[0] + range[1]) / 2;
   const finalCash = (cac, churn) => {
     const result = sampleSimulation(input2, cac, churn);
@@ -40719,6 +40977,33 @@ function sensitivityAnalysis(input2, seed) {
     insolvency_risk_pct: insolventTrials / trials * 100,
     percentiles: { p10, p50, p90 },
     tornado
+  };
+}
+function cashPercentiles(input2, seed) {
+  const trials = input2.trials ?? DEFAULT_TRIALS;
+  const months = input2.months ?? DEFAULT_MONTHS;
+  const rng = mulberry32(seed ?? Math.floor(Date.now() % 4294967296));
+  const ranges = input2.variable_ranges ?? {};
+  const { trajectories, insolventTrials } = runTrialSweep(trials, () => {
+    const cac = ranges.cac ? ranges.cac.low + rng() * (ranges.cac.high - ranges.cac.low) : input2.cac;
+    const arpu = ranges.arpu ? ranges.arpu.low + rng() * (ranges.arpu.high - ranges.arpu.low) : input2.arpu;
+    const churn = ranges.churn ? ranges.churn.low + rng() * (ranges.churn.high - ranges.churn.low) : input2.monthly_churn_rate;
+    const opex = ranges.opex ? ranges.opex.low + rng() * (ranges.opex.high - ranges.opex.low) : input2.fixed_opex_monthly;
+    return runSimulation({
+      cac,
+      arpu,
+      monthly_churn_rate: churn,
+      fixed_opex_monthly: opex,
+      starting_cash: input2.starting_cash,
+      months,
+      monthly_expansion_rate: input2.monthly_expansion_rate,
+      monthly_contraction_rate: input2.monthly_contraction_rate
+    });
+  });
+  return {
+    trials,
+    insolvency_risk_pct: insolventTrials / trials * 100,
+    percentiles: cashPercentileColumns(trajectories, months)
   };
 }
 function feedbackLoop(results) {
@@ -41056,7 +41341,7 @@ var DEGRADE_HINT = "\u63D0\u793A\uFF1A\u5EFA\u8B70\u5148\u547C\u53EB bm_simulati
 var PPTX_TEMPLATE = "zh-tw-pitch-standard";
 var FALLBACK_TITLE = "\u672A\u547D\u540D\u5716\u677F";
 var LTV_CAC_HEALTHY_THRESHOLD2 = 3;
-var BLOCK_LABELS4 = {
+var BLOCK_LABELS5 = {
   CUSTOMER_SEGMENTS: "\u76EE\u6A19\u5BA2\u7FA4",
   VALUE_PROPOSITION: "\u50F9\u503C\u4E3B\u5F35",
   CHANNELS: "\u901A\u8DEF",
@@ -41157,10 +41442,10 @@ function blockBullets(canvas, sources) {
   for (const key of sources) {
     const items2 = canvas?.blocks[key] ?? [];
     if (items2.length === 0) {
-      bullets.push(`\uFF08${BLOCK_LABELS4[key]}\u5C1A\u5F85\u586B\u5BEB\uFF09`);
+      bullets.push(`\uFF08${BLOCK_LABELS5[key]}\u5C1A\u5F85\u586B\u5BEB\uFF09`);
     } else {
       for (const item of items2.slice(0, 2)) {
-        bullets.push(`${BLOCK_LABELS4[key]}\uFF1A${item.text}`);
+        bullets.push(`${BLOCK_LABELS5[key]}\uFF1A${item.text}`);
       }
     }
   }
@@ -41353,7 +41638,7 @@ function registerCanvasTools(server, deps = { getSession, touchSession }) {
   registerToolWithJsonRpcErrors(
     server,
     "bm_canvas_create",
-    "\u5EFA\u7ACB\u4E00\u500B\u65B0\u7684\u5546\u696D\u6A21\u5F0F\u5716\u677F\u6703\u8A71\uFF089 \u500B\u7A7A\u767D\u5340\u584A\uFF0C\u53EF\u9078\u586B\u5165\u521D\u59CB\u50F9\u503C\u4E3B\u5F35\uFF09\u3002\u56DE\u50B3 session_handle \u8207 canvas_id\u3002",
+    "\u5EFA\u7ACB\u4E00\u500B\u65B0\u7684\u5546\u696D\u6A21\u5F0F\u5716\u677F\u6703\u8A71\uFF089 \u500B\u7A7A\u767D\u5340\u584A\uFF0C\u53EF\u9078\u586B\u5165\u521D\u59CB\u50F9\u503C\u4E3B\u5F35\uFF09\u3002\u56DE\u50B3 session_handle \u8207 canvas_id\uFF1B\u63D0\u4F9B initial_value_proposition \u6642\u53E6\u56DE notes\uFF0C\u8AAA\u660E\u672A\u9023\u7D50 seed \u5728 strict Rule 1 \u4E0B\u7684 4001 Trap\uFF08\u9808\u5148 REMOVE \u6216\u4EE5 REPLACE_ALL \u8655\u7406\uFF09\u3002",
     canvasCreateInput,
     (input2) => {
       const handle = createSession();
@@ -41364,18 +41649,24 @@ function registerCanvasTools(server, deps = { getSession, touchSession }) {
       const canvas = createCanvas(session, input2);
       session.canvas = canvas;
       deps.touchSession(handle);
-      return toolResult({
+      const result = {
         session_handle: handle,
         canvas_id: canvas.canvas_id,
         status: "CREATED",
         message: "\u5DF2\u6210\u529F\u5EFA\u7ACB\u5546\u696D\u6A21\u5F0F\u5716\u677F\u6703\u8A71\u3002"
-      });
+      };
+      if (input2.initial_value_proposition !== void 0) {
+        result.notes = [
+          "initial_value_proposition \u5EFA\u7ACB\u7684 VALUE_PROPOSITION \u7121 link_to_block_id\uFF1Bstrict Rule 1 \u4E0B\u4EFB\u4F55\u5F8C\u7E8C bm_canvas_update_block \u5C07\u56DE 4001 Canvas_Logic_Conflict\uFF0C\u76F4\u5230\u4EE5 REMOVE \u79FB\u9664\u8A72 seed \u6216\u4EE5 REPLACE_ALL \u63DB\u5165\u5177\u9023\u7D50\u7684 VP\u3002"
+        ];
+      }
+      return toolResult(result);
     }
   );
   registerToolWithJsonRpcErrors(
     server,
     "bm_canvas_update_block",
-    "\u66F4\u65B0\u5716\u677F\u5340\u584A\u3002\u4E8C\u9078\u4E00\u5BEB\u56DE\u6A21\u5F0F\uFF1A\u55AE\u7B46\u6A21\u5F0F\u63D0\u4F9B block_name/action/items\uFF08ADD / REPLACE_ALL / REMOVE\uFF09\uFF1B\u6279\u6B21\u6A21\u5F0F\u63D0\u4F9B diffs\uFF081\u20135 \u7B46\uFF0C\u6BCF\u7B46 {block_name, action, items}\uFF09\u4E00\u6B21\u5BEB\u5165\u591A\u500B\u5340\u584A\u3002\u6279\u6B21\u6A21\u5F0F\u5177\u539F\u5B50\u6027\uFF1A\u4EFB\u4E00\u7B46\u5931\u6557\uFF08\u542B\u5B8C\u6574\u6027\u898F\u5247 4001\uFF09\u6642\u6574\u500B\u5716\u677F\u9084\u539F\u70BA\u6279\u6B21\u524D\u72C0\u614B\u3002\u4EFB\u4F55\u7834\u58DE\u6846\u67B6\u5EAB \xA7\u4E00.2 \u4E09\u689D\u5B8C\u6574\u6027\u898F\u5247\u7684\u8B8A\u66F4\u6703\u88AB\u62D2\u7D55\uFF084001\uFF09\u4E14\u4E0D\u4FEE\u6539\u5716\u677F\u3002",
+    "\u66F4\u65B0\u5716\u677F\u5340\u584A\u3002\u4E8C\u9078\u4E00\u5BEB\u56DE\u6A21\u5F0F\uFF1A\u55AE\u7B46\u6A21\u5F0F\u63D0\u4F9B block_name/action/items\uFF08ADD / REPLACE_ALL / REMOVE\uFF09\uFF1B\u6279\u6B21\u6A21\u5F0F\u63D0\u4F9B diffs\uFF081\u20135 \u7B46\uFF0C\u6BCF\u7B46 {block_name, action, items}\uFF09\u4E00\u6B21\u5BEB\u5165\u591A\u500B\u5340\u584A\u3002\u6279\u6B21\u6A21\u5F0F diffs \u4F9D\u5E8F\u9010\u7B46\u5957\u7528\uFF1B\u6BCF\u7B46 diff \u5C0D\u524D\u4E00 diff \u5957\u7528\u5F8C\u7684\u5168\u5716\u677F\u72C0\u614B\u57F7\u884C\u5B8C\u6574\u5BE9\u8A08\uFF1B\u4EFB\u4E00 diff \u5931\u6557\u5247\u6574\u6279\u56DE\u6EFE\u81F3\u6279\u6B21\u524D\u72C0\u614B\u4E26\u56DE 4001\u3002\u6279\u6B21\u6A21\u5F0F\u5177\u539F\u5B50\u6027\uFF1A\u4EFB\u4E00\u7B46\u5931\u6557\uFF08\u542B\u5B8C\u6574\u6027\u898F\u5247 4001\uFF09\u6642\u6574\u500B\u5716\u677F\u9084\u539F\u70BA\u6279\u6B21\u524D\u72C0\u614B\u3002\u4EFB\u4F55\u7834\u58DE\u6846\u67B6\u5EAB \xA7\u4E00.2 \u4E09\u689D\u5B8C\u6574\u6027\u898F\u5247\u7684\u8B8A\u66F4\u6703\u88AB\u62D2\u7D55\uFF084001\uFF09\u4E14\u4E0D\u4FEE\u6539\u5716\u677F\u3002",
     updateBlockInput,
     (input2) => {
       const session = requireActiveSession(deps.getSession, input2.session_handle, true);
@@ -41590,7 +41881,7 @@ function registerSimulatorTools(server, deps = { getSession, touchSession }) {
   registerToolWithJsonRpcErrors(
     server,
     "bm_financial_simulator",
-    "\u55AE\u4F4D\u7D93\u6FDF\u8207\u8CA1\u52D9\u6A21\u64EC\uFF08\u8CA1\u52D9\u6A5F\u5236 \xA7\u4E8C\uFF09\uFF1ALTV = ARPU \xD7 GrossMargin% / churn\uFF08\u7121\u6BDB\u5229\u7387\u8F38\u5165\u6642\u5047\u8A2D 1.0\uFF09\u3001LTV/CAC \u8207 CAC \u56DE\u672C\u671F\uFF1B\u57FA\u6E96 LTV/CAC \u2265 3.0 \u5065\u5EB7\u3001< 1.0 \u4E0D\u5065\u5EB7\u3001\u56DE\u672C < 12 \u500B\u6708\u65B9\u53EF HEALTHY\u3002\u7F3A arpu/cac/churn \u56DE\u50B3 INSUFFICIENT_DATA\u3002\u672A\u77E5 session \u56DE\u50B3 4003\u3002v1.7\uFF08bm-req-nrr\uFF09\uFF1A\u53E6\u8F38\u51FA nrr_pct\uFF08\u6DE8\u6536\u5165\u7559\u5B58\u7387\uFF09= (1 + monthly_expansion_rate \u2212 monthly_contraction_rate \u2212 churn)^12 \xD7 100\uFF0C\u5065\u5EB7\u5E36 \u2265 110%\uFF08\u8CA1\u52D9\u6A5F\u5236 \xA7\u4E8C.4\uFF09\uFF1Bexp/contr \u9810\u8A2D 0\u3001schema \u9650 0..1\u3002",
+    "\u55AE\u4F4D\u7D93\u6FDF\u8207\u8CA1\u52D9\u6A21\u64EC\uFF08\u8CA1\u52D9\u6A5F\u5236 \xA7\u4E8C\uFF09\uFF1ALTV = ARPU \xD7 GrossMargin% / churn\uFF08\u7121\u6BDB\u5229\u7387\u8F38\u5165\u6642\u5047\u8A2D 1.0\uFF09\u3001LTV/CAC \u8207 CAC \u56DE\u672C\u671F\uFF1B\u57FA\u6E96 LTV/CAC \u2265 3.0 \u5065\u5EB7\u3001< 1.0 \u4E0D\u5065\u5EB7\u3001\u56DE\u672C < 12 \u500B\u6708\u65B9\u53EF HEALTHY\u3002\u7F3A arpu/cac/churn \u56DE\u50B3 INSUFFICIENT_DATA\u3002\u672A\u77E5 session \u56DE\u50B3 4003\u3002v1.7\uFF08bm-req-nrr\uFF09\uFF1A\u53E6\u8F38\u51FA nrr_pct\uFF08\u6DE8\u6536\u5165\u7559\u5B58\u7387\uFF09= (1 + monthly_expansion_rate \u2212 monthly_contraction_rate \u2212 churn)^12 \xD7 100\uFF0C\u5065\u5EB7\u5E36 110\u2013120%\uFF08\u8CA1\u52D9\u6A5F\u5236 \xA7\u4E8C.4\uFF1Bverdict \u4E0B\u7DE3 \u2265 110%\uFF09\uFF1Bexp/contr \u9810\u8A2D 0\u3001schema \u9650 0..1\u3002",
     financialSimulatorInput,
     (input2) => {
       requireSession(input2.session_handle);
@@ -41636,10 +41927,20 @@ function registerSimulationTools(server, deps = { getSession, touchSession }) {
   registerToolWithJsonRpcErrors(
     server,
     "bm_sensitivity_analysis",
-    "\u8499\u7279\u5361\u6D1B\u654F\u611F\u6027\u5206\u6790\uFF08Skill 4 \u7B2C\u4E8C\u6B65\uFF09\uFF1A\u5728\u7D66\u5B9A cac/churn \u5340\u9593\u5167\u5747\u52FB\u63A1\u6A23\uFF08mulberry32 \u7A2E\u5B50\u96A8\u6A5F\u6578\uFF0C\u9810\u8A2D 1000 \u6B21\u8A66\u9A57\u3001\u4E0A\u9650 100000 \u6B21\uFF09\uFF0C\u56DE\u50B3\u7834\u7522\u98A8\u96AA\u767E\u5206\u6BD4\uFF08\u4EFB\u4E00\u6708\u73FE\u91D1 < 0\uFF09\u3001\u9010\u6708\u73FE\u91D1 P10/P50/P90 \u767E\u5206\u4F4D\uFF0C\u4EE5\u53CA\u6A19\u793A\u73FE\u91D1\u6D41\u6700\u5371\u96AA\u8B8A\u91CF\u7684 tornado \u5F71\u97FF\u5E45\u5EA6\u3002\u7121\u6548\u5340\u9593\uFF08\u9808\u6EFF\u8DB3 0 < lo < hi\uFF09\u56DE\u50B3 -32602\u3002\u9664 cac/churn \u5340\u9593\u8207\u8A66\u9A57\u6B21\u6578\u5916\uFF0C\u5176\u9918\u8CA1\u52D9\u53C3\u6578\u70BA\u5F15\u64CE\u9810\u8A2D\u5E38\u91CF\u4E14\u4E0D\u53EF\u7531\u8ABF\u7528\u65B9\u8A2D\u5B9A\uFF1Aarpu 100\u3001\u6708\u56FA\u5B9A\u652F\u51FA 25000\u3001\u671F\u521D\u73FE\u91D1 100000\uFF08\u5F15\u64CE\u5167\u90E8\u5148\u6309\u671F\u521D\u73FE\u91D1\u7684 30% \u6295\u5165 launch cohort \u7372\u5BA2\u4E26\u81EA\u73FE\u91D1\u6263\u9664\uFF0Ct=0 \u5BE6\u969B\u53EF\u7528\u7D04 70000\uFF0C\u7834\u7522\u98A8\u96AA\u8207 tornado \u5747\u4EE5\u6B64\u57FA\u7DDA\u8A08\u7B97\uFF09\u3001\u6A21\u64EC\u671F\u9593 36 \u500B\u6708\u3002\u672C\u5DE5\u5177\u7121\u72C0\u614B\uFF0C\u4E0D\u9700 session\u3002",
+    "\u8499\u7279\u5361\u6D1B\u654F\u611F\u6027\u5206\u6790\uFF08Skill 4 \u7B2C\u4E8C\u6B65\uFF09\uFF1A\u5728\u7D66\u5B9A cac/churn \u5340\u9593\u5167\u5747\u52FB\u63A1\u6A23\uFF08mulberry32 \u7A2E\u5B50\u96A8\u6A5F\u6578\uFF0C\u9810\u8A2D 1000 \u6B21\u8A66\u9A57\u3001\u4E0A\u9650 100000 \u6B21\uFF09\uFF0C\u56DE\u50B3\u7834\u7522\u98A8\u96AA\u767E\u5206\u6BD4\uFF08\u4EFB\u4E00\u6708\u73FE\u91D1 < 0\uFF09\u3001\u9010\u6708\u73FE\u91D1 P10/P50/P90 \u767E\u5206\u4F4D\uFF0C\u4EE5\u53CA\u6A19\u793A\u73FE\u91D1\u6D41\u6700\u5371\u96AA\u8B8A\u91CF\u7684 tornado \u5F71\u97FF\u5E45\u5EA6\u3002\u7121\u6548\u5340\u9593\uFF08\u9808\u6EFF\u8DB3 0 < lo < hi\uFF09\u56DE\u50B3 -32602\u3002\u9664 cac/churn \u5340\u9593\u8207\u8A66\u9A57\u6B21\u6578\u5916\uFF0C\u5176\u9918\u8CA1\u52D9\u53C3\u6578\u9810\u8A2D\u70BA\u5F15\u64CE\u5E38\u91CF\uFF1Aarpu 100\u3001\u6708\u56FA\u5B9A\u652F\u51FA 25000\u3001\u671F\u521D\u73FE\u91D1 100000\uFF08\u5F15\u64CE\u5167\u90E8\u5148\u6309\u671F\u521D\u73FE\u91D1\u7684 30% \u6295\u5165 launch cohort \u7372\u5BA2\u4E26\u81EA\u73FE\u91D1\u6263\u9664\uFF0Ct=0 \u5BE6\u969B\u53EF\u7528\u7D04 70000\uFF0C\u7834\u7522\u98A8\u96AA\u8207 tornado \u5747\u4EE5\u6B64\u57FA\u7DDA\u8A08\u7B97\uFF09\u3001\u6A21\u64EC\u671F\u9593 36 \u500B\u6708\u3002v1.8\uFF08bm-req-tool-sensitivity\uFF09\u8D77\u53EF\u9078 base \u8986\u84CB\uFF08arpu\uFF0Ffixed_opex_monthly\uFF0Fstarting_cash\uFF0Fmonths\uFF09\uFF0C\u672A\u63D0\u4F9B\u6642\u884C\u70BA\u8207\u820A\u7248\u6046\u7B49\uFF1B\u53EF\u9078 seed\uFF08\u6574\u6578\uFF09\uFF1A\u63D0\u4F9B\u6642\u53D6\u6A23\u78BA\u5B9A\u6027\u53EF\u91CD\u73FE\uFF0C\u672A\u63D0\u4F9B\u6642\u6CBF\u7528\u6642\u9593\u7A2E\u5B50\uFF08production \u884C\u70BA\u4E0D\u8B8A\uFF09\u3002\u672C\u5DE5\u5177\u7121\u72C0\u614B\uFF0C\u4E0D\u9700 session\u3002",
     sensitivityInput,
     (input2) => {
-      const result = sensitivityAnalysis(input2);
+      const result = sensitivityAnalysis(input2, input2.seed);
+      return toolResult({ status: "SUCCESS", ...result });
+    }
+  );
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_cash_percentiles",
+    "\u8499\u5730\u5361\u7F85\u73FE\u91D1\u767E\u5206\u4F4D\uFF08v1.8 T5\uFF0CSkill 4 \u5EF6\u4F38\uFF09\uFF1A\u5C0D\u53EF\u9078 variable_ranges \u5167\u7684\u53C3\u6578\uFF08cac\uFF0Farpu\uFF0Fchurn\uFF0Fopex\uFF0C\u5404 {low, high}\uFF1Bcac\uFF0Farpu\uFF0Fopex \u5340\u9593\u9808\u6EFF\u8DB3 0 < low < high\uFF0Cchurn \u9808\u6EFF\u8DB3 0 \u2264 low < high \u2264 1\uFF09\u65BC\u6BCF\u6B21\u8A66\u9A57\u81EA\u5340\u9593\u5747\u52FB\u63A1\u6A23\uFF08mulberry32 \u7A2E\u5B50\u96A8\u6A5F\u6578\uFF09\uFF0C\u672A\u7D66\u5340\u9593\u7684\u53C3\u6578\u56FA\u5B9A\u70BA\u986F\u5F0F\u8F38\u5165\u503C\uFF1B\u6BCF\u8A66\u9A57\u8DD1\u4E00\u6B21\u8207 bm_simulation_run \u540C\u898F\u5247\u7684\u6EFE\u52D5 projection\uFF08launch cohort \u6309\u671F\u521D\u73FE\u91D1 30% \u6263\u6B3E\u3001\u6BCF\u6708 active/12 \u7372\u5BA2\uFF09\uFF0C\u6536\u96C6\u9010\u6708\u73FE\u91D1\u5E8F\u5217\u5F8C\u8F38\u51FA\u8DE8\u8A66\u9A57\u7684 P10\uFF0FP50\uFF0FP90 \u767E\u5206\u4F4D\uFF08\u7DDA\u6027\u63D2\u503C\uFF1B\u4E09\u9663\u5217\u9577\u5EA6\uFF1Dmonths\uFF0C\u5404\u5143\u7D20\uFF1D\u8A72\u6708\u73FE\u91D1\u8DE8\u8A66\u9A57\u767E\u5206\u4F4D\uFF09\u8207 insolvency_risk_pct\uFF08\u5012\u9589\u5B9A\u7FA9\u8207 bm_sensitivity_analysis \u93E1\u50CF\uFF1A\u4EFB\u4E00\u6708\u73FE\u91D1 < 0\uFF09\u3002\u9810\u8A2D 1000 \u6B21\u8A66\u9A57\uFF08\u4E0A\u9650 100000\uFF09\u3001months \u9810\u8A2D 36\uFF081..1200\uFF09\u3002\u53EF\u9078 seed\uFF08\u6574\u6578\uFF09\uFF1A\u63D0\u4F9B\u6642\u8F38\u51FA\u5B8C\u5168\u53EF\u91CD\u73FE\uFF0C\u672A\u63D0\u4F9B\u6642\u6CBF\u7528\u6642\u9593\u7A2E\u5B50\u3002\u7D14\u986F\u5F0F\u53C3\u6578\u5DE5\u5177\uFF08design \xA75-7\uFF09\uFF1A\u7121 session_handle\u3001\u4E0D\u9700 session\u3002\u7121\u6548\u5340\u9593\uFF0F\u7121\u6548\u8F38\u5165\u56DE\u50B3 -32602\u3002",
+    cashPercentilesInput,
+    (input2) => {
+      const result = cashPercentiles(input2, input2.seed);
       return toolResult({ status: "SUCCESS", ...result });
     }
   );
@@ -41713,6 +42014,63 @@ function registerCanvasRenderTools(server, deps = { getSession, touchSession }) 
       const blockCounts = {};
       for (const key of BLOCK_KEYS) {
         blockCounts[key] = canvas.blocks[key].length;
+      }
+      deps.touchSession(input2.session_handle);
+      return toolResult({
+        status: "SUCCESS",
+        svg,
+        block_counts: blockCounts
+      });
+    }
+  );
+}
+function registerVpcTools(server, deps = { getSession, touchSession }) {
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_vpc_update_block",
+    "\u66F4\u65B0\u50F9\u503C\u4E3B\u5F35\u5716\u677F\uFF08VPC\uFF09\u5340\u584A\uFF08v1.8\uFF09\u3002lazy creation\uFF1A\u9996\u6B21\u6210\u529F\u5BEB\u56DE\u6642\u624D\u5EFA\u7ACB session \u7684 VPC\uFF08\u7121\u7368\u7ACB\u5EFA\u7ACB\u5DE5\u5177\uFF09\uFF1B\u5931\u8D25\u7684\u547C\u53EB\u4E0D\u6703\u7559\u4E0B\u7A7A VPC\u3002\u4E8C\u9078\u4E00\u5BEB\u56DE\u6A21\u5F0F\uFF08mirror bm_canvas_update_block\uFF09\uFF1A\u55AE\u7B46\u6A21\u5F0F\u63D0\u4F9B block_name/action/items\uFF08ADD / REPLACE_ALL / REMOVE\uFF0Cblock_name \u9650 VPC \u4E03\u6B04\uFF1ACUSTOMER_JOBS / PAINS / GAINS / CUSTOMER_SEGMENTS / PRODUCTS_SERVICES / PAIN_RELIEVERS / GAIN_CREATORS\uFF09\uFF1B\u6279\u6B21\u6A21\u5F0F\u63D0\u4F9B diffs\uFF081\u20135 \u7B46\uFF09\u4F9D\u5E8F\u9010\u7B46\u5957\u7528\uFF0C\u4EFB\u4E00\u7B46\u5931\u6557\u5247\u6574\u6279\u56DE\u6EFE\u4E26\u56DE 4001\u3002REMOVE \u5148\u9A57\u8B49 id \u5B58\u5728\uFF0C\u4E0D\u5B58\u5728\u56DE 4001 \u4E26\u9084\u539F\u72C0\u614B\u3002\u50C5\u7D50\u69CB\u9A57\u8B49\u2014\u2014reliever\u2192pain\uFF0Fcreator\u2192gain\uFF0Fjob_type \u4E00\u81F4\u6027\u70BA\u9078\u586B\u8A9E\u7FA9\u4E0D\u9A57\u8B49\uFF0Clink_to_block_id \u53EF\u6307 BMC item id \u4E14\u4E0D\u5F37\u5236\u3002VPC \u4E0D\u7EB3\u5165 snapshot/rollback \u4FDD\u8B77\u3002\u6210\u529F\u5F8C\u5237\u65B0 session \u6D3B\u8E8D\u6642\u9593\uFF1B\u672A\u77E5\u6216\u904E\u671F session \u56DE\u50B3 4003\u3002",
+    vpcUpdateBlockInput,
+    (input2) => {
+      const session = requireActiveSession(deps.getSession, input2.session_handle, false);
+      const vpc = session.vpc ?? createVpcCanvas(session);
+      if (input2.diffs !== void 0) {
+        const blocks = applyVpcBatchDiff(vpc, input2.diffs);
+        session.vpc = vpc;
+        deps.touchSession(input2.session_handle);
+        return toolResult({
+          session_handle: input2.session_handle,
+          vpc_id: vpc.vpc_id,
+          status: "UPDATED",
+          blocks
+        });
+      }
+      const items2 = updateVpcBlock(vpc, input2.block_name, input2.action, input2.items);
+      session.vpc = vpc;
+      deps.touchSession(input2.session_handle);
+      return toolResult({
+        session_handle: input2.session_handle,
+        vpc_id: vpc.vpc_id,
+        block_name: input2.block_name,
+        action: input2.action,
+        status: "UPDATED",
+        items: items2
+      });
+    }
+  );
+  registerToolWithJsonRpcErrors(
+    server,
+    "bm_vpc_render",
+    "\u50F9\u503C\u4E3B\u5F35\u5716\u677F\uFF08VPC\uFF09SVG \u6E32\u67D3\uFF08v1.8\uFF09\uFF1A\u5C07 session \u7684 VPC \u8F38\u51FA\u70BA\u4E09\u6B04 SVG\u2014\u2014\u5DE6\u6B04\u50F9\u503C\u4E3B\u5F35\uFF08\u7522\u54C1\u8207\u670D\u52D9\uFF0F\u75DB\u9EDE\u7DE9\u89E3\u65B9\u6848\uFF0F\u6536\u76CA\u5275\u5EFA\u65B9\u6848\uFF09\u3001\u4E2D\u6B04\u9867\u5BA2\u5074\uFF08\u9867\u5BA2\u4EFB\u52D9\uFF0F\u75DB\u9EDE\uFF0F\u6536\u76CA\uFF0C\u9805\u76EE\u65BC job_type \u5B58\u5728\u6642\u52A0\u3010\u529F\u80FD\u3011/\u3010\u793E\u4EA4\u3011/\u3010\u60C5\u611F\u3011\u524D\u7DB4\uFF09\u3001\u53F3\u6B04\u76EE\u6A19\u5BA2\u7FA4\uFF08\u55AE\u4E00\u9AD8 block\uFF09\u3002\u8457\u8272\u5951\u7D04\u8207 bm_canvas_render \u4E00\u81F4\uFF08\u7A7A\u767D\u5340\u584A #eeeeee\u3001\u6709\u5167\u5BB9\u5340\u584A #d4edda\u3001\u6A19\u984C\u5217 #f5f5f5\uFF09\uFF0C\u6BCF\u5340\u584A\u6700\u591A\u986F\u793A\u524D 6 \u9805\u3001\u8D85\u904E\u6642\u4EE5\u300C\u22EF \u5171 N \u9805\u300D\u6A19\u8A18\uFF0C\u6240\u6709\u6587\u5B57\u5747\u7D93 XML \u8DF3\u812B\u3002\u8F38\u51FA { status, svg, block_counts }\uFF0Cblock_counts \u70BA\u5404\u5340\u584A\u7684\u9805\u76EE\u6578\u3002\u672A\u77E5\u6216\u904E\u671F session \u56DE\u50B3 4003\uFF08Session_Not_Found\uFF0FSession_Expired\uFF09\uFF1Bsession \u5C1A\u7121 VPC \u56DE\u50B3 4003 Session_No_Vpc\u3002",
+    canvasRenderInput,
+    (input2) => {
+      const session = requireActiveSession(deps.getSession, input2.session_handle, false);
+      if (session.vpc === void 0) {
+        throw new ToolError(4003, "Session_No_Vpc");
+      }
+      const svg = renderVpcSvg(session.vpc);
+      const blockCounts = {};
+      for (const key of VPC_BLOCK_KEYS) {
+        blockCounts[key] = session.vpc.blocks[key].length;
       }
       deps.touchSession(input2.session_handle);
       return toolResult({
@@ -42089,7 +42447,7 @@ function readResourceUri(uri, lookup) {
 function createServer2() {
   const server = new McpServer({
     name: "tshaipau",
-    version: "1.7.0"
+    version: "1.8.0"
   });
   registerCanvasTools(server);
   registerPatternTools(server);
@@ -42098,6 +42456,7 @@ function createServer2() {
   registerSimulationTools(server);
   registerHypothesisTools(server);
   registerCanvasRenderTools(server);
+  registerVpcTools(server);
   registerReportTools(server);
   registerCompositeStressTools(server);
   registerMultiRevenueTools(server);

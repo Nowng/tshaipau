@@ -31,7 +31,7 @@ describe("tshaipau skeleton", () => {
     );
 
     expect(result.serverInfo.name).toBe("tshaipau");
-    expect(result.serverInfo.version).toBe("1.7.0");
+    expect(result.serverInfo.version).toBe("1.8.0");
 
     await client.close();
     await server.close();
