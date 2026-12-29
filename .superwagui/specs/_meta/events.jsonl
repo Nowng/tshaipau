@@ -26,3 +26,7 @@
 {"at":"2026-12-29T09:00:42.104Z","specId":"bm-dd-arr-mrr-lost-feature","action":"transition","by":"sensei","note":"v1.6 §B 立案节点（sensei 拍板 b：立案、不实作；design 2026-12-29-v1.6-transport-pi-design.md §B）","from":"under_review","to":"confirmed"}
 {"at":"2026-12-29T09:00:42.295Z","specId":"bm-req-gassmann55-kb","action":"transition","by":"sensei","note":"v1.6 §C.1 spec 补齐（sensei 准 m00637；实作已落地于 v1.1 cycle，本节点为追认）","from":"under_review","to":"confirmed"}
 {"at":"2026-12-29T09:00:42.482Z","specId":"bm-req-v12-fundraising-waterline","action":"transition","by":"sensei","note":"v1.6 §C.2 spec 补齐（sensei 准 m00637；实作已落地于 v1.2 cycle，本节点为追认）","from":"under_review","to":"confirmed"}
+{"at":"2026-12-29T10:17:40.786Z","specId":"bm-req-report-finalize-guard","action":"create","by":"agent"}
+{"at":"2026-12-29T10:17:40.794Z","specId":"bm-req-error-message-semantics","action":"create","by":"agent"}
+{"at":"2026-12-29T10:18:12.161Z","specId":"bm-req-report-finalize-guard","action":"transition","by":"agent","from":"under_review","to":"confirmed"}
+{"at":"2026-12-29T10:18:12.375Z","specId":"bm-req-error-message-semantics","action":"transition","by":"agent","from":"under_review","to":"confirmed"}

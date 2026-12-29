@@ -56,5 +56,9 @@ review:
     by: agent
     action: edit
     note: "superwagui 整理 re-cite：plans/2026-12-25-v1.1-polish.md 標頭（line 3）與 Spec 路徑（line 11）superpowers→superwagui 用詞更新；行數不變（1–172），digest 同步更新"
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "v1.6.1 立案（live-test 观察點 A）：M1 carryover（double-finalize re-stamp finalized_at、無 idempotence guard）正式收案為 bm-req-report-finalize-guard——handler 層冪等護衛：已完稿再呼叫回傳原 finalized_at＋already_finalized: true、不 re-stamp。修复後 README.md 未protect段落（現行 :322-323；上方 note 之 :288-289 為writeback 時刻快照）同步改寫。generate-after-finalize 維持 4001（流程錯誤），其 message 细化見 bm-req-error-message-semantics。設計：docs/superwagui/specs/2026-12-29-v1.6.1-finalize-guard-design.md:37-56"
 ---
 
