@@ -6,7 +6,7 @@ status: confirmed
 nature: presentation
 origin: explicit
 confidence: 0.9
-title: 3 個標準 Prompts (prompts/list)
+title: 4 個標準 Prompts (prompts/list)
 sources:
   - path: ideas/商業模式 MCP 伺服器開發規格書 (v1.0.0 Spec).md
     startLine: 275
@@ -29,5 +29,9 @@ review:
     by: agent
     action: note
     note: "semantic-compare-2026-12（batch 5/6 platform researcher）：結論=措辭更新；3 個 prompt 語意成立（src/handlers/prompts.ts）但 v1.1 新增第 4 個 bm_pattern_browse（tests/e2e.test.ts:53-58）；標題『3 個標準 Prompts』過時"
+  - at: 2026-12-29
+    by: agent
+    action: edit
+    note: "sensei 准 2026-12-29（②措辭更新）：標題 3 個→4 個標準 Prompts（v1.1 新增 bm_pattern_browse，tests/e2e.test.ts:53-58 釘住）"
 ---
 

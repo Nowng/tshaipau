@@ -6,7 +6,7 @@ status: confirmed
 nature: presentation
 origin: explicit
 confidence: 0.9
-title: 文件同步：README 繁中化（移除英文）、skills 英中對照、工具 14→17
+title: 文件同步：README 繁中化（移除英文）、skills 英中對照、工具 14→17→22
 sources:
   - path: docs/superwagui/specs/2026-12-25-v1.1-polish-design.md
     startLine: 1
@@ -52,5 +52,9 @@ review:
     by: agent
     action: note
     note: "semantic-compare-2026-12（batch 6/6 packaging researcher）：結論=措辭更新；README 繁中／skills 英中對照成立（443 行、4 份 SKILL.md）；工具數 14→17 過時→22（src/handlers/tools.ts 22 個註冊點、README.md:165-186）"
+  - at: 2026-12-29
+    by: agent
+    action: edit
+    note: "sensei 准 2026-12-29（②措辭更新）：標題工具數 14→17 更新為 14→17→22（src/handlers/tools.ts 22 個註冊點、tests/e2e.test.ts:95-99 釘住、README.md:165-186）"
 ---
 

@@ -6,7 +6,7 @@ status: confirmed
 nature: technical
 origin: explicit
 confidence: 0.9
-title: 開源啟動體驗：npx tshaipau bin + Docker（version 1.1.0）
+title: 開源啟動體驗：npx tshaipau bin + Docker（version 1.1.0→1.2.0）
 sources:
   - path: docs/superwagui/specs/2026-12-25-v1.1-polish-design.md
     startLine: 1
@@ -53,5 +53,9 @@ review:
     by: agent
     action: note
     note: "semantic-compare-2026-12（batch 6/6 packaging researcher）：結論=措辭更新；bin npx tshaipau／Dockerfile／.dockerignore 與設計 §5 一致（package.json:6-8、Dockerfile:1-8）；版本 1.1.0 過時→1.2.0（package.json:3、docs/superwagui/specs/2026-12-25-v1.2-design.md:46,117）；files:['dist'] vs 設計 ['dist','README.md'] 功能等價"
+  - at: 2026-12-29
+    by: agent
+    action: edit
+    note: "sensei 准 2026-12-29（②措辭更新）：標題版本 1.1.0 更新為 1.1.0→1.2.0（package.json:3 現行 1.2.0）"
 ---
 
