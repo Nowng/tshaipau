@@ -1,9 +1,71 @@
 {
-  "state": "CLARIFYING",
+  "state": "IMPLEMENTING",
   "ctx": {
-    "designApproved": false,
-    "specIds": [],
-    "tasks": [],
+    "designApproved": true,
+    "specIds": [
+      "bm-req-nrr",
+      "bm-req-error-message-semantics",
+      "bm-req-report-finalize-guard",
+      "bm-know-vc-terms",
+      "bm-req-v11-packaging"
+    ],
+    "tasks": [
+      {
+        "task_id": "T1",
+        "title": "NRR 實作：computeNrrPct helper（simulator.ts 匯出、rate-based 公式 (1+exp−contr−churn)^window×100、window=min(12,months)）；挂载 A financialSimulator（SimulatorInput＋monthly_expansion_rate/monthly_contraction_rate 可選、SimulatorResult.nrr_pct、INSUFFICIENT_DATA→null、verdict 不變）；挂载 B runSimulation（SimulationRunResult.nrr_pct＋UnitEconomics.benchmarks_met.nrr≥110；mrr_t=active_t×arpu＋active_{t−1}×arpu×(exp−contr)、下界 0、cash 同步）；schema 兩工具加參數（min(0).max(1).optional）；工具描述＋README；RED 先行（simulator.test.ts＋simulation.test.ts 手算 case、向後相容恆等、一致性）",
+        "files": [
+          "src/engine/simulator.ts",
+          "src/engine/monte_carlo.ts",
+          "src/schema/bm_schemas.ts",
+          "src/handlers/tools.ts",
+          "README.md",
+          "tests/simulator.test.ts",
+          "tests/simulation.test.ts"
+        ],
+        "spec_ids": [
+          "bm-req-nrr"
+        ],
+        "verification": "pnpm test"
+      },
+      {
+        "task_id": "T2",
+        "title": "review notes ①② 清理：tools.ts:244 bm_canvas_create defensive unreachable 分支標籤 Session_Expired→Session_Not_Found（!session 語義）；:826-837 re-finalize 冪等路徑補註解說明刻意跳過 deps.touchSession（決策 A：replay 不延長 TTL）",
+        "files": [
+          "src/handlers/tools.ts"
+        ],
+        "spec_ids": [
+          "bm-req-error-message-semantics",
+          "bm-req-report-finalize-guard"
+        ],
+        "verification": "pnpm test"
+      },
+      {
+        "task_id": "T3",
+        "title": "bm-know-vc-terms review queue confirm（spwg review confirm→confirmed；知識內容已在庫，僅狀態 transition）",
+        "files": [],
+        "spec_ids": [
+          "bm-know-vc-terms"
+        ],
+        "verification": "spwg review list 顯示 confirmed"
+      },
+      {
+        "task_id": "T4",
+        "title": "收尾：版號 1.6.1→1.7.0（package.json:3、src/server.ts:66、tests/server.test.ts:34、README、bin/tshaipau-mcp.mjs bundle 重建）；bm-req-v11-packaging title version 更新；①②③證據結案 append-only notes（epicenter←d2ca651、gassmann55←8bac4c4、fundraising←42f790d/7f6b310）；bm-con-financial-benchmarks deferred 解除 note；re-cite 審計（spwg scan 重算、tools.ts 引用對齊函數級 range、digest 重算）；spwg verify 全綠",
+        "files": [
+          "package.json",
+          "src/server.ts",
+          "tests/server.test.ts",
+          "README.md",
+          "bin/tshaipau-mcp.mjs",
+          ".superwagui/specs/requirements/bm-req-v11-packaging.md",
+          ".superwagui/specs/constraints/bm-con-financial-benchmarks.md"
+        ],
+        "spec_ids": [
+          "bm-req-v11-packaging"
+        ],
+        "verification": "pnpm test ＋ spwg verify"
+      }
+    ],
     "overrides": []
   }
 }
