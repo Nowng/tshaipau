@@ -58,5 +58,9 @@ review:
     by: agent
     action: note
     note: "semantic-compare-2026-12（batch 1/6 canvas researcher）：結論=無漂移；全部 AC 成立（src/engine/svg_generator.ts）；19 tests"
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "correction-2026-12（review fix，T7；review del_my8bagtt_c5r8 Important #1）：上方 T5 note 引用 src/engine/svg_generator.ts——該檔案從未存在（0 git 歷史）；實際實作檔為 src/engine/canvas_svg.ts（bm_canvas_render SVG 字串組裝引擎）。測試計數核實：tests/canvas_svg.test.ts 現為 6 個 it() 案例、22 個 expect()——「19 tests」無可核實對應計數（6/22/23/29 皆≠19），該計數聲稱撤回；「無漂移／全部 AC 成立」結論不受路徑修正影響（AC 結論未經本次修正重新判定）。"
 ---
 

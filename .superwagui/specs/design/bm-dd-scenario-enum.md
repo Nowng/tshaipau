@@ -52,5 +52,9 @@ review:
     by: agent
     action: note
     note: "semantic-compare-2026-12（batch 4/6 skills researcher）：結論=無漂移；D-4 已閉：enum 定義於 src/engine/types.ts:12-17，與決策一致"
+  - at: 2026-12-29
+    by: agent
+    action: note
+    note: "correction-2026-12（review fix，T7；review del_my8bagtt_c5r8 Important #1）：上方 T5 note 引用 src/engine/types.ts:12-17——該檔案從未存在（0 git 歷史）；SCENARIO_TYPES 實際位置＝src/schema/bm_schemas.ts:45-52（6 個 UPPER_SNAKE 值：COMPETITOR_PRICE_WAR、SUPPLY_CHAIN_SHOCK、CUSTOMER_CHURN_SPIKE、REGULATORY_RESTRICTION、FREE_SUBSTITUTE_LAUNCH、DECOUPLING_BREACH；:44 註解記錄來源為本決策 bm-dd-scenario-enum final 2026-12-25）。核實：與本決策「UPPER_SNAKE_CASE 六值」一致——「無漂移／D-4 已閉」結論成立，僅修正路徑引用。"
 ---
 
