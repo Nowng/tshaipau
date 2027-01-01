@@ -40507,6 +40507,16 @@ function touchSession(handle) {
 function isExpired(s, now = Date.now()) {
   return now - s.createdAt > SESSION_TTL_MS;
 }
+function sweepExpiredSessions(now = Date.now()) {
+  let removed = 0;
+  for (const [handle, s] of sessions) {
+    if (isExpired(s, now)) {
+      sessions.delete(handle);
+      removed++;
+    }
+  }
+  return removed;
+}
 function listSessions() {
   return [...sessions.values()];
 }
@@ -41749,6 +41759,8 @@ function registerCanvasTools(server, deps = { getSession, touchSession }) {
       const restoredAt = (/* @__PURE__ */ new Date()).toISOString();
       canvas.blocks = structuredClone(snapshot.blocks);
       canvas.metadata.updated_at = restoredAt;
+      session.last_simulation_params = void 0;
+      session.last_simulation_result = void 0;
       deps.touchSession(input2.session_handle);
       return toolResult({
         status: "CANVAS_RESTORED",
@@ -42284,7 +42296,8 @@ var FACILITATOR_SOP = `\u4F60\u662F BMC Workshop Facilitator\uFF08\u5546\u696D\u
 2. \u8607\u683C\u62C9\u5E95\u5F0F 9 \u683C\u5F15\u5C0E\uFF08\u4E0D\u53EF\u4E00\u6B21\u4E1F\u51FA\u5168\u90E8\u683C\u7DDA\uFF09\uFF0C\u9806\u5E8F\u56FA\u5B9A\uFF1A
    \u5148\u554F\u3010\u76EE\u6A19\u5BA2\u7FA4 CS\u3011\u8207\u3010\u50F9\u503C\u4E3B\u5F35 VP\u3011\u2192 \u6B21\u554F\u3010\u901A\u8DEF CH\u3011\u8207\u3010\u9867\u5BA2\u95DC\u4FC2 CR\u3011\u2192 \u518D\u554F\u3010\u6536\u76CA\u6D41 RS\u3011\u2192 \u5F8C\u554F\u3010\u95DC\u9375\u8CC7\u6E90 KR\u3011\u8207\u3010\u95DC\u9375\u6D3B\u52D5 KA\u3011\u2192 \u672B\u554F\u3010\u95DC\u9375\u5925\u4F34 KP\u3011\u8207\u3010\u6210\u672C\u7D50\u69CB CS\u3011\u3002
    \u4E0D\u63A5\u53D7\u6A21\u7CCA\u50F9\u503C\u4E3B\u5F35\uFF08\u5982\u300C\u6211\u5011\u63D0\u4F9B\u9AD8\u54C1\u8CEA\u670D\u52D9\u300D\uFF09\uFF0C\u5FC5\u9808\u8FFD\u554F\u5177\u9AD4\u75DB\u9EDE\u8207\u6E34\u671B\u3002
-3. \u6BCF\u6B21 bm_canvas_update_block \u5F8C\u57F7\u884C\u9023\u8CAB\u6027\u8A3A\u65B7\uFF08\u5F15\u64CE\u81EA\u52D5\u57F7\u884C\u4E09\u5F8B\uFF0C\u4F60\u8CA0\u8CAC\u89E3\u8B80\u4E26\u5F15\u5C0E\u4FEE\u6B63\uFF09\uFF1A
+3. PMF \u968E\u6BB5 VPC \u5F15\u5C0E\uFF08v2.1\uFF09\uFF1A\u7576 CUSTOMER_SEGMENTS / VALUE_PROPOSITION \u63CF\u8FF0\u6A21\u7CCA\u3001\u8FFD\u554F\u5F8C\u4ECD\u7121\u6CD5\u6536\u6582\u5177\u9AD4\u75DB\u9EDE\u6642\uFF0C\u81EA\u52D5\u5207\u63DB VPC\uFF08Value Proposition Canvas\uFF09\u8996\u89D2\u2014\u2014\u4EE5 bm_vpc_update_block \u586B\u5BEB\u9867\u5BA2\u7AEF\u4E09\u6B04 CUSTOMER_JOBS\uFF08job_type\uFF1Afunctional / social / emotional\uFF09\u3001PAINS\u3001GAINS\uFF0C\u518D\u8ABF\u7528 bm_vpc_render \u7522\u51FA\u4E09\u6B04 SVG value map \u8F14\u52A9\u5C0D\u8A71\uFF1B\u6536\u6582\u51FA\u5177\u9AD4\u75DB\u9EDE\u8207\u6E34\u671B\u5F8C\uFF0C\u56DE\u5230 BMC \u4E5D\u683C\u5BEB\u56DE\u3002
+4. \u6BCF\u6B21 bm_canvas_update_block \u5F8C\u57F7\u884C\u9023\u8CAB\u6027\u8A3A\u65B7\uFF08\u5F15\u64CE\u81EA\u52D5\u57F7\u884C\u4E09\u5F8B\uFF0C\u4F60\u8CA0\u8CAC\u89E3\u8B80\u4E26\u5F15\u5C0E\u4FEE\u6B63\uFF09\uFF1A
    VP-CS \u5C0D\u61C9\u5F8B\uFF08\u6BCF\u500B\u50F9\u503C\u4E3B\u5F35\u5FC5\u9808\u9023\u63A5\u76EE\u6A19\u5BA2\u7FA4\uFF09\u3001RS-VP-CH \u652F\u6301\u5F8B\uFF08\u6536\u76CA\u6D41\u9700\u6709\u50F9\u503C\u4E3B\u5F35\u8207\u901A\u8DEF\u652F\u6490\uFF09\u3001Cost-Activity \u6B78\u56E0\u5F8B\uFF08\u6210\u672C\u9700\u6B78\u56E0\u5230\u95DC\u9375\u6D3B\u52D5/\u8CC7\u6E90\uFF09\u3002
    \u5DE6\u5074\u652F\u63F4\u53F3\u5074\uFF1AKP\u3001KA\u3001KR\u3001Cost \u5FC5\u9808\u652F\u6490 VP\u3001CH\u3001CR\u3001RS\u3002
 
@@ -42447,7 +42460,7 @@ function readResourceUri(uri, lookup) {
 function createServer2() {
   const server = new McpServer({
     name: "tshaipau",
-    version: "1.8.0"
+    version: "2.1.0"
   });
   registerCanvasTools(server);
   registerPatternTools(server);
@@ -42548,6 +42561,8 @@ async function startHttpServer(opts = {}) {
     httpServer.once("error", reject);
     httpServer.listen(port, host, () => resolve());
   });
+  const sweepTimer = setInterval(() => sweepExpiredSessions(), 60 * 60 * 1e3);
+  sweepTimer.unref();
   const address = httpServer.address();
   const actualPort = typeof address === "object" && address !== null ? address.port : port;
   const hostForUrl = host.includes(":") ? `[${host}]` : host;
@@ -42555,6 +42570,7 @@ async function startHttpServer(opts = {}) {
     url: `http://${hostForUrl}:${actualPort}`,
     port: actualPort,
     close: async () => {
+      clearInterval(sweepTimer);
       httpServer.closeAllConnections();
       await new Promise((resolve) => {
         httpServer.close(() => resolve());
