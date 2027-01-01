@@ -91,6 +91,41 @@ describe("startHttpServer — Streamable HTTP transport (stateful)", () => {
   });
 });
 
+describe("startHttpServer — v2.1 R1 sweep timer lifecycle", () => {
+  it("arms an hourly unref'd interval on start and clears it on close()", async () => {
+    const realSetInterval = globalThis.setInterval;
+    const realClearInterval = globalThis.clearInterval;
+    const armed: Array<{ handle: ReturnType<typeof realSetInterval>; delay: number | undefined; unrefed: boolean }> = [];
+    const cleared: Array<ReturnType<typeof realSetInterval>> = [];
+    globalThis.setInterval = ((fn: (...args: unknown[]) => void, delay?: number) => {
+      const t = realSetInterval(fn, delay);
+      const entry = { handle: t, delay, unrefed: false };
+      const realUnref = t.unref.bind(t);
+      t.unref = () => {
+        entry.unrefed = true;
+        return realUnref();
+      };
+      armed.push(entry);
+      return t;
+    }) as typeof globalThis.setInterval;
+    globalThis.clearInterval = ((t?: ReturnType<typeof realSetInterval>) => {
+      if (t) cleared.push(t);
+      return realClearInterval(t);
+    }) as typeof globalThis.clearInterval;
+    try {
+      const handle = await startHttpServer({ host: "127.0.0.1", port: 0 });
+      await handle.close();
+    } finally {
+      globalThis.setInterval = realSetInterval;
+      globalThis.clearInterval = realClearInterval;
+    }
+    const sweep = armed.find((a) => a.delay === 60 * 60 * 1000);
+    expect(sweep, "startHttpServer must arm an hourly sweep interval").toBeTruthy();
+    expect(sweep!.unrefed, "the sweep timer must be unref'd (never holds the process open)").toBe(true);
+    expect(cleared, "close() must clear the sweep timer").toContain(sweep!.handle);
+  });
+});
+
 describe("resolveOptions — CLI/env transport selection", () => {
   it("defaults to stdio on 127.0.0.1:3000", () => {
     expect(resolveOptions([], {})).toEqual({

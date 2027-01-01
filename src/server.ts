@@ -27,7 +27,7 @@ import {
   registerPitchDeckTools
 } from "./handlers/tools.js";
 import { registerPrompts } from "./handlers/prompts.js";
-import { getSession, listSessions } from "./engine/session.js";
+import { getSession, listSessions, sweepExpiredSessions } from "./engine/session.js";
 import {
   listCanvasResources,
   readResourceUri,
@@ -214,6 +214,12 @@ export async function startHttpServer(
     httpServer.listen(port, host, () => resolve());
   });
 
+  // v2.1 R1 (bm-req-session-ttl-sweep): hourly sweep of expired business
+  // sessions in HTTP mode. unref'd — the timer never holds the process (or
+  // vitest exit) open; cleared in close() below.
+  const sweepTimer = setInterval(() => sweepExpiredSessions(), 60 * 60 * 1000);
+  sweepTimer.unref();
+
   const address = httpServer.address();
   const actualPort =
     typeof address === "object" && address !== null ? address.port : port;
@@ -223,6 +229,7 @@ export async function startHttpServer(
     url: `http://${hostForUrl}:${actualPort}`,
     port: actualPort,
     close: async () => {
+      clearInterval(sweepTimer);
       httpServer.closeAllConnections();
       await new Promise<void>((resolve) => {
         httpServer.close(() => resolve());

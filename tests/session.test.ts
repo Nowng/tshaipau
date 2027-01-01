@@ -3,9 +3,13 @@ import {
   createSession,
   getSession,
   touchSession,
-  isExpired
+  isExpired,
+  sweepExpiredSessions,
+  setSnapshot,
+  listSnapshots
 } from "../src/engine/session.js";
 import { ToolError } from "../src/engine/errors.js";
+import type { SnapshotState } from "../src/engine/session.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -81,6 +85,50 @@ describe("isExpired", () => {
   it("defaults the clock to Date.now() when no now is passed", () => {
     expect(isExpired(state(Date.now() - DAY_MS - 1))).toBe(true);
     expect(isExpired(state(Date.now()))).toBe(false);
+  });
+});
+
+describe("sweepExpiredSessions (v2.1 R1 — bm-req-session-ttl-sweep)", () => {
+  it("removes a session older than the 24h TTL and returns the removed count", () => {
+    const handle = createSession();
+    getSession(handle)!.createdAt = Date.now() - DAY_MS - 1;
+    expect(sweepExpiredSessions()).toBe(1);
+    expect(getSession(handle)).toBeNull();
+  });
+
+  it("keeps an active session untouched (returns 0)", () => {
+    const handle = createSession();
+    expect(sweepExpiredSessions()).toBe(0);
+    expect(getSession(handle)).not.toBeNull();
+    // leave the active session in place; it is never expired.
+  });
+
+  it("releases snapshots together with an expired session", () => {
+    const handle = createSession();
+    const s = getSession(handle)!;
+    setSnapshot(s, {
+      snapshot_id: "snap_v21_r1",
+      label: "v2.1 sweep fixture",
+      created_at: new Date().toISOString(),
+      blocks: {} as SnapshotState["blocks"]
+    });
+    expect(listSnapshots(s)).toHaveLength(1);
+    s.createdAt = Date.now() - DAY_MS - 1;
+    expect(sweepExpiredSessions()).toBe(1);
+    // the session (and therefore its snapshot map) is gone from the store
+    expect(getSession(handle)).toBeNull();
+  });
+
+  it("is pure w.r.t. the injected clock — no dependence on Date.now()", () => {
+    const handle = createSession();
+    const epoch = 1_000_000; // arbitrary fixed instant, far from wall clock
+    getSession(handle)!.createdAt = epoch;
+    // exactly 24h old → same 'more than 24h' predicate → not expired
+    expect(sweepExpiredSessions(epoch + DAY_MS)).toBe(0);
+    expect(getSession(handle)).not.toBeNull();
+    // 24h + 1s → expired, removed via the injected now only
+    expect(sweepExpiredSessions(epoch + DAY_MS + 1)).toBe(1);
+    expect(getSession(handle)).toBeNull();
   });
 });
 

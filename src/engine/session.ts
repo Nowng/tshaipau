@@ -94,6 +94,22 @@ export function isExpired(s: SessionState, now: number = Date.now()): boolean {
   return now - s.createdAt > SESSION_TTL_MS;
 }
 
+/** v2.1 R1 (bm-req-session-ttl-sweep): remove every session whose TTL has
+ *  elapsed (24h of inactivity, same predicate as the lazy checks in the
+ *  tools/resources handlers). Snapshots live inside SessionState and are
+ *  released with it. Returns the number of sessions removed. Pure w.r.t.
+ *  the injected clock — unit-testable without fake timers. */
+export function sweepExpiredSessions(now: number = Date.now()): number {
+  let removed = 0;
+  for (const [handle, s] of sessions) {
+    if (isExpired(s, now)) {
+      sessions.delete(handle);
+      removed++;
+    }
+  }
+  return removed;
+}
+
 /** v1.2 Task 3: snapshot of every session currently in the store. The
  *  resources/list handler enumerates canvas/report URIs from this; purely
  *  additive, existing call sites are untouched. */
