@@ -1,8 +1,13 @@
 {
-  "state": "CLARIFYING",
+  "state": "SPEC_BINDING",
   "ctx": {
-    "designApproved": false,
-    "specIds": [],
+    "designApproved": true,
+    "specIds": [
+      "bm-req-session-ttl-sweep",
+      "bm-req-rollback-cache-invalidation",
+      "bm-req-vpc-guidance",
+      "bm-req-v11-packaging"
+    ],
     "tasks": [],
     "overrides": []
   }
