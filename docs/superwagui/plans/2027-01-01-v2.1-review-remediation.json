@@ -1,0 +1,59 @@
+[
+  {
+    "task_id": "T1",
+    "title": "R1：session.ts 新增 sweepExpiredSessions(now?) ＋ server.ts HTTP 模式每小時 unref 定時器、close() 清除；測試（過期移除含 snapshots、活躍保留、純參數注入、close 後無殘留）",
+    "files": [
+      "src/engine/session.ts",
+      "src/server.ts",
+      "tests/session.test.ts",
+      "tests/transport-http.test.ts"
+    ],
+    "spec_ids": ["bm-req-session-ttl-sweep"],
+    "verification": "npx vitest run tests/session.test.ts tests/transport-http.test.ts"
+  },
+  {
+    "task_id": "T2",
+    "title": "R2：bm_canvas_rollback 還原成功後清除 session.last_simulation_params / last_simulation_result（update_block 刻意不失效）；測試（rollback 後 pitch deck 走百分比降級模板、無快取不 throw、重跑模擬後快取一致）",
+    "files": [
+      "src/handlers/tools.ts",
+      "tests/snapshot.test.ts"
+    ],
+    "spec_ids": ["bm-req-rollback-cache-invalidation"],
+    "verification": "npx vitest run tests/snapshot.test.ts"
+  },
+  {
+    "task_id": "T3",
+    "title": "R3+R4：bm-canvas-diagnosis SKILL.md 補 VPC 工具清單與 PMF 階段引導條款（lazy creation、不受 snapshot/rollback 保護）；bm_workshop_facilitator prompt 補 VPC 切換引導；tests/prompts_ext.test.ts 補內容斷言",
+    "files": [
+      "skills/bm-canvas-diagnosis/SKILL.md",
+      "src/handlers/prompts.ts",
+      "tests/prompts_ext.test.ts"
+    ],
+    "spec_ids": ["bm-req-vpc-guidance"],
+    "verification": "npx vitest run tests/prompts_ext.test.ts"
+  },
+  {
+    "task_id": "T4",
+    "title": "版本 1.8.0→2.1.0（package.json、src/server.ts serverInfo）、tests/packaging.test.ts 斷言同步、npm run bundle 重建 bin/tshaipau-mcp.mjs",
+    "files": [
+      "package.json",
+      "src/server.ts",
+      "tests/packaging.test.ts",
+      "bin/tshaipau-mcp.mjs"
+    ],
+    "spec_ids": ["bm-req-v11-packaging"],
+    "verification": "npm run bundle && npx vitest run tests/packaging.test.ts"
+  },
+  {
+    "task_id": "T5",
+    "title": "收尾：4 個绑定 spec 實作證據 append-only notes（spwg review note --by agent）＋ 全量回归 npm test ＋ spwg verify（tests+citations+drift）",
+    "files": [],
+    "spec_ids": [
+      "bm-req-session-ttl-sweep",
+      "bm-req-rollback-cache-invalidation",
+      "bm-req-vpc-guidance",
+      "bm-req-v11-packaging"
+    ],
+    "verification": "npm test"
+  }
+]
