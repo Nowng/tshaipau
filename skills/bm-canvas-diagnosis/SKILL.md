@@ -6,7 +6,7 @@ description: Use when starting a Business Model Canvas workshop or mapping a bus
 # BMC Canvas & Diagnosis Skill (商業模式圖板繪製與現況診斷)
 
 **Stage 適用階段**: Stage 1 — Mobilize & Draw (動員與現狀描繪)
-**Tools**: `bm_canvas_create`, `bm_canvas_update_block`, `bm_pattern_search`, `bm_canvas_render`, `bm_canvas_snapshot`, `bm_canvas_rollback`
+**Tools**: `bm_canvas_create`, `bm_canvas_update_block`, `bm_pattern_search`, `bm_canvas_render`, `bm_canvas_snapshot`, `bm_canvas_rollback`, `bm_vpc_update_block`, `bm_vpc_render`
 
 ## Workflow SOP
 
@@ -25,6 +25,28 @@ Do not fill all nine blocks at once. Guide in order — for each block, ask firs
 4. **KEY_RESOURCES** (關鍵資源) **+ KEY_ACTIVITIES** (關鍵活動)
 5. **KEY_PARTNERS** (關鍵夥伴)
 6. **COST_STRUCTURE** (成本結構)
+
+### Step 2.5: PMF-stage VPC refinement (PMF 階段 VPC 引導, v2.1)
+
+When CUSTOMER_SEGMENTS / VALUE_PROPOSITION descriptions stay vague (Step 2, item 1 rejects vague
+claims but the user still cannot articulate concrete pains/gains), switch to the VPC (Value
+Proposition Canvas) lens before forcing the BMC blocks:
+
+1. Guide the user through the VPC customer-side columns with `bm_vpc_update_block` (same
+   single/batch XOR write modes as the BMC tool): **CUSTOMER_JOBS** — each item may carry
+   `job_type` (`functional` / `social` / `emotional`), **PAINS**, **GAINS**. The VPC has 7 blocks
+   in total (CUSTOMER_JOBS / PAINS / GAINS / CUSTOMER_SEGMENTS / PRODUCTS_SERVICES /
+   PAIN_RELIEVERS / GAIN_CREATORS); PMF refinement starts on the customer side.
+2. Call `bm_vpc_render` (`session_handle`) to produce the three-column SVG value map as a visual
+   checkpoint; it mirrors `bm_canvas_render` (`{ status, svg, block_counts }`).
+3. Once concrete pains/gains converge, write the refined VALUE_PROPOSITION (and CUSTOMER_SEGMENTS
+   if needed) back to the BMC with `bm_canvas_update_block` and continue with Step 2.
+
+**Caveats**: the VPC is **lazily created** — `session.vpc` appears only on the first successful
+`bm_vpc_update_block` write-back (failed calls leave no empty VPC behind; there is no standalone
+create tool). The VPC is **not** covered by `bm_canvas_snapshot` / `bm_canvas_rollback` (v1.8
+anti-goal): rollbacks restore the BMC blocks only. Rendering before any successful VPC write
+returns **4003 Session_No_Vpc**.
 
 ### Step 3: Coherence check (語意連貫性檢查 — coherence rules)
 

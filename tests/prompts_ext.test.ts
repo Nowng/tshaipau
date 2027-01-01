@@ -142,3 +142,27 @@ describe("e2e: bm_pattern_browse prompt (Task 4)", () => {
     await server.close();
   });
 });
+
+// ---------------------------------------------------------------------------
+// v2.1 R4 (bm-req-vpc-guidance): the facilitator SOP must route vague
+// CUSTOMER_SEGMENTS / VALUE_PROPOSITION descriptions (PMF stage) into the
+// VPC refinement flow instead of dead-ending on "追問痛點" alone.
+// ---------------------------------------------------------------------------
+
+describe("e2e: bm_workshop_facilitator VPC guidance (v2.1 R4)", () => {
+  it("facilitator SOP guides PMF-stage CS/VP refinement through the VPC tools", async () => {
+    const { server, client } = await connectPromptClient();
+    const text = await getPromptText(client, "bm_workshop_facilitator");
+    // Tool guidance: the two VPC tools must be named in the SOP body.
+    expect(text).toContain("bm_vpc_update_block");
+    expect(text).toContain("bm_vpc_render");
+    // Customer-side VPC columns named in the guidance.
+    expect(text).toContain("CUSTOMER_JOBS");
+    expect(text).toContain("PAINS");
+    expect(text).toContain("GAINS");
+    // The trigger context (PMF stage / vague CS-VP) must be present.
+    expect(text).toContain("PMF");
+    await client.close();
+    await server.close();
+  });
+});
