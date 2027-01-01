@@ -25,8 +25,8 @@ sources:
     digest: sha256:224f4f64ab9971e2f3fe1153da0b0e82b6c90bef799778a10c7eb6afb554792f
     certainty: static
   - path: src/handlers/tools.ts
-    startLine: 926
-    endLine: 996
+    startLine: 934
+    endLine: 1004
     digest: sha256:9cd986f8743a66ed468144642de3079932bb8f57b142e8a12370c7dc18a9dfe3
     certainty: static
   - path: src/engine/report_html.ts
@@ -80,6 +80,12 @@ review:
     by: agent
     action: note
     note: "v1.8 T7 re-cite：三處引用純行號 shift、digest 全數不變——README.md 323–325→326–328（T6 工具表 +3 行）、src/handlers/tools.ts 781–851→926–996（T3/T5 於函數上方插入 VPC／現金百分位註冊）、src/engine/report_html.ts 177–183→203–209（T4 import＋renderVpcSection +26 行）。全库 74 引用掃描僅此三處失效，其餘 71 引用有效。"
+  - at: 2027-01-01
+    by: agent
+    action: note
+    note: "v2.1 T5 verify re-cite：src/handlers/tools.ts 926–996→934–1004
+      （v2.1 T2 於函數上方插入 rollback 快取失效＋8 行）、純行號 shift、
+      digest 9cd986f8… 不變（已驗證 934–1004 內容 digest 相符）。"
 ---
 
 When bm_report_finalize is called again on an already finalized report, the system shall return the original finalized_at timestamp together with an already_finalized: true flag, and shall not re-stamp finalized_at.

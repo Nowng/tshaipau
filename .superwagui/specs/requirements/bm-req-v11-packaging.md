@@ -92,5 +92,13 @@ review:
       ＋工具表新增 bm_vpc_update_block／bm_vpc_render／bm_cash_percentiles 三條目＋sensitivity 條目補
       seed/base 說明；bin/tshaipau-mcp.mjs bundle 重建（含 1.8.0＋25 工具）；mcp.json 不動；title 已於
       binding 期更新（04aacab）。全 suite 523/523 全綠。
+  - at: 2027-01-01
+    by: agent
+    action: note
+    note: "v2.1 T4 落地（commit a605854）：1.8.0→2.1.0——package.json:3、
+      src/server.ts serverInfo、tests/packaging.test.ts header＋兩斷言、
+      tests/server.test.ts:34 handshake 斷言；bin/tshaipau-mcp.mjs bundle
+      重建（含 2.1.0）；mcp.json 不動。packaging 16/16；全 suite 30 檔／
+      532 全綠。"
 ---
 
