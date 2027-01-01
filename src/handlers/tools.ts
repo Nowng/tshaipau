@@ -392,6 +392,14 @@ export function registerCanvasTools(server: McpServer, deps: CanvasToolDeps = { 
       const restoredAt = new Date().toISOString();
       canvas.blocks = structuredClone(snapshot.blocks);
       canvas.metadata.updated_at = restoredAt;
+      // v2.1 R2 (bm-req-rollback-cache-invalidation): a rollback rewinds the
+      // canvas, so any cached financial baseline no longer describes the
+      // current canvas. Invalidate both cache fields so downstream composite
+      // tools (pitch deck, multi-revenue simulation, composite stress) degrade
+      // to percent-only templates instead of serving stale numbers. A cache-less
+      // session is a no-op (fields stay undefined).
+      session.last_simulation_params = undefined;
+      session.last_simulation_result = undefined;
       deps.touchSession(input.session_handle);
       return toolResult({
         status: "CANVAS_RESTORED",

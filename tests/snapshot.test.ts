@@ -555,3 +555,182 @@ describe("bm_simulation_run session cache", () => {
     await server.close();
   });
 });
+
+// ---------------------------------------------------------------------------
+// v2.1 R2 — rollback invalidates the simulation cache
+// (bm-req-rollback-cache-invalidation): rolling back to a snapshot rewinds
+// the canvas, so the cached financial baseline no longer describes the
+// current canvas — bm_pitch_deck_generate must degrade to the percent-only
+// template instead of serving stale numbers.
+// ---------------------------------------------------------------------------
+
+describe("v2.1 R2 — rollback invalidates simulation cache", () => {
+  // Rule 1 (STRICT): VP items must explicitly link to CS items; the tool
+  // schema requires item ids to be UUIDs, so fixtures use fixed UUIDs.
+  const CS_ID = "00000000-0000-4000-8000-000000000001";
+  const VP1_ID = "00000000-0000-4000-8000-000000000002";
+  const VP2_ID = "00000000-0000-4000-8000-000000000003";
+  it("pitch deck after rollback degrades to the percent-only template with hint (no stale cached numbers)", async () => {
+    const { server, client } = await connectTestClient();
+    const handle = await newCanvasHandle(client);
+    // 1) Run a simulation so the session cache holds a complete baseline.
+    //    Rule 1 (STRICT): every VP must explicitly link to a CS item —
+    //    seed CS first, then a linked VP.
+    await client.callTool({
+      name: "bm_canvas_update_block",
+      arguments: {
+        session_handle: handle,
+        block_name: "CUSTOMER_SEGMENTS",
+        action: "ADD",
+        items: [{ id: CS_ID, text: "中小企業" }]
+      }
+    });
+    await client.callTool({
+      name: "bm_canvas_update_block",
+      arguments: {
+        session_handle: handle,
+        block_name: "VALUE_PROPOSITION",
+        action: "ADD",
+        items: [{ id: VP1_ID, text: "十分鐘完成健康檢查", link_to_block_id: CS_ID }]
+      }
+    });
+    const sim = await client.callTool({
+      name: "bm_simulation_run",
+      arguments: { ...BASE_SIM, session_handle: handle }
+    });
+    expect(structured(sim).status).toBe("SUCCESS");
+    // Sanity: while the cache is alive the deck is quantitative.
+    const deckBefore = await client.callTool({
+      name: "bm_pitch_deck_generate",
+      arguments: { session_handle: handle, target_audience: "VC_SEED" }
+    });
+    const slide4Before = (structured(deckBefore).slides as Array<Record<string, unknown>>)
+      .find((s) => s.slide_number === 4)!;
+    expect(slide4Before.financial_evidence).toBeDefined();
+
+    // 2) Snapshot, then materially change the value proposition (add a
+    //    second linked VP — rollback must restore the pre-change canvas).
+    await client.callTool({
+      name: "bm_canvas_snapshot",
+      arguments: { session_handle: handle, snapshot_label: "pre-change" }
+    });
+    await client.callTool({
+      name: "bm_canvas_update_block",
+      arguments: {
+        session_handle: handle,
+        block_name: "VALUE_PROPOSITION",
+        action: "ADD",
+        items: [{ id: VP2_ID, text: "完全不同的價值主張", link_to_block_id: CS_ID }]
+      }
+    });
+    // 3) Roll back — the cache must not survive the rewind.
+    const rb = await client.callTool({
+      name: "bm_canvas_rollback",
+      arguments: { session_handle: handle, snapshot_label: "pre-change" }
+    });
+    expect(structured(rb).status).toBe("CANVAS_RESTORED");
+    const session = getSession(handle)!;
+    expect(session.last_simulation_params).toBeUndefined();
+    expect(session.last_simulation_result).toBeUndefined();
+
+    // 4) The deck now degrades: percent-only template + hint to run simulation.
+    const deckAfter = await client.callTool({
+      name: "bm_pitch_deck_generate",
+      arguments: { session_handle: handle, target_audience: "VC_SEED" }
+    });
+    const slides = structured(deckAfter).slides as Array<Record<string, unknown>>;
+    const slide4 = slides.find((s) => s.slide_number === 4)!;
+    expect(slide4.financial_evidence).toBeUndefined();
+    const bullets = slide4.key_bullets as string[];
+    expect(bullets.some((b) => b.includes("商業模式財務數據待補"))).toBe(true);
+    expect(bullets.some((b) => b.includes("建議先呼叫 bm_simulation_run"))).toBe(true);
+    await client.close();
+    await server.close();
+  });
+
+  it("rollback on a cache-less session: unchanged, no throw, cache stays empty", async () => {
+    const { server, client } = await connectTestClient();
+    const handle = await newCanvasHandle(client);
+    await client.callTool({
+      name: "bm_canvas_snapshot",
+      arguments: { session_handle: handle, snapshot_label: "empty" }
+    });
+    await client.callTool({
+      name: "bm_canvas_update_block",
+      arguments: {
+        session_handle: handle,
+        block_name: "CUSTOMER_RELATIONSHIPS",
+        action: "ADD",
+        items: [{ text: "自動化" }]
+      }
+    });
+    const rb = await client.callTool({
+      name: "bm_canvas_rollback",
+      arguments: { session_handle: handle, snapshot_label: "empty" }
+    });
+    expect(structured(rb).status).toBe("CANVAS_RESTORED");
+    const session = getSession(handle)!;
+    expect(session.last_simulation_params).toBeUndefined();
+    expect(session.last_simulation_result).toBeUndefined();
+    await client.close();
+    await server.close();
+  });
+
+  it("re-running the simulation after rollback restores a quantitative deck (cache consistency)", async () => {
+    const { server, client } = await connectTestClient();
+    const handle = await newCanvasHandle(client);
+    await client.callTool({
+      name: "bm_canvas_update_block",
+      arguments: {
+        session_handle: handle,
+        block_name: "CUSTOMER_SEGMENTS",
+        action: "ADD",
+        items: [{ id: CS_ID, text: "中小企業" }]
+      }
+    });
+    await client.callTool({
+      name: "bm_canvas_update_block",
+      arguments: {
+        session_handle: handle,
+        block_name: "VALUE_PROPOSITION",
+        action: "ADD",
+        items: [{ id: VP1_ID, text: "健康檢查", link_to_block_id: CS_ID }]
+      }
+    });
+    await client.callTool({
+      name: "bm_simulation_run",
+      arguments: { ...BASE_SIM, session_handle: handle }
+    });
+    await client.callTool({
+      name: "bm_canvas_snapshot",
+      arguments: { session_handle: handle, snapshot_label: "pre-change" }
+    });
+    await client.callTool({
+      name: "bm_canvas_update_block",
+      arguments: {
+        session_handle: handle,
+        block_name: "VALUE_PROPOSITION",
+        action: "ADD",
+        items: [{ id: VP2_ID, text: "重大變更", link_to_block_id: CS_ID }]
+      }
+    });
+    await client.callTool({
+      name: "bm_canvas_rollback",
+      arguments: { session_handle: handle, snapshot_label: "pre-change" }
+    });
+    // Fresh simulation after the rewind — the deck must be quantitative again.
+    await client.callTool({
+      name: "bm_simulation_run",
+      arguments: { ...BASE_SIM, session_handle: handle }
+    });
+    const deck = await client.callTool({
+      name: "bm_pitch_deck_generate",
+      arguments: { session_handle: handle, target_audience: "VC_SEED" }
+    });
+    const slides = structured(deck).slides as Array<Record<string, unknown>>;
+    const slide4 = slides.find((s) => s.slide_number === 4)!;
+    expect(slide4.financial_evidence).toBeDefined();
+    await client.close();
+    await server.close();
+  });
+});
