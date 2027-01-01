@@ -100,5 +100,13 @@ review:
       tests/server.test.ts:34 handshake 斷言；bin/tshaipau-mcp.mjs bundle
       重建（含 2.1.0）；mcp.json 不動。packaging 16/16；全 suite 30 檔／
       532 全綠。"
+  - at: 2027-01-01
+    by: reviewer
+    action: note
+    note: >-
+      v2.1 code review（ACP del_myc9oht4_rfwe，diff 10eb334..cf1ac9e）：Ready
+      to merge — Yes；Critical 0／Important 0。T4 判定：1.8.0→2.1.0 六處同步、
+      bundle 重建含新碼、mcp.json 正確未動。Minor ④（跨檔）：本批 spec md 與
+      tests/snapshot.test.ts 檔尾無 newline（既有風格）——非阻塞。
 ---
 

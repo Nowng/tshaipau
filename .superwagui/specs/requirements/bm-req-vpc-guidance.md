@@ -44,6 +44,14 @@ review:
       13-hex（b5c27e4b06610），補正為完整值
       b5c27e4b06610b3c01da4222e250bbcb5fc4211af8e11b6942ec354cf46ee386；
       design 文件內容未變、行 range 109–119 不變。"
+  - at: 2027-01-01
+    by: reviewer
+    action: note
+    note: >-
+      v2.1 code review（ACP del_myc9oht4_rfwe，diff 10eb334..cf1ac9e）：Ready
+      to merge — Yes；Critical 0／Important 0。T3 判定：prompt／skill 所有斷言
+      與程式碼相符（VPC 七欄、three-column SVG、lazy creation、不受
+      snapshot/rollback 保護之 caveat）。
 ---
 
 The bm-canvas-diagnosis skill and the bm_workshop_facilitator prompt shall, whenever CUSTOMER_SEGMENTS / VALUE_PROPOSITION descriptions are vague, guide the agent into the VPC twin canvas (bm_vpc_update_block seven columns; bm_vpc_render three-column SVG value map), noting VPC lazy creation (first successful writeback only) and that VPC is not protected by snapshot/rollback.
